@@ -1,5 +1,9 @@
 # Mac/iOS Lifetime owners get every Windows pack
 
+Decisions (owner, 2026-12-12): the code and licence issuance live in the shared Licensing
+service (the Cloudflare Worker design), not the old Miller Suite / Lemon Squeezy worker;
+Family Sharing recipients do **not** count; 3 Windows installs per Lifetime purchase.
+
 Decision (owner, 2026-12-12): anyone who bought Enter Space **Lifetime** on the Mac/iOS
 App Store gets the `all` entitlement on Windows at no extra charge. Design only; nothing
 here is built or deployed. Subscription options for the packs are not planned until asked.
@@ -23,7 +27,7 @@ The Mac/iOS app sends the signed transaction (`Transaction.currentEntitlements` 
 purchase, so it must not be used). The app never sees a licence key it could leak: it only
 asks for a one-time code.
 
-## Flow (reuses the Ultimate link pattern in `suite.mjs`)
+## Flow (the Ultimate link pattern in `suite.mjs`, built in the Licensing service)
 
 1. Mac/iOS app, Settings → "Unlock Windows packs": sends the Lifetime transaction JWS to
    `POST /v1/link/apple` (service/app route) with the account's `apple_account_token`.
@@ -37,10 +41,9 @@ asks for a one-time code.
    `refunded`; the revocation list removes it within the usual window (licence ≤ 14 days,
    7 days offline grace).
 
-Limits: at most 3 Windows installs per Lifetime purchase (matches `MAX_LINKS`); the owner
-can unlink from the Mac app. One `originalTransactionId` never mints more than one
-entitlement (idempotent), and Family Sharing recipients are accepted only if Apple marks the
-transaction `ownershipType: FAMILY_SHARED` and we choose to allow it (decision: default off).
+Limits: at most 3 Windows installs per Lifetime purchase; the owner can unlink from the Mac
+app. One `originalTransactionId` never mints more than one entitlement (idempotent).
+A transaction with `ownershipType: FAMILY_SHARED` is rejected (403 `family_shared`).
 
 ## What the Windows app needs
 
@@ -55,15 +58,23 @@ transaction `ownershipType: FAMILY_SHARED` and we choose to allow it (decision: 
 - Service: genuine Lifetime JWS → code → claim → `all` licence; wrong bundle, wrong
   product, expired cert chain, tampered payload, `revocationDate`, a Ultimate/other-app
   transaction → 403; refunded after issue → licence appears on the revocation list; code is
-  single use and expires; fourth install → 409; same transaction twice → same entitlement.
+  single use and expires; fourth install → 409; Family Shared transaction → 403; same transaction twice → same entitlement.
 - Windows: Go test that a licence minted for `lifetime-owner` unlocks every pack route and
   that a revoked one returns 402; UI click-through step "claim a Lifetime code" against a
   stubbed service (extend `cloudsim`-style fake, no live Apple or Stripe).
 - Apple side: sandbox test with a StoreKit-signed Lifetime transaction before any live use.
 
-## Needs the owner
+## Needed from the Licensing service
 
-- Where the code lives: the shared Licensing service (preferred; needs its Apple root and
-  App Store key configured) or the existing ES worker `/suite/*` pattern. Not both.
-- Family Sharing recipients: allowed or not (default: not).
-- Confirm install limit (3).
+- Endpoints: `POST /v1/link/apple` for product `enterspace-light` (Lifetime JWS →
+  `{code, ttl}`), `POST /v1/claim` accepting `{code, app}` (not only a Stripe `session_id`),
+  `DELETE`/unlink of an install, entitlement `lifetime-owner` → features `[all]`.
+- Catalog: product `enterspace-light`, plan `lifetime-owner`, `features: ["all"]`,
+  `appleProductIds: ["com.blainemiller.ReSpace.lifetime"]`, bundle `com.blainemiller.ReSpace`,
+  install limit 3. ES licence prefix and the Ed25519 public key the Go daemon embeds.
+- Config: Apple Root CA G3 (`APPLE_ROOT_CERT_FILES`) and an App Store Server API key
+  (`.p8`, key id, issuer id) for the transaction revocation lookup. Owner supplies the key.
+
+## Status
+
+Design only. Wiring waits on the Licensing service and the owner's Apple key.
