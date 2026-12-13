@@ -137,8 +137,14 @@ export async function appleStatus(env, originalTransactionId, environment) {
 
 // ---- helpers ----
 function newCode() {
-  const r = crypto.getRandomValues(new Uint8Array(8));
-  const c = [...r].map((b) => ALPHABET[b % ALPHABET.length]).join('');
+  // Rejection sampling: skip bytes past the largest multiple of the alphabet size, so no character is favoured.
+  const limit = 256 - (256 % ALPHABET.length);
+  let c = '';
+  while (c.length < 8) {
+    for (const b of crypto.getRandomValues(new Uint8Array(16))) {
+      if (b < limit && c.length < 8) c += ALPHABET[b % ALPHABET.length];
+    }
+  }
   return c.slice(0, 4) + '-' + c.slice(4);
 }
 const newLinkId = () => b64u(crypto.getRandomValues(new Uint8Array(12)));
