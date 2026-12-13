@@ -259,6 +259,7 @@ func Start(o Options) (_ *Daemon, err error) {
 	}
 
 	d.mounts.Start(ctx)
+	go d.licenceRefresher(ctx, logf)
 	go d.sched.Run(ctx, 15*time.Second)
 	go d.vols.Run(ctx, func(v volumes.Volume) {
 		d.hub.notify()

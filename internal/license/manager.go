@@ -41,8 +41,16 @@ func New(dir string, keys []ed25519.PublicKey) *Manager {
 func (m *Manager) tokenPath() string { return filepath.Join(m.dir, "license.key") }
 func (m *Manager) revPath() string   { return filepath.Join(m.dir, "revoked.list") }
 
+// Grace is how long past its expiry a service-issued licence (one with an
+// account claim) keeps working; a pasted key with no account expires exactly on its date, so
+// a machine that was offline when it should have refreshed is not locked out.
+const Grace = 7 * 24 * time.Hour
+
 func (m *Manager) install(token string) {
 	c, err := Verify(token, m.keys, m.now())
+	if errors.Is(err, ErrExpired) && c.Account != "" && m.now().Before(time.Unix(c.Expires, 0).Add(Grace)) {
+		err = nil // in grace: still unlocked, the refresher is due
+	}
 	m.token, m.c, m.err = token, c, err
 	if err == nil && m.revs.Has(c.ID) {
 		m.err = ErrRevoked
@@ -60,6 +68,9 @@ func (m *Manager) recheck() {
 func (m *Manager) Activate(token string) error {
 	token = strings.TrimSpace(token)
 	c, err := Verify(token, m.keys, m.now())
+	if errors.Is(err, ErrExpired) && c.Account != "" && m.now().Before(time.Unix(c.Expires, 0).Add(Grace)) {
+		err = nil
+	}
 	if err != nil {
 		return err
 	}
@@ -114,7 +125,7 @@ func (m *Manager) Has(f Feature) bool {
 	if m.token == "" || m.err != nil {
 		return false
 	}
-	if m.c.Expires != 0 && m.now().Unix() >= m.c.Expires {
+	if m.pastGrace() {
 		return false
 	}
 	return m.c.Has(f)
@@ -128,6 +139,34 @@ type Status struct {
 	Features []Feature `json:"features"` // granted, in display order
 	Expires  int64     `json:"expires,omitempty"`
 	Problem  string    `json:"problem,omitempty"` // a stored key that is not in force, and why
+
+	Refreshable bool `json:"refreshable,omitempty"` // issued by the Licensing service
+	InGrace     bool `json:"inGrace,omitempty"`     // past its expiry but still unlocked
+}
+
+// pastGrace reports whether the installed licence has expired beyond the grace
+// period. Callers hold the lock.
+func (m *Manager) pastGrace() bool {
+	grace := time.Duration(0)
+	if m.c.Account != "" {
+		grace = Grace
+	}
+	return m.c.Expires != 0 && !m.now().Before(time.Unix(m.c.Expires, 0).Add(grace))
+}
+
+// Current returns the installed licence token and its claims (empty when none
+// is in force), for the refresher.
+func (m *Manager) Current() (string, Claims, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.token, m.c, m.token != "" && m.err == nil && !m.pastGrace()
+}
+
+// DueForRefresh is true for a service-issued licence with under five days left
+// (or already in grace).
+func (m *Manager) DueForRefresh() bool {
+	_, c, ok := m.Current()
+	return ok && c.Account != "" && c.Expires != 0 && time.Unix(c.Expires, 0).Sub(m.now()) < 5*24*time.Hour
 }
 
 // Status snapshots the license.
@@ -142,11 +181,13 @@ func (m *Manager) Status() Status {
 		st.Problem = m.err.Error()
 		return st
 	}
-	if m.c.Expires != 0 && m.now().Unix() >= m.c.Expires {
+	if m.pastGrace() {
 		st.Problem = ErrExpired.Error()
 		return st
 	}
 	st.Licensed, st.Holder, st.ID, st.Expires = true, m.c.Holder, m.c.ID, m.c.Expires
+	st.Refreshable = m.c.Account != ""
+	st.InGrace = m.c.Expires != 0 && m.now().Unix() >= m.c.Expires
 	st.Features = m.c.Granted()
 	return st
 }
@@ -158,3 +199,6 @@ func writeAtomic(path string, b []byte) error {
 	}
 	return os.Rename(tmp, path)
 }
+
+// Dir is the folder holding the stored licence and revocation list.
+func (m *Manager) Dir() string { return m.dir }

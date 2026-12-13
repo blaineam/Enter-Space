@@ -53,6 +53,7 @@ type Claims struct {
 	Expires  int64     `json:"exp,omitempty"` // unix seconds, 0 = never
 	Holder   string    `json:"h,omitempty"`   // free text shown in the app (a name or masked email)
 	KeyID    string    `json:"kid,omitempty"` // which signing key; optional hint
+	Account  string    `json:"a,omitempty"`   // set by the Licensing service; its presence means the licence can be refreshed
 }
 
 // Errors callers can match.

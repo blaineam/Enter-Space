@@ -26,10 +26,18 @@ type licenseDoc struct {
 	license.Status
 	BuyURL  string         `json:"buyUrl"`
 	Catalog []license.Info `json:"catalog"`
+	// Purchases is true when the app can start a checkout and redeem Lifetime
+	// codes itself; false until the licensing service's signing key is pinned.
+	Purchases bool   `json:"purchases"`
+	Env       string `json:"env,omitempty"`
 }
 
 func (d *Daemon) licenseDoc() licenseDoc {
-	return licenseDoc{Status: d.lic.Status(), BuyURL: license.BuyURL, Catalog: license.Catalog}
+	doc := licenseDoc{Status: d.lic.Status(), BuyURL: license.BuyURL, Catalog: license.Catalog}
+	if _, env, err := d.licensingClient(); err == nil {
+		doc.Purchases, doc.Env = true, env.Name
+	}
+	return doc
 }
 
 func (d *Daemon) getLicense(w http.ResponseWriter, _ *http.Request) { writeJSON(w, d.licenseDoc()) }
