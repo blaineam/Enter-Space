@@ -24,17 +24,9 @@ A portable `.zip` is also available.
 
 #### How Windows drives work
 
-A drive has one of two types, chosen when you add or edit it:
+A drive is a synced folder, like OneDrive's Files On-Demand, built on the cloud files support in Windows, with a drive letter pointing at it. Nothing else to install. Opening a file downloads it and keeps it on this PC until you use "Free up space" (see below); saving writes on this PC at once and uploads a few seconds later.
 
-| | **Built into Windows** (default) | **Streaming, with WinFsp** (optional) |
-|---|---|---|
-| To install | Nothing | The separate [WinFsp](https://winfsp.dev) driver (`winget install WinFsp.WinFsp`, or from the app) |
-| How it works | A synced folder, like OneDrive's Files On-Demand, with a drive letter pointing at it | A virtual disk that reads from the server as programs ask |
-| Opening a file | Downloads it and keeps it on this PC. A large file may not open until all of it has arrived (see below) | Reads the parts needed, through a size-limited cache |
-| Disk space | Downloaded files stay on the PC until you use “Free up space” (see below) | The cache is trimmed automatically |
-| Saving | Saved on this PC at once, uploaded a few seconds later | The same, from the cache |
-
-With the built-in type:
+On a Windows drive:
 
 - **Files deleted from the server are kept there** for 30 days by default. Deleting moves the server’s copy into a hidden folder, `.enterspace/trash`, which uses space there. Open **Deleted files** on the drive to restore or permanently remove them. Choose 7, 30 or 90 days, until you empty them, or not at all.
   - A file replaced by moving or renaming another over it is kept too. Saving changes into a file keeps no earlier version.
@@ -44,7 +36,7 @@ With the built-in type:
   - It needs a server that can move or copy files itself. Where it can’t, the app says so and deleting is permanent.
   - A sync with the `delete_excluded` option would destroy them, so it doesn’t start if its destination already holds some. That is checked before it runs: don’t delete files there on a drive while it is running. The options `include`, `include_from`, `filter_from`, `_config` and `_filter` are refused for every sync: use filter rules instead.
 - **“Free up space”, “Always keep on this device” and cloud status icons** are in the drive’s own entry in File Explorer’s sidebar. The drive letter’s view doesn’t show them. They’re offered while the drive keeps deleted files (or is read-only), because without that, “send to Recycle Bin” could permanently destroy a file that was never downloaded.
-- **Large files may not start until fully downloaded.** Windows can pass the first bytes to a program while the rest arrives, but Microsoft Defender’s real-time protection, which is on by default, may scan the file first and so wait for all of it. In our Windows 11 test, the first bytes of a 120 MB file limited to 2 MB/s arrived after 59 seconds; with that protection off (GitHub’s test machines, which turn it off), under a second. We haven’t measured the WinFsp type with Defender on.
+- **Large files may not start until fully downloaded.** Windows can pass the first bytes to a program while the rest arrives, but Microsoft Defender’s real-time protection, which is on by default, may scan the file first and so wait for all of it. In our Windows 11 test, the first bytes of a 120 MB file limited to 2 MB/s arrived after 59 seconds; with that protection off (GitHub’s test machines, which turn it off), under a second.
 - A file changed on both sides is **kept twice**: the server's version keeps the name, and this PC's is saved beside it as `name (conflict, PC date).ext`.
 - Deleting or renaming needs the server. If it can't be reached, Windows reports an error and nothing changes.
 - A delete is refused if the file changed on the server since you last saw it.
@@ -85,7 +77,7 @@ Android doesn't let an app mount a filesystem, so drives work differently:
 ### Uninstall
 
 - **Android:** uninstall it like any app. This removes its drives, syncs and `rclone.conf`; files on your remotes aren't touched.
-- **Windows:** Settings → Apps → Installed apps → Enter Space Light → Uninstall. The portable zip: run `esl autostart off` and `esl quit`, then delete the folder. If you installed WinFsp, it is listed separately and can be removed the same way.
+- **Windows:** Settings → Apps → Installed apps → Enter Space Light → Uninstall. The portable zip: run `esl autostart off` and `esl quit`, then delete the folder.
 - **Linux:** run `esl autostart off` and `esl quit`, then `sudo apt remove enter-space-light` or `sudo dnf remove enter-space-light`. For the tarball, delete `~/.local/bin/esl` and the `enter-space-light` desktop entry and icons under `~/.local/share`.
 - Your settings and `rclone.conf` are left in place; delete them by hand if you don't want them.
 
@@ -169,7 +161,7 @@ App settings (drives, syncs, preferences) live separately in `settings.json`: `%
 
 ## Privacy and security
 
-- No accounts, no telemetry, no servers of ours. It connects to the storage you configure (and to each provider's own sign-in page when you sign in). If you ask it to install WinFsp on Windows, `winget` downloads it. See [PRIVACY.md](PRIVACY.md).
+- No accounts, no telemetry, no servers of ours. It connects to the storage you configure (and to each provider's own sign-in page when you sign in). See [PRIVACY.md](PRIVACY.md).
 - The settings window is served on `127.0.0.1` only and is protected by:
   - a random token that changes every run;
   - a one-time sign-in link;
@@ -193,10 +185,9 @@ go test -tags e2e -run TestE2E ./internal/daemon   # end-to-end in a sandbox
 
 Windows builds need `-tags cmount`; `build.sh` handles it.
 
-The QA gate is `soren.config.mjs`: unit, end-to-end, cross-target vet, Apple manifest compatibility, the UI script, and `real-mounts`, which requires the GitHub Actions run for the same commit, where Windows (the built-in drive without WinFsp, then WinFsp) and Linux (FUSE) mount real drives, to be green. `ESL_HOME=/some/dir` sandboxes everything (settings, cache, `rclone.conf`, mount folders) for development. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The QA gate is `soren.config.mjs`: unit, end-to-end, cross-target vet, Apple manifest compatibility, the UI script, and `real-mounts`, which requires the GitHub Actions run for the same commit, where Windows (the built-in Cloud Files drive) and Linux (FUSE) mount real drives, to be green. `ESL_HOME=/some/dir` sandboxes everything (settings, cache, `rclone.conf`, mount folders) for development. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) (regenerate with `scripts/gen-notices.py`; the app shows it under Settings > About > Open source licenses). "Enter Space" and its icon are trademarks; forks must use their own name and icon ([TRADEMARKS.md](TRADEMARKS.md)). Contributions are welcome under the [contributor agreement](CONTRIBUTING.md).
 
-The optional WinFsp drive type uses WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos — <https://github.com/winfsp/winfsp>. WinFsp isn't included with Enter Space Light.

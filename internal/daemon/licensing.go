@@ -20,9 +20,10 @@ import (
 // every licence is verified offline against the pinned keys by license.Manager.
 
 // plans are the subscriptions a person can start from the app. There is one
-// tier that unlocks everything; the third plan (lifetime-owner) is only
-// reachable by redeeming a code from the Mac/iOS Lifetime purchase.
-var plans = map[string]bool{"monthly": true, "yearly": true}
+// tier that unlocks everything. lifetime-owner is the one-time Lifetime
+// purchase (the same product as Apple's Lifetime); Apple Lifetime owners get
+// it free by redeeming a code instead.
+var plans = map[string]bool{"monthly": true, "yearly": true, "lifetime-owner": true}
 
 // licensingClient returns a client for the active environment, or
 // license.ErrNotConfigured while that environment has no pinned signing key

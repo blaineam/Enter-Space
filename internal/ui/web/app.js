@@ -1143,9 +1143,10 @@ async function subscribeRow(say) {
   return h('div', {},
     h('div', { class: 'row' },
       h('button', { class: 'primary', onclick: () => buyPlan('yearly', say) }, label('yearly', 'Yearly')),
-      h('button', { class: 'primary', onclick: () => buyPlan('monthly', say) }, label('monthly', 'Monthly'))),
+      h('button', { class: 'primary', onclick: () => buyPlan('monthly', say) }, label('monthly', 'Monthly')),
+      offered.some((p) => p.plan === 'lifetime-owner') ? h('button', { onclick: () => buyPlan('lifetime-owner', say) }, 'Buy Lifetime (pay once)') : null),
     h('p', { class: 'hint' }, (trial ? `The ${trial}-day trial is free; you can cancel before it ends and you will not be charged. ` : '') +
-      'The price is shown on the checkout page before you pay. One plan covers up to 10 of your computers.'));
+      'The price is shown on the checkout page before you pay. Any option covers up to 10 of your computers; Lifetime is a single payment with no trial.'));
 }
 
 async function renderInstalls(box) {

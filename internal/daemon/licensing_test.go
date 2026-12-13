@@ -107,20 +107,23 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 		t.Errorf("purchases %v env %q", doc.Purchases, doc.Env)
 	}
 
-	for _, bad := range []string{"bogus", "all", "theater", "lifetime-owner"} {
+	for _, bad := range []string{"bogus", "all", "theater"} {
 		if rec := do("POST", "/api/license/checkout", `{"plan":"`+bad+`"}`); rec.Code != 400 {
 			t.Errorf("plan %q must not be purchasable from the app: %d", bad, rec.Code)
 		}
 	}
-	// The trial comes from the service; the lifetime plan (code only) is not offered.
+	// The trial comes from the service.
 	rec := do("GET", "/api/license/plans", "")
 	var offered []struct {
 		Plan          string
 		FreeTrialDays int `json:"free_trial_days"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &offered)
-	if rec.Code != 200 || len(offered) != 2 || offered[0].Plan != "monthly" || offered[0].FreeTrialDays != 7 || offered[1].Plan != "yearly" {
+	if rec.Code != 200 || len(offered) != 3 || offered[0].Plan != "monthly" || offered[0].FreeTrialDays != 7 || offered[1].Plan != "yearly" || offered[2].Plan != "lifetime-owner" {
 		t.Fatalf("plans: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do("POST", "/api/license/checkout", `{"plan":"lifetime-owner"}`); rec.Code != 200 {
+		t.Errorf("the one-time Lifetime plan can be bought: %d %s", rec.Code, rec.Body)
 	}
 	rec = do("POST", "/api/license/checkout", `{"plan":"yearly"}`)
 	var co struct{ URL, SessionID string }
