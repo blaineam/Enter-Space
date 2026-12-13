@@ -47,3 +47,21 @@ test('Doppel selection helpers: extras, invert, and a full invert twice is a no-
   assert.deepEqual([...ctx.__i(groups, inv)].sort(), ['b', 'c', 'e']);
   assert.deepEqual([...ctx.__i(groups, new Set())].sort(), ['a', 'b', 'c', 'd', 'e']);
 });
+
+test('plan prices: savings and lifetime maths come from the service prices', () => {
+  const src2 = readFileSync(new URL('./plans.js', import.meta.url), 'utf8');
+  const c = { navigator: { language: 'en-US' }, window: {} };
+  vm.createContext(c);
+  vm.runInContext(src2.replace(/^'use strict';/, '') + '\nthis.__p = { planMoney, yearlySaving, lifetimeYears, priceRange };', c);
+  const p = c.__p;
+  assert.equal(p.yearlySaving(999, 4999), 58);       // 12 x 9.99 = 119.88 vs 49.99
+  assert.equal(p.yearlySaving(0, 4999), 0);           // unknown price claims nothing
+  assert.equal(p.yearlySaving(100, 1300), 0);         // never a negative saving
+  assert.equal(p.lifetimeYears(14999, 4999), 3);
+  assert.equal(p.lifetimeYears(0, 4999), 0);
+  assert.equal(p.planMoney(0, 'USD', 'en-US'), '');
+  assert.equal(p.planMoney(4999, 'USD', 'en-US'), '$49.99');
+  const r = p.priceRange([{ price_cents: 999, currency: 'USD' }, { price_cents: 14999 }, { price_cents: null }]);
+  assert.deepEqual([r.lo, r.hi, r.currency], [999, 14999, 'USD']);
+  assert.equal(p.priceRange([{}]), null);
+});

@@ -1133,20 +1133,13 @@ async function buyPlan(plan, say) {
   if (mine === buyPoll) say('Still waiting. If you finished checkout, press the button again to check.', true);
 }
 
-// The two subscription buttons, with the trial stated before anyone is sent to
-// checkout. Prices are shown by the checkout page itself.
-async function subscribeRow(say) {
-  let offered = [];
-  try { offered = await api('GET', '/api/license/plans'); } catch { /* the buttons still work without the trial text */ }
-  const trial = (offered.find((p) => p.plan === 'monthly') || {}).free_trial_days || 0;
-  const label = (plan, word) => (trial ? `Start ${trial}-day free trial · ${word}` : `Subscribe ${word.toLowerCase()}`);
-  return h('div', {},
-    h('div', { class: 'row' },
-      h('button', { class: 'primary', onclick: () => buyPlan('yearly', say) }, label('yearly', 'Yearly')),
-      h('button', { class: 'primary', onclick: () => buyPlan('monthly', say) }, label('monthly', 'Monthly')),
-      offered.some((p) => p.plan === 'lifetime-owner') ? h('button', { onclick: () => buyPlan('lifetime-owner', say) }, 'Buy Lifetime (pay once)') : null),
-    h('p', { class: 'hint' }, (trial ? `The ${trial}-day trial is free; you can cancel before it ends and you will not be charged. ` : '') +
-      'Payment is handled by Stripe on a secure page in your browser; the price is shown there and nothing is charged until you confirm. Any option covers up to 10 of your computers; Lifetime is a single payment with no trial.'));
+// The compact call to action on the Packs card and the locked tabs: one button
+// that opens the plans screen (plans.js). The trial and Stripe wording are
+// repeated there, where the buyer chooses.
+async function subscribeRow() {
+  return h('div', { class: 'plans-teaser' },
+    h('button', { class: 'primary big', onclick: () => openPlans() }, 'See plans · start your free trial'),
+    h('p', { class: 'hint' }, 'One plan unlocks every pack on up to 10 of your computers. Payment is handled by Stripe in your browser; nothing is charged until you confirm there.'));
 }
 
 async function renderInstalls(box) {

@@ -108,6 +108,11 @@ type Plan struct {
 	Kind          string `json:"kind"`     // subscription | one-time
 	Interval      string `json:"interval"` // month | year | ""
 	FreeTrialDays int    `json:"free_trial_days"`
+	// PriceCents and Currency are what the service charges, for the plans
+	// screen (the checkout page still shows the price again). Zero when the
+	// service does not say.
+	PriceCents int    `json:"price_cents"`
+	Currency   string `json:"currency"`
 }
 
 // Plans lists what can be bought. It carries no prices: Checkout shows them.
@@ -130,6 +135,8 @@ func (c *Client) Plans(ctx context.Context) ([]Plan, error) {
 			Kind          string `json:"kind"`
 			Interval      string `json:"interval"`
 			FreeTrialDays *int   `json:"free_trial_days"`
+			PriceCents    *int   `json:"price_cents"`
+			Currency      string `json:"currency"`
 		} `json:"plans"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil {
@@ -137,7 +144,10 @@ func (c *Client) Plans(ctx context.Context) ([]Plan, error) {
 	}
 	var ps []Plan
 	for _, p := range out.Plans {
-		pl := Plan{Plan: p.Plan, Kind: p.Kind, Interval: p.Interval}
+		pl := Plan{Plan: p.Plan, Kind: p.Kind, Interval: p.Interval, Currency: strings.ToUpper(p.Currency)}
+		if p.PriceCents != nil && *p.PriceCents > 0 {
+			pl.PriceCents = *p.PriceCents
+		}
 		if p.FreeTrialDays != nil {
 			pl.FreeTrialDays = *p.FreeTrialDays
 		}

@@ -89,7 +89,7 @@ func (f *fakeWorker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		out(200, map[string]any{"licence": f.licence("lic_paid", 14*24*time.Hour)})
 	case "/v1/plans/" + ServiceProduct:
 		out(200, map[string]any{"product": ServiceProduct, "plans": []map[string]any{
-			{"plan": "monthly", "kind": "subscription", "interval": "month", "free_trial_days": 7},
+			{"plan": "monthly", "kind": "subscription", "interval": "month", "free_trial_days": 7, "price_cents": 999, "currency": "usd"},
 			{"plan": "yearly", "kind": "subscription", "interval": "year", "free_trial_days": 7},
 			{"plan": "lifetime-owner", "kind": "one-time", "interval": nil, "free_trial_days": nil},
 		}})
@@ -128,7 +128,7 @@ func TestPurchaseFlowCheckoutPollClaimActivate(t *testing.T) {
 	f, c, m := newWorker(t)
 	ctx := context.Background()
 	ps, err := c.Plans(ctx)
-	if err != nil || len(ps) != 3 || ps[0].Plan != "monthly" || ps[0].FreeTrialDays != 7 || ps[1].Interval != "year" || ps[2].Kind != "one-time" || ps[2].FreeTrialDays != 0 {
+	if err != nil || len(ps) != 3 || ps[0].Plan != "monthly" || ps[0].FreeTrialDays != 7 || ps[0].PriceCents != 999 || ps[0].Currency != "USD" || ps[1].PriceCents != 0 || ps[1].Interval != "year" || ps[2].Kind != "one-time" || ps[2].FreeTrialDays != 0 {
 		t.Fatalf("plans %+v %v", ps, err)
 	}
 	url, sess, err := c.Checkout(ctx, "monthly", "https://example.test/thanks", "https://example.test/cancel")

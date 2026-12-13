@@ -49,13 +49,58 @@ await run('every pack is locked without a key', async () => {
     const s = section(id);
     await s.locator('.card.locked').waitFor();
     assert.match(await s.locator('.card.locked h2').innerText(), new RegExp(title.split(' ').pop(), 'i'));
-    assert.equal(await s.locator('.card.locked button.primary').count(), 2, `${id}: the yearly and monthly buttons`);
-    assert.ok(await s.locator('.card.locked button', { hasText: 'Lifetime' }).count(), `${id}: a Lifetime option`);
-    assert.match(await s.locator('.card.locked').innerText(), /7-day free trial/, `${id}: the trial is stated before checkout`);
-    assert.doesNotMatch(await s.locator('.card.locked').innerText(), /\$\d/, `${id}: no price in the app`);
+    assert.equal(await s.locator('.card.locked button.primary').count(), 1, `${id}: one button that opens the plans`);
+    assert.match(await s.locator('.card.locked').innerText(), /Stripe/, `${id}: the payment provider is named`);
     assert.match(await s.locator('.support-note').innerText(), SUPPORT, `${id}: support note`);
   }
   await shot('locked');
+});
+
+// 1b. The plans screen: premium, accessible, honest. Captured in light, dark,
+// reduced motion and a narrow window for the contact sheet.
+await run('the plans screen sells the plans and keeps the disclosures', async () => {
+  await tab('photos');
+  await section('photos').locator('.card.locked button.primary').click();
+  const dlg = page.locator('dialog.plans');
+  await dlg.waitFor();
+  await dlg.locator('.plan').first().waitFor();
+  assert.equal(await dlg.locator('.plan').count(), 3, 'yearly, monthly and lifetime');
+  assert.equal(await dlg.locator('.benefit').count(), 5, 'five live previews');
+  const text = await dlg.innerText();
+  assert.match(text, /Save 58%/, 'the saving is computed from the prices');
+  assert.match(text, /\$49\.99/); assert.match(text, /\$9\.99/); assert.match(text, /\$149\.99/);
+  assert.match(text, /between \$9\.99 and \$149\.99/, 'price range stated (policy 10.8.4)');
+  assert.match(text, /Stripe/, 'the payment provider is named (policy 10.8.2)');
+  assert.match(text, /7 days/, 'trial terms');
+  assert.match(text, /not charged/);
+  assert.match(text, SUPPORT, 'the optional-support note');
+  assert.equal(await dlg.locator('.plan input:checked').getAttribute('value'), 'yearly', 'yearly is preselected');
+  assert.match(await dlg.locator('.cta').innerText(), /Start 7-day free trial/);
+  await page.waitForTimeout(900);
+  await shot('plans-light');
+  await dlg.locator('.plan[data-plan="lifetime-owner"]').click();
+  assert.match(await dlg.locator('.cta').innerText(), /Buy Lifetime/);
+  assert.match(await dlg.locator('.plans-terms').innerText(), /One payment/);
+  await shot('plans-lifetime');
+  await dlg.locator('.plan[data-plan="monthly"]').click();
+  await page.keyboard.press('ArrowLeft'); // radio group is keyboard operable
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForTimeout(500);
+  await shot('plans-dark');
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  await page.waitForTimeout(300);
+  const anim = await dlg.locator('.pv-bar').first().evaluate((el) => getComputedStyle(el).animationName);
+  assert.equal(anim, 'none', 'reduced motion stops the previews');
+  await shot('plans-reduced-motion');
+  await page.setViewportSize({ width: 560, height: 900 });
+  await page.waitForTimeout(300);
+  await shot('plans-narrow');
+  const overflow = await dlg.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  assert.ok(!overflow, 'no sideways scroll when narrow');
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null });
+  await page.keyboard.press('Escape');
+  await dlg.waitFor({ state: 'hidden' });
 });
 
 // 2. Free core stays usable while locked.

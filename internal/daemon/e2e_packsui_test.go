@@ -83,7 +83,7 @@ func TestE2EPacksUI(t *testing.T) {
 	// one: it only answers what the screens ask before anyone buys.
 	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/plans/enterspace-light" {
-			_, _ = w.Write([]byte(`{"plans":[{"plan":"monthly","kind":"subscription","interval":"month","free_trial_days":7},{"plan":"yearly","kind":"subscription","interval":"year","free_trial_days":7},{"plan":"lifetime-owner","kind":"one-time","free_trial_days":null}]}`))
+			_, _ = w.Write([]byte(`{"plans":[{"plan":"monthly","kind":"subscription","interval":"month","free_trial_days":7,"price_cents":999,"currency":"usd"},{"plan":"yearly","kind":"subscription","interval":"year","free_trial_days":7,"price_cents":4999,"currency":"usd"},{"plan":"lifetime-owner","kind":"one-time","free_trial_days":null,"price_cents":14999,"currency":"usd"}]}`))
 			return
 		}
 		http.NotFound(w, r)
