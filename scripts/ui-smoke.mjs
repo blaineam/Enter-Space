@@ -71,7 +71,7 @@ await run('a license key unlocks the packs from Settings', async () => {
   await tab('settings');
   const card = page.locator('#license-card');
   await card.locator('.support-note').waitFor();
-  await card.locator('input').fill(ESL_LICENSE_KEY);
+  await card.getByPlaceholder('Paste your license key').fill(ESL_LICENSE_KEY);
   await card.getByRole('button', { name: 'Unlock' }).click();
   await card.getByText('Licensed').first().waitFor();
   assert.equal(await card.getByText('Unlocked', { exact: true }).count(), 5);
