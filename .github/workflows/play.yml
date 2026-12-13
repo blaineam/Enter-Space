@@ -1,0 +1,70 @@
+# Google Play, by hand only: nothing here runs on a push or a pull request, so the publishing key
+# is never available to proposed code. android/tools/play.mjs can only create an internal-testing
+# draft; it cannot release to production. Promote to beta in Play Console.
+name: Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "check (read-only) | listings (store text) | images (store graphics) | bundle (build the signed app bundle, upload as an internal-testing draft)"
+        type: choice
+        options: [check, listings, images, bundle]
+        default: check
+      commit:
+        description: "Apply the change. Off: validate it and throw it away."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play # Play allows one open edit per app
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.action == 'bundle'
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.action == 'bundle'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build the signed app bundle
+        if: inputs.action == 'bundle'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          umask 077
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=esl\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/keystore.properties
+          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" ./scripts/build-android.sh "$(git describe --tags --abbrev=0)" play
+
+      - name: Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ACTION: ${{ inputs.action }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          args=("$ACTION")
+          if [ "$ACTION" = bundle ]; then args+=("$(ls android/app/build/outputs/bundle/play/*.aab)"); fi
+          if [ "$COMMIT" = true ]; then args+=(--commit); fi
+          node android/tools/play.mjs "${args[@]}"

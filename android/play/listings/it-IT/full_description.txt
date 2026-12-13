@@ -1,0 +1,35 @@
+Enter Space Light porta il tuo spazio cloud nell’app File. Aggiungi un account Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (circa 70 servizi funzionano tramite rclone) e compare come un disco in File e nelle schermate di apertura e salvataggio delle altre app.
+
+DISCHI NELL’APP FILE
+• Apri, modifica e salva file nel cloud da qualsiasi app che usi il selettore file di Android.
+• I caricamenti vanno in coda e vengono ritentati in background se la connessione cade.
+• Usi già rclone? Importa il tuo rclone.conf.
+
+BACKUP CHE CONSERVANO LE VECCHIE VERSIONI
+• Fai il backup del telefono o di un disco USB nel cloud, su un altro disco o su una cartella di rete.
+• Un file modificato o eliminato viene spostato in una cartella con data invece di andare perso.
+• Una protezione dalle eliminazioni ferma un’esecuzione che rimuoverebbe molto più del previsto.
+• Pianifica i backup ogni giorno o più volte al giorno, oppure avviali quando vuoi.
+
+PORTALE DEL TEMPO
+• Sfoglia un backup com’era in un’esecuzione precedente.
+• Ogni elemento è contrassegnato come Eliminato da allora, Modificato da allora o Invariato.
+• Rimetti i file dove erano o ripristinali in una cartella separata.
+
+SINCRONIZZAZIONI
+• Copia o replica una cartella nel cloud con una pianificazione.
+• Aspettano il Wi-Fi, a meno che tu non consenta i dati mobili, e riprovano da sole dopo un errore.
+
+PRIVATA PER SCELTA
+• Niente pubblicità, niente account, niente analisi, niente tracciamento. Non gestiamo alcun server.
+• L’app parla solo con lo spazio che configuri.
+• Una password di configurazione salvata è cifrata con l’Android Keystore.
+• Gratuita e open source.
+
+DA SAPERE
+• Android non permette alle app di montare un file system, quindi i dischi compaiono in File e nei selettori delle altre app. Le app che aprono solo percorsi di file normali e le app terminale non li vedono.
+• L’accesso a tutti i file è facoltativo. Serve solo per fare il backup o sincronizzare file del telefono o di un disco USB, mai per altro.
+• Consenti «Esegui senza restrizioni della batteria» perché i backup pianificati partano in orario. Alcuni produttori fermano comunque le app in background.
+• Per ora l’app è in inglese.
+
+Enter Space Light è la versione leggera e gratuita di Enter Space per iPhone, iPad, Mac e Apple TV.

@@ -1,0 +1,65 @@
+{
+  "en-US": {
+    "01-files": "Cloud drives in\nyour Files app",
+    "02-drives": "Every account,\none place",
+    "03-backups": "Backups that keep\nold versions",
+    "04-portal": "Browse any\npast backup",
+    "05-private": "No accounts.\nNo tracking."
+  },
+  "de-DE": {
+    "01-files": "Cloud-Laufwerke in\nder Dateien-App",
+    "02-drives": "Alle Konten\nan einem Ort",
+    "03-backups": "Backups mit\nalten Versionen",
+    "04-portal": "Jedes frühere\nBackup durchsuchen",
+    "05-private": "Keine Konten.\nKein Tracking."
+  },
+  "es-ES": {
+    "01-files": "Unidades en la nube\nen tu app Archivos",
+    "02-drives": "Todas tus cuentas,\nen un solo lugar",
+    "03-backups": "Copias que guardan\nversiones anteriores",
+    "04-portal": "Explora cualquier\ncopia anterior",
+    "05-private": "Sin cuentas.\nSin rastreo."
+  },
+  "fr-FR": {
+    "01-files": "Vos disques cloud\ndans Fichiers",
+    "02-drives": "Tous vos comptes,\nau même endroit",
+    "03-backups": "Des sauvegardes\navec versions",
+    "04-portal": "Parcourez toute\nsauvegarde passée",
+    "05-private": "Aucun compte.\nAucun suivi."
+  },
+  "it-IT": {
+    "01-files": "Dischi cloud nella\ntua app File",
+    "02-drives": "Tutti gli account,\nin un posto solo",
+    "03-backups": "Backup che\nconservano le versioni",
+    "04-portal": "Sfoglia qualsiasi\nbackup passato",
+    "05-private": "Nessun account.\nNessun tracciamento."
+  },
+  "pt-BR": {
+    "01-files": "Discos na nuvem\nno app Arquivos",
+    "02-drives": "Todas as contas,\nem um só lugar",
+    "03-backups": "Backups que guardam\nversões antigas",
+    "04-portal": "Navegue por qualquer\nbackup passado",
+    "05-private": "Sem contas.\nSem rastreamento."
+  },
+  "ja-JP": {
+    "01-files": "クラウドを\nファイルアプリに",
+    "02-drives": "すべてのアカウントを\n一か所で",
+    "03-backups": "古い版を残す\nバックアップ",
+    "04-portal": "過去のバックアップを\nいつでも閲覧",
+    "05-private": "アカウント不要\n追跡なし"
+  },
+  "ko-KR": {
+    "01-files": "클라우드를\n파일 앱에서",
+    "02-drives": "모든 계정을\n한곳에서",
+    "03-backups": "이전 버전을 남기는\n백업",
+    "04-portal": "지난 백업을\n자유롭게 탐색",
+    "05-private": "계정 없음\n추적 없음"
+  },
+  "zh-CN": {
+    "01-files": "云盘直接出现在\n“文件”应用",
+    "02-drives": "所有账户\n集中管理",
+    "03-backups": "保留旧版本\n的备份",
+    "04-portal": "随时浏览\n过去的备份",
+    "05-private": "无需账户\n不跟踪"
+  }
+}

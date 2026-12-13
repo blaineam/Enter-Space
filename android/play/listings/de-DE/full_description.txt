@@ -1,0 +1,35 @@
+Enter Space Light bringt deinen Cloud-Speicher in die Dateien-App. Füge ein Konto bei Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB oder WebDAV hinzu (rund 70 Dienste funktionieren über rclone) und es erscheint als Laufwerk in „Dateien“ und in den Öffnen- und Speichern-Dialogen anderer Apps.
+
+LAUFWERKE IN DER DATEIEN-APP
+• Öffne, bearbeite und speichere Cloud-Dateien in jeder App, die Androids Dateiauswahl nutzt.
+• Uploads werden eingereiht und im Hintergrund wiederholt, wenn die Verbindung abbricht.
+• Du nutzt schon rclone? Importiere deine vorhandene rclone.conf.
+
+BACKUPS MIT ALTEN VERSIONEN
+• Sichere dein Handy oder einen USB-Stick in der Cloud, auf einem anderen Laufwerk oder in einer Netzwerkfreigabe.
+• Eine geänderte oder gelöschte Datei wandert in einen datierten Ordner, statt verloren zu gehen.
+• Ein Löschschutz stoppt einen Lauf, der weit mehr entfernen würde als erwartet.
+• Plane Backups täglich oder mehrmals am Tag, oder starte sie, wann du willst.
+
+ZEITPORTAL
+• Durchsuche ein Backup so, wie es bei einem früheren Lauf aussah.
+• Jeder Eintrag ist markiert: Seitdem gelöscht, Seitdem geändert oder Unverändert.
+• Stelle Dateien an ihrem Ort wieder her oder in einen separaten Ordner.
+
+SYNCS
+• Kopiere oder spiegele einen Ordner nach Zeitplan in die Cloud.
+• Syncs warten auf WLAN, sofern du mobile Daten nicht erlaubst, und wiederholen sich nach Fehlern von selbst.
+
+PRIVAT ENTWORFEN
+• Keine Werbung, keine Konten, keine Analyse, kein Tracking. Wir betreiben keine Server.
+• Die App spricht nur mit dem Speicher, den du einrichtest.
+• Ein gespeichertes Konfigurationspasswort wird mit dem Android Keystore verschlüsselt.
+• Kostenlos und Open Source.
+
+GUT ZU WISSEN
+• Android erlaubt Apps nicht, ein Dateisystem einzuhängen. Die Laufwerke erscheinen daher in „Dateien“ und in den Dateiauswahlen anderer Apps. Apps, die nur normale Dateipfade öffnen, und Terminal-Apps sehen sie nicht.
+• Der Zugriff auf alle Dateien ist optional. Er wird nur zum Sichern oder Synchronisieren von Dateien auf dem Handy oder einem USB-Laufwerk genutzt, sonst nie.
+• Erlaube „Ohne Akkubeschränkungen ausführen“, damit geplante Backups pünktlich laufen. Manche Hersteller beenden Hintergrund-Apps trotzdem.
+• Die App ist vorerst auf Englisch.
+
+Enter Space Light ist der schlankere, kostenlose Ableger von Enter Space für iPhone, iPad, Mac und Apple TV.

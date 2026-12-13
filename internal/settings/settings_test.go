@@ -40,6 +40,7 @@ func TestValidateRejects(t *testing.T) {
 		"duplicate id":             func(s *Settings) { s.Jobs[0].ID = "m1" },
 		"no remote colon":          func(s *Settings) { s.Mounts[0].Remote = "gdrive" },
 		"bad name char":            func(s *Settings) { s.Mounts[0].Name = "a/b" },
+		"dot-dot mount name":       func(s *Settings) { s.Mounts[0].Name = ".." },
 		"same mount point":         func(s *Settings) { s.Mounts[0].MountPoint = "n:\\" },
 		"short interval":           func(s *Settings) { s.Jobs[0].Triggers.Every = "30s" },
 		"bad interval":             func(s *Settings) { s.Jobs[0].Triggers.Every = "often" },

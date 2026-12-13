@@ -55,6 +55,10 @@ func main() {
 	args := os.Args[1:]
 	if len(args) == 0 {
 		args = []string{"open"}
+		if desktop.Packaged() {
+			// The Store build's startup task launches it with no arguments: stay in the tray.
+			args = []string{"run"}
+		}
 	}
 	switch args[0] {
 	case "rclone":

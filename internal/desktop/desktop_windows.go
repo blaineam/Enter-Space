@@ -3,6 +3,7 @@
 package desktop
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -70,6 +71,11 @@ func SetAutostart(on bool, _ bool) error {
 	if paths.Sandboxed() {
 		return errSandboxed
 	}
+	if Packaged() {
+		// The Store build starts through its startup task, which only the user can turn on.
+		_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", "ms-settings:startupapps").Start()
+		return errors.New("Windows decides this for the Store version: turn Enter Space Light on or off in Settings > Apps > Startup")
+	}
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKey, registry.SET_VALUE|registry.QUERY_VALUE)
 	if err != nil {
 		return err
@@ -86,7 +92,7 @@ func SetAutostart(on bool, _ bool) error {
 
 // Autostart reports whether the Run entry exists and points at us.
 func Autostart() bool {
-	if paths.Sandboxed() {
+	if paths.Sandboxed() || Packaged() {
 		return false
 	}
 	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.QUERY_VALUE)

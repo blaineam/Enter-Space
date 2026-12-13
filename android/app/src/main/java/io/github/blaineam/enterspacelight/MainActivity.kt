@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.window.OnBackInvokedDispatcher
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -70,6 +71,18 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
+        // From Android 13 the system Back gesture goes through a dispatcher (and with target SDK 36
+        // onBackPressed is no longer called).
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
+        }
+    }
+
+    /** Back closes an open dialog first, then sends the app to the background. */
+    private fun back() {
+        web.evaluateJavascript(
+            "(function(){var d=document.getElementById('dlg');if(d&&d.open){d.close();return true}return false})()",
+        ) { closed -> if (closed != "true") moveTaskToBack(true) }
     }
 
     private fun isEngine(url: Uri) = url.scheme == "http" && url.host == "127.0.0.1" && url.authority == loaded
@@ -109,11 +122,10 @@ class MainActivity : Activity() {
         worker.execute { Mobile.changed() }
     }
 
-    @Deprecated("Back closes an open dialog first")
+    @SuppressLint("GestureBackNavigation") // Android 13+ goes through the dispatcher registered in onCreate
+    @Deprecated("Android 12 and earlier; later versions use the dispatcher above")
     override fun onBackPressed() {
-        web.evaluateJavascript(
-            "(function(){var d=document.getElementById('dlg');if(d&&d.open){d.close();return true}return false})()",
-        ) { closed -> if (closed != "true") moveTaskToBack(true) }
+        if (Build.VERSION.SDK_INT < 33) back() else super.onBackPressed()
     }
 
     override fun onDestroy() {

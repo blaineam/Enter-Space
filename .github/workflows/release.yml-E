@@ -1,0 +1,136 @@
+name: Release
+
+# Push a tag like v0.1.0 to build installers and packages and publish a
+# GitHub release with checksums.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: OUT=dist ./scripts/build.sh "${GITHUB_REF_NAME}" linux/amd64 linux/arm64
+      - name: Packages and tarballs
+        run: ./scripts/package-linux.sh "${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: linux
+          path: out/*
+
+  windows:
+    name: Windows installers
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build
+        shell: bash
+        run: OUT=dist ./scripts/build.sh "${GITHUB_REF_NAME}" windows/amd64 windows/arm64
+      - name: Fetch pinned WinFsp (checksum-verified)
+        shell: pwsh
+        run: |
+          Get-Content packaging/windows/winfsp.env | Where-Object { $_ -match '^[A-Z0-9_]+=' } | ForEach-Object {
+            $k, $v = $_ -split '=', 2; Set-Item "env:$($k.Trim())" $v.Trim()
+          }
+          if (-not $env:WINFSP_MSI_URL -or -not $env:WINFSP_MSI_SHA256) { throw "winfsp.env was not read" }
+          Invoke-WebRequest $env:WINFSP_MSI_URL -OutFile packaging/windows/winfsp.msi
+          $sum = (Get-FileHash packaging/windows/winfsp.msi -Algorithm SHA256).Hash.ToLower()
+          if ($sum -ne $env:WINFSP_MSI_SHA256) { throw "WinFsp checksum mismatch: $sum" }
+      - name: Installers and zips
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          foreach ($arch in 'amd64','arm64') {
+            $src = (Resolve-Path "dist/esl-$v-windows-$arch").Path
+            & $iscc "/DAppVersion=$v" "/DArch=$arch" "/DSrc=$src" "/DWinFspMsi=$((Resolve-Path packaging/windows/winfsp.msi).Path)" "/O$((Resolve-Path out).Path)" packaging/windows/esl.iss
+            if ($LASTEXITCODE -ne 0) { throw "iscc failed for $arch" }
+            Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.txt, README.md $src
+            Compress-Archive -Path "$src\*" -DestinationPath "out/EnterSpaceLight-$v-windows-$arch-portable.zip"
+          }
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: windows
+          path: out/*
+
+  # A release APK must always be signed with the same key, or phones refuse
+  # the update. The key lives only in the repository's secrets.
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Set the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets (docs/ANDROID-RELEASE.md)."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          umask 077
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=esl\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/keystore.properties
+      - name: Build, verify the signature, name it
+        run: |
+          set -euo pipefail
+          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" ./scripts/build-android.sh "${GITHUB_REF_NAME}" release
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/EnterSpaceLight-${GITHUB_REF_NAME#v}-android-arm64.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/*.apk
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android
+          path: out/*
+
+  publish:
+    name: Publish release
+    needs: [linux, windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          cd ..
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[?"v"\\]?" {p=1; next} p && /^## / {exit} p' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" out/* --title "Enter Space Light ${GITHUB_REF_NAME#v}" --notes-file notes.md

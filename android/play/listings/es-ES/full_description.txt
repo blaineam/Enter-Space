@@ -1,0 +1,35 @@
+Enter Space Light lleva tu almacenamiento en la nube a la app Archivos. Añade una cuenta de Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (unos 70 servicios funcionan mediante rclone) y aparecerá como una unidad en Archivos y en las pantallas de abrir y guardar de otras apps.
+
+UNIDADES EN LA APP ARCHIVOS
+• Abre, edita y guarda archivos de la nube desde cualquier app que use el selector de archivos de Android.
+• Las subidas se ponen en cola y se reintentan en segundo plano si se corta la conexión.
+• ¿Ya usas rclone? Importa tu rclone.conf.
+
+COPIAS DE SEGURIDAD CON VERSIONES ANTERIORES
+• Copia tu teléfono o una unidad USB a la nube, a otra unidad o a una carpeta de red.
+• Un archivo modificado o borrado pasa a una carpeta con fecha en vez de perderse.
+• Una protección contra borrados detiene una ejecución que eliminaría mucho más de lo esperado.
+• Programa las copias a diario o varias veces al día, o ejecútalas cuando quieras.
+
+PORTAL DEL TIEMPO
+• Explora una copia tal como estaba en una ejecución anterior.
+• Cada elemento se marca como Borrado desde entonces, Modificado desde entonces o Sin cambios.
+• Devuelve los archivos a su lugar o restáuralos en una carpeta aparte.
+
+SINCRONIZACIONES
+• Copia o replica una carpeta en la nube según un horario.
+• Esperan a la Wi-Fi salvo que permitas datos móviles, y se reintentan solas tras un fallo.
+
+PRIVADA POR DISEÑO
+• Sin anuncios, sin cuentas, sin analíticas, sin rastreo. No tenemos servidores.
+• La app solo habla con el almacenamiento que configuras.
+• La contraseña de configuración guardada se cifra con el Android Keystore.
+• Gratuita y de código abierto.
+
+CONVIENE SABER
+• Android no permite que las apps monten un sistema de archivos, así que las unidades aparecen en Archivos y en los selectores de otras apps. Las apps que solo abren rutas de archivo normales y las apps de terminal no pueden verlas.
+• El acceso a todos los archivos es opcional. Se usa solo para copiar o sincronizar archivos del teléfono o de una unidad USB, y para nada más.
+• Permite «Ejecutar sin restricciones de batería» para que las copias programadas se hagan a tiempo. Algunos fabricantes detienen las apps en segundo plano igualmente.
+• Por ahora la app está en inglés.
+
+Enter Space Light es la versión ligera y gratuita de Enter Space para iPhone, iPad, Mac y Apple TV.

@@ -197,6 +197,9 @@ func (s *Settings) Validate() error {
 		if strings.TrimSpace(m.Name) == "" {
 			return fmt.Errorf("mount %q needs a name", m.ID)
 		}
+		if n := strings.TrimSpace(m.Name); n == "." || n == ".." {
+			return fmt.Errorf("mount name %q is not allowed", m.Name)
+		}
 		if strings.ContainsAny(m.Name, `/\:*?"<>|`) {
 			return fmt.Errorf("mount name %q cannot contain / \\ : * ? \" < > |", m.Name)
 		}

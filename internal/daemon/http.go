@@ -134,6 +134,12 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// port is the loopback port this daemon listens on.
+func (d *Daemon) port() string {
+	_, port, _ := strings.Cut(d.host, ":")
+	return port
+}
+
 func eq(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
 
 // guard authenticates API calls and blocks cross-site requests.
@@ -163,7 +169,7 @@ func (d *Daemon) guard(next http.Handler) http.Handler {
 				httpErr(w, http.StatusForbidden, "missing X-ESL header")
 				return
 			}
-			if o := r.Header.Get("Origin"); o != "" && o != "http://"+d.host && !strings.HasPrefix(o, "http://localhost:") {
+			if o := r.Header.Get("Origin"); o != "" && o != "http://"+d.host && o != "http://localhost:"+d.port() {
 				httpErr(w, http.StatusForbidden, "cross-origin request refused")
 				return
 			}

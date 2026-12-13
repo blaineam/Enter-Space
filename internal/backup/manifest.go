@@ -224,6 +224,24 @@ func IsControlPath(p string) bool {
 	return false
 }
 
+// SafeRel reports whether p is a plain relative path: not absolute, no drive
+// letter or NUL, and no empty, "." or ".." component (split on both separators).
+// Manifest paths come from the backup destination, which may be shared or
+// compromised, so a restore must never follow one outside the folder it was told
+// to write into.
+func SafeRel(p string) bool {
+	if p == "" || strings.ContainsRune(p, 0) {
+		return false
+	}
+	parts := strings.Split(strings.ReplaceAll(p, "\\", "/"), "/")
+	for i, part := range parts {
+		if part == "" || part == "." || part == ".." || (i == 0 && strings.HasSuffix(part, ":")) {
+			return false
+		}
+	}
+	return true
+}
+
 // Fs strings ("remote:path" or "/local/path"), as BackupFs in Swift.
 
 // FsSplit returns (remote, path); remote "" means local.

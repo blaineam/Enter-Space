@@ -143,3 +143,16 @@ func TestSplitFile(t *testing.T) {
 		}
 	}
 }
+
+func TestSafeRel(t *testing.T) {
+	for _, ok := range []string{"a.txt", "dir/sub/a b.txt", "weird\\name.txt", "..hidden", "a..b/c"} {
+		if !SafeRel(ok) {
+			t.Errorf("SafeRel(%q) = false, want true", ok)
+		}
+	}
+	for _, bad := range []string{"", "/etc/passwd", "../x", "a/../../x", "a/./b", "a//b", `..\x`, `a\..\..\x`, "C:/x", "C:", "a\x00b", `\x`} {
+		if SafeRel(bad) {
+			t.Errorf("SafeRel(%q) = true, want false", bad)
+		}
+	}
+}

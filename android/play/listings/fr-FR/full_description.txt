@@ -1,0 +1,35 @@
+Enter Space Light place votre stockage cloud dans l’app Fichiers. Ajoutez un compte Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (environ 70 services fonctionnent via rclone) et il apparaît comme un disque dans Fichiers et dans les écrans d’ouverture et d’enregistrement des autres apps.
+
+DES DISQUES DANS L’APP FICHIERS
+• Ouvrez, modifiez et enregistrez des fichiers cloud depuis toute app qui utilise le sélecteur de fichiers d’Android.
+• Les envois sont mis en file d’attente et retentés en arrière-plan si la connexion coupe.
+• Vous utilisez déjà rclone ? Importez votre rclone.conf.
+
+DES SAUVEGARDES QUI GARDENT LES ANCIENNES VERSIONS
+• Sauvegardez votre téléphone ou une clé USB vers le cloud, un autre disque ou un partage réseau.
+• Un fichier modifié ou supprimé est déplacé dans un dossier daté au lieu d’être perdu.
+• Une protection contre les suppressions arrête une exécution qui effacerait bien plus que prévu.
+• Planifiez les sauvegardes chaque jour ou plusieurs fois par jour, ou lancez-les quand vous voulez.
+
+PORTAIL TEMPOREL
+• Parcourez une sauvegarde telle qu’elle était lors d’une exécution passée.
+• Chaque élément est marqué Supprimé depuis, Modifié depuis ou Inchangé.
+• Remettez les fichiers à leur place ou restaurez-les dans un dossier séparé.
+
+SYNCHRONISATIONS
+• Copiez ou répliquez un dossier vers le cloud selon un horaire.
+• Elles attendent le Wi-Fi sauf si vous autorisez les données mobiles, et reprennent seules après un échec.
+
+PRIVÉ PAR CONCEPTION
+• Pas de publicité, pas de compte, pas d’analyse, pas de suivi. Nous n’avons aucun serveur.
+• L’app ne communique qu’avec le stockage que vous configurez.
+• Un mot de passe de configuration enregistré est chiffré avec l’Android Keystore.
+• Gratuite et open source.
+
+BON À SAVOIR
+• Android ne permet pas aux apps de monter un système de fichiers : les disques apparaissent donc dans Fichiers et dans les sélecteurs des autres apps. Les apps qui n’ouvrent que des chemins de fichiers ordinaires et les apps de terminal ne les voient pas.
+• L’accès à tous les fichiers est facultatif. Il sert uniquement à sauvegarder ou synchroniser des fichiers du téléphone ou d’une clé USB, jamais à autre chose.
+• Autorisez « Exécuter sans restrictions de batterie » pour que les sauvegardes planifiées tournent à l’heure. Certains fabricants arrêtent quand même les apps en arrière-plan.
+• L’app est pour l’instant en anglais.
+
+Enter Space Light est la version allégée et gratuite d’Enter Space pour iPhone, iPad, Mac et Apple TV.

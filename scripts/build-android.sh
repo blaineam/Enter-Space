@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Android app: the Go engine as an .aar (gomobile), then the APK.
 #
-#   scripts/build-android.sh [VERSION] [debug|release]
+#   scripts/build-android.sh [VERSION] [debug|release|play]   (play = the Google Play app bundle)
 #   ABIS=android/arm64,android/amd64 scripts/build-android.sh 0.2.0 release
 #
 # Needs the Android SDK and NDK (ANDROID_HOME) and a JDK 17 (JAVA_HOME).
@@ -45,6 +45,12 @@ CGO_LDFLAGS="-Wl,-z,max-page-size=16384" gomobile bind \
   -javapkg io.github.blaineam.esl -o android/app/libs/engine.aar ./mobile
 rm -f android/app/libs/engine-sources.jar
 
-TASK="assemble$(printf '%s' "${TYPE:0:1}" | tr '[:lower:]' '[:upper:]')${TYPE:1}"
+VERB=assemble
+[ "$TYPE" = play ] && VERB=bundle
+TASK="$VERB$(printf '%s' "${TYPE:0:1}" | tr '[:lower:]' '[:upper:]')${TYPE:1}"
 (cd android && ESL_VERSION="$VERSION" ./gradlew --no-daemon --max-workers=4 -Pkotlin.compiler.execution.strategy=in-process -q "$TASK")
-ls -l android/app/build/outputs/apk/"$TYPE"/*.apk
+if [ "$TYPE" = play ]; then
+  ls -l android/app/build/outputs/bundle/play/*.aab
+else
+  ls -l android/app/build/outputs/apk/"$TYPE"/*.apk
+fi

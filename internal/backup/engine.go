@@ -547,6 +547,11 @@ func (e *Engine) Restore(ctx context.Context, ix *Index, asOf time.Time, paths [
 			continue
 		}
 		rel := it.Path
+		if !SafeRel(rel) {
+			rep.Failed[it.Path] = "refused: the backup lists a path outside the restore folder"
+			rep.Done++
+			continue
+		}
 		if keepBoth && exists(ctx, root, rel) {
 			ext := path.Ext(rel)
 			rel = strings.TrimSuffix(rel, ext) + " (restored " + stamp + ")" + ext

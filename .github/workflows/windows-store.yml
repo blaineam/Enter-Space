@@ -1,0 +1,96 @@
+# The Microsoft Store package: one .msixbundle with x64 and ARM64, the file Partner Center takes.
+# It is unsigned (the Store signs what it publishes) and is NOT part of the GitHub release.
+# The identity comes from Partner Center → Product identity, set as repository variables
+# ESL_MSIX_NAME, ESL_MSIX_PUBLISHER and ESL_MSIX_PUBLISHER_DISPLAY. Without them it is packed with
+# a development identity, which the Store refuses.
+name: Windows Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "X.Y.Z (default: the newest tag)"
+        required: false
+  pull_request:
+    paths: ["packaging/windows/msix/**", ".github/workflows/windows-store.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: Store package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Version
+        id: v
+        shell: bash
+        run: |
+          v="${{ inputs.version }}"
+          [ -n "$v" ] || v="$(git describe --tags --abbrev=0)"
+          v="${v#v}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        shell: bash
+        run: OUT=dist ./scripts/build.sh "${{ steps.v.outputs.version }}" windows/amd64 windows/arm64
+
+      - name: Pack
+        shell: pwsh
+        env:
+          ESL_MSIX_NAME: ${{ vars.ESL_MSIX_NAME }}
+          ESL_MSIX_PUBLISHER: ${{ vars.ESL_MSIX_PUBLISHER }}
+          ESL_MSIX_PUBLISHER_DISPLAY: ${{ vars.ESL_MSIX_PUBLISHER_DISPLAY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ steps.v.outputs.version }}'
+          packaging/windows/msix/pack.ps1 -Arch x64 -BinDir "dist/esl-$v-windows-amd64" -OutDir msix-out -Version $v
+          packaging/windows/msix/pack.ps1 -Arch arm64 -BinDir "dist/esl-$v-windows-arm64" -OutDir msix-out -Version $v
+
+      # Registered as Windows would install it, so the manifest, the command-line alias and the
+      # packaged behaviour are checked for real (the x64 layout runs on this x64 runner).
+      - name: Install the package and check packaged behaviour
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f | Out-Null
+          $layout = (Resolve-Path "msix-out/layout-x64").Path
+          Add-AppxPackage -Register "$layout\AppxManifest.xml"
+          $package = Get-AppxPackage | Where-Object InstallLocation -eq $layout
+          if (-not $package) { throw "the package didn't register" }
+          $esl = "$env:LOCALAPPDATA\Microsoft\WindowsApps\esl.exe"
+          $out = & $esl version
+          if ($LASTEXITCODE -ne 0 -or "$out" -notmatch 'esl ') { throw "the esl alias didn't run: $out" }
+          $out | Write-Host
+          # The Store build can't use a Run key: it must refuse and say where the setting is.
+          $msg = & $esl autostart on 2>&1
+          if ($LASTEXITCODE -eq 0) { throw "a packaged build should not write a Run key" }
+          if ("$msg" -notmatch 'Settings') { throw "the autostart message doesn't point at Settings: $msg" }
+          if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).EnterSpaceLight) { throw "a Run key was written" }
+          Remove-AppxPackage $package.PackageFullName
+          "packaged checks OK"
+          exit 0 # the refused autostart call above leaves a non-zero $LASTEXITCODE
+
+      - name: Bundle x64 and ARM64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ steps.v.outputs.version }}'
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          New-Item -ItemType Directory -Force packages, bundle | Out-Null
+          Copy-Item msix-out/*.msix packages
+          & $makeappx.FullName bundle /o /bv "$v.0" /d packages /p "bundle\EnterSpaceLight-$v.msixbundle"
+          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed" }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: EnterSpaceLight-msixbundle
+          path: bundle/*.msixbundle
+          retention-days: 30

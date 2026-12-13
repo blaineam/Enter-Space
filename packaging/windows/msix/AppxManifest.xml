@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Microsoft Store package. pack.ps1 fills in the {…} values. The identity comes from Partner
+  Center (Product identity); the defaults only suit local and CI installs.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap10 desktop rescap">
+
+  <Identity Name="{IdentityName}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="{Arch}" />
+
+  <Properties>
+    <!-- The name reserved in Partner Center (the Store refuses any other). -->
+    <DisplayName>Enter Space Light</DisplayName>
+    <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- 2004: the first version with uap10 launch parameters. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <!-- Opened from Start it shows the window. The startup task passes no parameters, which the
+         packaged app treats as "run in the tray". -->
+    <Application Id="EnterSpaceLight" Executable="EnterSpaceLight.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="open">
+      <uap:VisualElements
+        DisplayName="Enter Space Light"
+        Description="Your cloud drives in File Explorer, plus backups that keep old versions."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="EnterSpaceLight.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="EnterSpaceLightStartup" Enabled="false" DisplayName="Enter Space Light" />
+        </desktop:Extension>
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="esl.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="esl.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <!-- A desktop (Win32) app: it mounts drives and reads files as the signed-in user. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

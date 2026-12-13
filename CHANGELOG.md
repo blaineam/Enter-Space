@@ -12,7 +12,7 @@ All notable changes to Enter Space Light. Versions follow [Semantic Versioning](
 - Purchases: the Packs card and each locked tab can start a checkout and claim the licence, Mac/iOS Lifetime owners redeem a one-time code (3 computers), licences refresh in the background with a 7 day offline grace, and the signed revocation list is applied. It talks to the Licensing service named in `internal/license/endpoints.json` (test or live) and stays off until that environment's signing key is pinned. Pack prices: Inspector $4.99, Doppel, Photos, Music, Theater $7.99, All Packs $29.99.
 - Listing a big library is faster (six folders at a time) and Doppel hashes and downloads six files at a time. Tested against a simulated cloud (`internal/packs/cloudsim`: WebDAV with latency, a bandwidth cap, rate limiting with 429, 503s, a 20,000-photo archive and a real video), through real rclone.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-10
 
 - New (Windows): drives now use the **cloud files support built into Windows** by default, the same feature OneDrive uses. There is no driver to install, no permission prompt during setup, and no third-party licence involved. A drive is still a drive letter, or a folder if you prefer.
   - Files download when first opened and stay on the PC until you use **Free up space** in the drive’s File Explorer sidebar entry. Changes upload on their own.
@@ -21,6 +21,13 @@ All notable changes to Enter Space Light. Versions follow [Semantic Versioning](
   - Needs Windows 10 version 1709 or later, on an NTFS disk.
 - Changed: a sync with the `delete_excluded` option now stops if its destination holds deleted files. The sync options `include`, `include_from`, `filter_from`, `_config` and `_filter` are now refused, because they could let a sync delete backup records and deleted files. Use filter rules instead.
 - Changed (Windows): **WinFsp is optional and no longer included in the installer.** The streaming drive it powers is still there: edit a drive and choose **Streaming, with WinFsp**. **Existing drives switch to the built-in type when you update**; choose the streaming type if you want the old behaviour.
+- Android: targets Android 16 (API 36); the Back gesture works the same.
+
+## [0.2.3] - 2026-12-09
+
+- New: **Open source licenses**, with the full license text of every library Enter Space Light uses, in the app and in every download (Windows, Linux and Android). The list is generated from the dependency files and checked on every build.
+- Security hardening: restoring a backup now refuses any file whose recorded path is absolute or contains `..`, so a tampered backup listing on the destination cannot write outside the restore folder.
+- Security hardening: the local control page accepts cross-origin hints only from its own port, drive names `.` and `..` are rejected, and GitHub Actions are pinned to commit hashes.
 
 ## [0.2.2] - 2026-12-02
 

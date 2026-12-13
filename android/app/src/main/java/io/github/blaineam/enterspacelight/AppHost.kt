@@ -75,7 +75,9 @@ class AppHost(private val context: Context) : Host {
     override fun permissionsJSON(): String = JSONArray().apply {
         put(permission("files", "Access to files on this phone", "Needed to back up the phone’s files or USB drives, or to sync into a folder on the phone. Cloud drives work without it.", hasFiles(), true))
         put(permission("notifications", "Notifications", "So you hear about a backup that failed or was stopped to protect your files.", hasNotifications(), false))
-        put(permission("battery", "Run without battery restrictions", "Lets scheduled backups run on time while the phone is idle.", ignoresBatteryLimits(), false))
+        if (canAskForBatteryExemption()) {
+            put(permission("battery", "Run without battery restrictions", "Lets scheduled backups run on time while the phone is idle.", ignoresBatteryLimits(), false))
+        }
     }.toString()
 
     private fun permission(id: String, title: String, why: String, granted: Boolean, required: Boolean) =
@@ -90,10 +92,18 @@ class AppHost(private val context: Context) : Host {
     private fun hasNotifications() =
         context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
+    /** The Google Play build doesn't declare the permission, so it doesn't offer the setting. */
+    private fun canAskForBatteryExemption(): Boolean = try {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions.orEmpty().contains(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
+    }
+
     private fun ignoresBatteryLimits() =
         context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
-    @SuppressLint("BatteryLife") // outside Play; the user asks for this from Settings
+    @SuppressLint("BatteryLife") // only when the build declares it (not the Play build); the user asks from Settings
     override fun requestPermission(id: String) {
         val pkg = Uri.parse("package:${context.packageName}")
         val activity = current?.get()

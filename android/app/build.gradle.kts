@@ -21,12 +21,12 @@ kotlin {
 
 android {
     namespace = "io.github.blaineam.enterspacelight"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.blaineam.enterspacelight"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -46,6 +46,13 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
         }
+        // The Google Play build (an app bundle: ./gradlew bundlePlay). It differs from release only
+        // by src/play: Play restricts the battery-optimisation exemption, so it isn't requested.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -53,8 +60,8 @@ android {
     }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed in the APK: a smaller download
     lint {
-        // Distributed outside Google Play: all-files access and the
-        // special-use service are deliberate (README, Android).
+        // All-files access and the special-use service are deliberate (README, Android); Google Play
+        // gets them through its permission declarations.
         disable += setOf("ScopedStorage", "ExpiredTargetSdkVersion")
         warningsAsErrors = false
         abortOnError = true

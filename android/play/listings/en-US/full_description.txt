@@ -1,0 +1,35 @@
+Enter Space Light puts your cloud storage in the Files app. Add a Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB or WebDAV account (about 70 services work, through rclone) and it shows up as a drive in Files and in the open and save screens of other apps.
+
+DRIVES IN THE FILES APP
+• Open, edit and save cloud files from any app that uses Android's file picker.
+• Uploads are queued and retried in the background if the connection drops.
+• Already use rclone? Import your existing rclone.conf.
+
+BACKUPS THAT KEEP OLD VERSIONS
+• Back up your phone or a USB drive to the cloud, another drive or a network share.
+• A changed or deleted file is moved to a dated folder instead of being lost.
+• A delete guard stops a run that would remove far more than expected.
+• Schedule backups daily or several times a day, or run them when you choose.
+
+TIME PORTAL
+• Browse a backup as it was at any earlier run.
+• Each item is marked Deleted since, Changed since or Unchanged.
+• Put files back where they were, or restore them into a separate folder.
+
+SYNCS
+• Copy or mirror a folder to the cloud on a schedule.
+• Syncs wait for Wi-Fi unless you allow mobile data, and retry on their own after a failure.
+
+PRIVATE BY DESIGN
+• No ads, no accounts, no analytics, no tracking. We run no servers.
+• The app talks only to the storage you set up.
+• A saved configuration password is encrypted with the Android Keystore.
+• Free and open source.
+
+GOOD TO KNOW
+• Android doesn't let apps mount a filesystem, so drives appear in Files and in other apps' file pickers. Apps that only open plain file paths, and terminal apps, can't see them.
+• All files access is optional. It is used only to back up or sync files on the phone or a USB drive, never for anything else.
+• Allow "Run without battery restrictions" so scheduled backups run on time. Some phone makers stop background apps regardless.
+• The app is in English for now.
+
+Enter Space Light is the lighter, free sibling of Enter Space for iPhone, iPad, Mac and Apple TV.
