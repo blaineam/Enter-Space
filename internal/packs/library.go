@@ -47,6 +47,15 @@ type Item struct {
 	Year    int    `json:"year,omitempty"`
 	Plot    string `json:"plot,omitempty"`
 	Poster  string `json:"poster,omitempty"` // path of a picture beside the video
+	Subs    []Sub  `json:"subs,omitempty"`   // subtitle files beside the video
+
+	Tagged bool `json:"tagged,omitempty"` // music: embedded tags were read (or there were none to read)
+}
+
+// Play is one listen in the music history.
+type Play struct {
+	Path string    `json:"path"`
+	At   time.Time `json:"at"`
 }
 
 // Playlist is a named list of music paths.
@@ -84,6 +93,7 @@ type libFile struct {
 	Items     []Item              `json:"items"`
 	Playlists []Playlist          `json:"playlists,omitempty"`
 	Progress  map[string]Progress `json:"progress,omitempty"`
+	Plays     []Play              `json:"plays,omitempty"` // music play history, newest last
 }
 
 // Library indexes one kind of media under one storage folder and remembers it
@@ -271,6 +281,13 @@ func (l *Library) scan(ctx context.Context, c rcl.Caller, open Opener, fsName, d
 				if real, ok := names[strings.ToLower(base+".nfo")]; ok {
 					dirNFO[it.Path] = path.Join(cur, real)
 				}
+				for _, real := range names {
+					if sub, ok := subFor(base, real); ok {
+						sub.Path = path.Join(cur, real)
+						it.Subs = append(it.Subs, sub)
+					}
+				}
+				sort.Slice(it.Subs, func(i, j int) bool { return it.Subs[i].Path < it.Subs[j].Path })
 			}
 			items = append(items, it)
 		}
@@ -306,7 +323,40 @@ func (l *Library) scan(ctx context.Context, c rcl.Caller, open Opener, fsName, d
 		}
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].Path < items[j].Path })
+	if l.Kind == KindMusic && open != nil {
+		l.readMusicTags(ctx, open, fsName, items)
+	}
 	return items, nil
+}
+
+// readMusicTags reads embedded tags for new or changed files, reusing what an
+// earlier scan already learned about unchanged ones.
+func (l *Library) readMusicTags(ctx context.Context, open Opener, fsName string, items []Item) {
+	l.mu.Lock()
+	old := map[string]Item{}
+	for _, it := range l.d.Items {
+		if it.Tagged {
+			old[it.Path] = it
+		}
+	}
+	l.mu.Unlock()
+	var todo []int
+	for i := range items {
+		if o, ok := old[items[i].Path]; ok && o.Size == items[i].Size && o.ModTime.Equal(items[i].ModTime) {
+			items[i].Artist, items[i].Album, items[i].Title, items[i].Track, items[i].Tagged = o.Artist, o.Album, o.Title, o.Track, true
+			continue
+		}
+		if tagExt[ext(items[i].Name)] {
+			todo = append(todo, i)
+		}
+	}
+	l.mu.Lock()
+	l.st.Current = "reading tags"
+	l.mu.Unlock()
+	_ = Each(ctx, tagWorkers, todo, func(_ int, i int) {
+		readTags(ctx, open, fsName, &items[i])
+		items[i].Tagged = true
+	})
 }
 
 var (
@@ -776,4 +826,66 @@ func (l *Library) Remove(p string) {
 	l.reindex()
 	l.st.Items = len(l.d.Items)
 	l.save()
+}
+
+// RecordPlay adds a listen to the music history. Unknown paths are refused; the
+// history keeps the last 500 listens.
+func (l *Library) RecordPlay(p string) error {
+	p = strings.Trim(p, "/")
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if _, ok := l.idx[p]; !ok {
+		return errors.New("not in the library")
+	}
+	l.d.Plays = append(l.d.Plays, Play{p, time.Now()})
+	if len(l.d.Plays) > 500 {
+		l.d.Plays = l.d.Plays[len(l.d.Plays)-500:]
+	}
+	l.save()
+	return nil
+}
+
+// HistoryEntry is a track with when it was last played and how often.
+type HistoryEntry struct {
+	Item
+	Last  time.Time `json:"last"`
+	Plays int       `json:"plays"`
+}
+
+// History returns the most recently played distinct tracks, newest first,
+// with play counts over the kept history. Tracks no longer indexed are skipped.
+func (l *Library) History(limit int) []HistoryEntry {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []HistoryEntry{}
+	at := map[string]int{}
+	for i := len(l.d.Plays) - 1; i >= 0; i-- {
+		pl := l.d.Plays[i]
+		i2, ok := l.idx[pl.Path]
+		if !ok {
+			continue
+		}
+		if j, seen := at[pl.Path]; seen {
+			out[j].Plays++
+			continue
+		}
+		at[pl.Path] = len(out)
+		out = append(out, HistoryEntry{Item: l.d.Items[i2], Last: pl.At, Plays: 1})
+	}
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out
+}
+
+// Subtitles returns the sidecar subtitle file at p for the video v, only if
+// the index lists it (so the route cannot read other files).
+func (l *Library) Subtitle(video string, n int) (Sub, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	i, ok := l.idx[strings.Trim(video, "/")]
+	if !ok || n < 0 || n >= len(l.d.Items[i].Subs) {
+		return Sub{}, false
+	}
+	return l.d.Items[i].Subs[n], true
 }

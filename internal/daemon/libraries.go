@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"io"
 	"mime"
 	"net/http"
 	"path/filepath"
@@ -246,6 +247,56 @@ func (d *Daemon) theaterProgress(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]bool{"ok": true})
 }
 
+func (d *Daemon) theaterSearch(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, d.libs.get(packs.KindTheater).Search(r.URL.Query().Get("q"), 100))
+}
+
+// theaterSubtitle serves a sidecar subtitle beside an indexed video as WebVTT.
+// Only subtitle files the scan found are reachable (video path + index).
+func (d *Daemon) theaterSubtitle(w http.ResponseWriter, r *http.Request) {
+	n, _ := strconv.Atoi(r.URL.Query().Get("n"))
+	sub, ok := d.libs.get(packs.KindTheater).Subtitle(r.URL.Query().Get("path"), n)
+	o, haveOpen := d.opener()
+	fsName, _ := d.libs.get(packs.KindTheater).Root()
+	if !ok || !haveOpen {
+		http.NotFound(w, r)
+		return
+	}
+	rc, _, err := o.Open(r.Context(), fsName, sub.Path, 0, 2<<20)
+	if err != nil {
+		httpErr(w, http.StatusBadGateway, "could not read the subtitles")
+		return
+	}
+	defer rc.Close()
+	raw, err := io.ReadAll(io.LimitReader(rc, 2<<20))
+	if err != nil {
+		httpErr(w, http.StatusBadGateway, "could not read the subtitles")
+		return
+	}
+	w.Header().Set("Content-Type", "text/vtt; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	_, _ = w.Write([]byte(packs.ToVTT(raw)))
+}
+
+func (d *Daemon) musicPlayed(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Path string `json:"path"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		httpErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := d.libs.get(packs.KindMusic).RecordPlay(body.Path); err != nil {
+		httpErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (d *Daemon) musicHistory(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, d.libs.get(packs.KindMusic).History(100))
+}
+
 func (d *Daemon) registerLibraries(api *http.ServeMux) {
 	kinds := []struct {
 		kind string
@@ -269,10 +320,14 @@ func (d *Daemon) registerLibraries(api *http.ServeMux) {
 	api.HandleFunc("GET /api/music/artists", d.requires(license.FeatureMusic, d.musicArtists))
 	api.HandleFunc("GET /api/music/tracks", d.requires(license.FeatureMusic, d.musicTracks))
 	api.HandleFunc("GET /api/music/search", d.requires(license.FeatureMusic, d.musicSearch))
+	api.HandleFunc("POST /api/music/played", d.requires(license.FeatureMusic, d.musicPlayed))
+	api.HandleFunc("GET /api/music/history", d.requires(license.FeatureMusic, d.musicHistory))
 	api.HandleFunc("GET /api/music/playlists", d.requires(license.FeatureMusic, d.musicPlaylists))
 	api.HandleFunc("PUT /api/music/playlists", d.requires(license.FeatureMusic, d.musicSavePlaylist))
 	api.HandleFunc("DELETE /api/music/playlists", d.requires(license.FeatureMusic, d.musicDeletePlaylist))
 
 	api.HandleFunc("GET /api/theater/shelf", d.requires(license.FeatureTheater, d.theaterShelf))
+	api.HandleFunc("GET /api/theater/search", d.requires(license.FeatureTheater, d.theaterSearch))
+	api.HandleFunc("GET /api/theater/subtitle", d.requires(license.FeatureTheater, d.theaterSubtitle))
 	api.HandleFunc("POST /api/theater/progress", d.requires(license.FeatureTheater, d.theaterProgress))
 }

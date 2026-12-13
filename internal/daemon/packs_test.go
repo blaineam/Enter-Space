@@ -94,6 +94,10 @@ func TestPaidRoutesAnswer402WithoutThePack(t *testing.T) {
 		{"GET", "/api/theater/thumb?path=a.jpg", "", "theater"},
 		{"GET", "/api/theater/shelf", "", "theater"},
 		{"POST", "/api/theater/progress", `{"path":"a.mkv"}`, "theater"},
+		{"GET", "/api/theater/search?q=a", "", "theater"},
+		{"GET", "/api/theater/subtitle?path=a.mkv&n=0", "", "theater"},
+		{"POST", "/api/music/played", `{"path":"a.mp3"}`, "music"},
+		{"GET", "/api/music/history", "", "music"},
 	}
 	check := func(unlocked string) {
 		for _, rt := range routes {
@@ -424,6 +428,52 @@ func TestTheaterRoutes(t *testing.T) {
 	}
 	if rec := p.do("GET", "/api/theater/shelf", ""); !strings.Contains(rec.Body.String(), `"continue": [`) || !strings.Contains(rec.Body.String(), `"position": 60`) {
 		t.Errorf("continue watching missing: %s", rec.Body)
+	}
+}
+
+func TestTheaterSubtitlesSearchAndMusicHistoryRoutes(t *testing.T) {
+	p := newPacksRig(t)
+	p.unlock(t, license.FeatureTheater, license.FeatureMusic)
+	film := "Movies/Film (2020)/Film (2020).mkv"
+	p.r.Put(film, []byte("movie"), tm, "")
+	p.r.Put("Movies/Film (2020)/Film (2020).en.srt", []byte("1\r\n00:00:01,500 --> 00:00:02,000\r\nHello\r\n"), tm, "")
+	p.r.Put("Movies/Film (2020)/secret.srt", []byte("not beside a video"), tm, "")
+	p.r.Put("Music/Band/Album/01 - Intro.mp3", []byte("0123456789"), tm, "")
+	p.scanLib(t, "theater")
+	p.scanLib(t, "music")
+
+	rec := p.do("GET", "/api/theater/subtitle?n=0&path="+url.QueryEscape(film), "")
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "text/vtt; charset=utf-8" || !strings.HasPrefix(rec.Body.String(), "WEBVTT") || !strings.Contains(rec.Body.String(), "00:00:01.500 --> 00:00:02.000") {
+		t.Fatalf("subtitle %d %v %q", rec.Code, rec.Header(), rec.Body)
+	}
+	for _, u := range []string{
+		"/api/theater/subtitle?n=1&path=" + url.QueryEscape(film),                            // past the list
+		"/api/theater/subtitle?n=0&path=" + url.QueryEscape("Movies/Film (2020)/secret.srt"), // not a video in the index
+		"/api/theater/subtitle?n=0&path=" + url.QueryEscape("../etc/passwd"),
+	} {
+		if rec := p.do("GET", u, ""); rec.Code != http.StatusNotFound {
+			t.Errorf("%s = %d", u, rec.Code)
+		}
+	}
+	if rec := p.do("GET", "/api/theater/shelf", ""); !strings.Contains(rec.Body.String(), `"English"`) {
+		t.Errorf("the shelf should list subtitle tracks: %s", rec.Body)
+	}
+	if rec := p.do("GET", "/api/theater/search?q=FILM", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Film (2020).mkv") {
+		t.Errorf("search %s", rec.Body)
+	}
+	if rec := p.do("GET", "/api/theater/search?q=zzz", ""); strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("no match = %s", rec.Body)
+	}
+
+	song := "Music/Band/Album/01 - Intro.mp3"
+	if rec := p.do("POST", "/api/music/played", `{"path":"`+song+`"}`); rec.Code != 200 {
+		t.Fatalf("played %d %s", rec.Code, rec.Body)
+	}
+	if rec := p.do("POST", "/api/music/played", `{"path":"Music/nope.mp3"}`); rec.Code != http.StatusBadRequest {
+		t.Errorf("unknown track = %d", rec.Code)
+	}
+	if rec := p.do("GET", "/api/music/history", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Intro") || !strings.Contains(rec.Body.String(), `"plays": 1`) {
+		t.Errorf("history %s", rec.Body)
 	}
 }
 
