@@ -51,3 +51,5 @@ contents:
     dst: /usr/share/doc/enter-space-light/copyright
   - src: NOTICE
     dst: /usr/share/doc/enter-space-light/NOTICE
+  - src: THIRD_PARTY_NOTICES.txt
+    dst: /usr/share/doc/enter-space-light/THIRD_PARTY_NOTICES.txt

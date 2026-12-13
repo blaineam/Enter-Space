@@ -169,7 +169,7 @@ App settings (drives, syncs, preferences) live separately in `settings.json`: `%
 
 ## Privacy and security
 
-- No accounts, no telemetry, no servers of ours. It talks only to the storage you configure.
+- No accounts, no telemetry, no servers of ours. It connects to the storage you configure (and to each provider's own sign-in page when you sign in). If you ask it to install WinFsp on Windows, `winget` downloads it. See [PRIVACY.md](PRIVACY.md).
 - The settings window is served on `127.0.0.1` only and is protected by:
   - a random token that changes every run;
   - a one-time sign-in link;
@@ -197,6 +197,6 @@ The QA gate is `soren.config.mjs`: unit, end-to-end, cross-target vet, Apple man
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). "Enter Space" and its icon are trademarks; forks must use their own name and icon ([TRADEMARKS.md](TRADEMARKS.md)). Contributions are welcome under the [contributor agreement](CONTRIBUTING.md).
+GPL-3.0. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) (regenerate with `scripts/gen-notices.py`; the app shows it under Settings > About > Open source licenses). "Enter Space" and its icon are trademarks; forks must use their own name and icon ([TRADEMARKS.md](TRADEMARKS.md)). Contributions are welcome under the [contributor agreement](CONTRIBUTING.md).
 
 The optional WinFsp drive type uses WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos — <https://github.com/winfsp/winfsp>. WinFsp isn't included with Enter Space Light.

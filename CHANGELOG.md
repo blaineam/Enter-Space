@@ -22,6 +22,14 @@ All notable changes to Enter Space Light. Versions follow [Semantic Versioning](
 - Changed: a sync with the `delete_excluded` option now stops if its destination holds deleted files. The sync options `include`, `include_from`, `filter_from`, `_config` and `_filter` are now refused, because they could let a sync delete backup records and deleted files. Use filter rules instead.
 - Changed (Windows): **WinFsp is optional and no longer included in the installer.** The streaming drive it powers is still there: edit a drive and choose **Streaming, with WinFsp**. **Existing drives switch to the built-in type when you update**; choose the streaming type if you want the old behaviour.
 
+## [0.2.2] - 2026-12-02
+
+- Security hardening: the backup cache now rejects any backup or file name that is not a single plain name, so a crafted name in a backup can't point outside the cache folder.
+- Updated the Android build tools (Gradle, Android Gradle Plugin, Kotlin) and the Go dependencies. The apps work the same as in 0.2.1.
+
+- Fixed: the backup's local manifest cache now refuses backup ids and file names that are not a single plain name, so a bad listing from the destination cannot make it write outside its cache folder.
+- Android build tooling: Gradle 9.9.3, Android Gradle Plugin 9.5.3 (built-in Kotlin) and Kotlin 2.4.21. No change to the app.
+
 ## [0.2.1] - 2026-11-27
 
 - Fixed (Linux): Enter Space Light could freeze for good if a sync or backup used one of its own drive folders as the source or destination. Once frozen, it couldn't be closed, not even with `kill -9`. This could happen in every earlier version. It comes from how Go and the FUSE library work together, so the Linux build now uses a small patched copy of `bazil.org/fuse` (see `third_party/bazil-fuse/ENTER-SPACE-LIGHT.md`).

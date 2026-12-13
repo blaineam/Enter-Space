@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:   # also started by dependabot-automerge.yml after it merges
   push:
     branches: [main, windows-cloudfiles, windows-paid]
   pull_request:
@@ -28,6 +29,8 @@ jobs:
           node --check internal/ui/web/app.js
           node --check internal/ui/web/packs.js
           node --test internal/ui/web/packs.test.mjs
+      - name: Third-party notices are current
+        run: python3 scripts/gen-notices.py --check
       - name: rclone command list is current
         run: ./scripts/gen-rclonecli.sh && git diff --exit-code internal/rclonecli
       - name: Unit tests (race)
@@ -61,7 +64,7 @@ jobs:
       - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - uses: actions/setup-java@v5.0.0
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "17"

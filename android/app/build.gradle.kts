@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Version and release signing come from the environment (scripts/build-android.sh
@@ -15,6 +14,10 @@ val appVersionCode: Int = appVersion.substringBefore('-').split('.')
 
 val signing: Properties? = rootProject.file("keystore.properties").takeIf { it.isFile }
     ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+}
 
 android {
     namespace = "io.github.blaineam.enterspacelight"
@@ -48,7 +51,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     packaging { jniLibs { useLegacyPackaging = true } } // compressed in the APK: a smaller download
     lint {
         // Distributed outside Google Play: all-files access and the

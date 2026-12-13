@@ -53,6 +53,7 @@ Source: "{#Src}\esl.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\EnterSpaceLight.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\NOTICE"; DestDir: "{app}"; DestName: "NOTICE.txt"; Flags: ignoreversion
+Source: "..\..\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; The AppUserModelID lets Windows show sync-failure notifications.

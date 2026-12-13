@@ -51,7 +51,7 @@ jobs:
             $src = (Resolve-Path "dist/esl-$v-windows-$arch").Path
             & $iscc "/DAppVersion=$v" "/DArch=$arch" "/DSrc=$src" "/O$((Resolve-Path out).Path)" packaging/windows/esl.iss
             if ($LASTEXITCODE -ne 0) { throw "iscc failed for $arch" }
-            Copy-Item LICENSE, NOTICE, README.md $src
+            Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.txt, README.md $src
             Compress-Archive -Path "$src\*" -DestinationPath "out/EnterSpaceLight-$v-windows-$arch-portable.zip"
           }
           Get-ChildItem out
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - uses: actions/setup-java@v5.0.0
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "17"

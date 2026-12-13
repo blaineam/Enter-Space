@@ -18,7 +18,7 @@ for arch in amd64 arm64; do
   done
   mkdir -p "$dir/icons"
   cp assets/icon-*.png "$dir/icons/"
-  cp packaging/linux/install.sh packaging/linux/enter-space-light.desktop LICENSE NOTICE README.md "$dir/"
+  cp packaging/linux/install.sh packaging/linux/enter-space-light.desktop LICENSE NOTICE THIRD_PARTY_NOTICES.txt README.md "$dir/"
   tar -C dist -czf "out/EnterSpaceLight-$V-linux-$arch.tar.gz" "esl-$V-linux-$arch"
 done
 ls -l out
