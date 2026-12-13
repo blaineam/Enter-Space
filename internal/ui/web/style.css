@@ -311,7 +311,7 @@ dialog.plans::backdrop { background: rgba(8, 11, 22, .62); backdrop-filter: blur
 .plans-facts { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
 .plans-facts li::before { content: '✓'; margin-right: 8px; color: var(--ok); font-weight: 700; }
 dialog.plans .support-note { margin-top: 14px; }
-@media (max-width: 860px) { .plans-showcase { grid-template-columns: repeat(2, 1fr); } .plans-row { grid-template-columns: 1fr; } .plans-hero { padding: 26px 20px 20px; } .plans-body { padding: 20px; } .plans-hero h2 { font-size: 26px; } }
+@media (max-width: 860px) { .plans-showcase { grid-template-columns: repeat(2, 1fr); } .benefit.b-theater { grid-column: 1 / -1; } .plans-row { grid-template-columns: 1fr; } .plans-hero { padding: 26px 20px 20px; } .plans-body { padding: 20px; } .plans-hero h2 { font-size: 26px; } }
 
 @keyframes plans-drift { from { transform: translate(0, 0); } to { transform: translate(-40px, 30px); } }
 @keyframes pv-fade { 0%, 35% { opacity: 1; } 55%, 85% { opacity: .35; } 100% { opacity: 1; } }
