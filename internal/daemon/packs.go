@@ -116,6 +116,7 @@ func (d *Daemon) doppelScan(w http.ResponseWriter, r *http.Request) {
 	tmp := filepath.Join(paths.StateDir(), "doppel-tmp")
 	_ = os.MkdirAll(tmp, 0o700)
 	d.dop.TempDir = tmp
+	d.dop.CachePath = filepath.Join(paths.StateDir(), "doppel-hashes.json")
 	d.dop.Start(d.rc, fsName, dir, packs.DoppelOptions{Visual: visual})
 	writeJSON(w, d.dop.State())
 }

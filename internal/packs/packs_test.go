@@ -9,6 +9,8 @@ import (
 	"image/png"
 	"math"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -395,4 +397,45 @@ func TestDelete(t *testing.T) {
 
 func decodeConfig(b []byte) (image.Config, string, error) {
 	return image.DecodeConfig(bytes.NewReader(b))
+}
+
+func TestDoppelHashCacheMakesRescansInstantAndNeverTrustsAChangedFile(t *testing.T) {
+	r := fakeremote.New()
+	r.Put("c/x.dat", []byte("nohash-aa"), t0, "")
+	r.Put("c/y.dat", []byte("nohash-aa"), t0.Add(time.Hour), "")
+	big := pic(400, 300, 0)
+	r.Put("p/orig.png", encPNG(big), t0, "")
+	r.Put("p/small.png", encPNG(pic(100, 75, 0)), t0.Add(time.Hour), "")
+	cache := filepath.Join(t.TempDir(), "hashes.json")
+	scan := func() *Doppel {
+		d := &Doppel{TempDir: t.TempDir(), CachePath: cache}
+		d.Start(r, "r:", "", DoppelOptions{Visual: true})
+		d.Wait()
+		return d
+	}
+	first := scan()
+	if first.State().Cached != 0 || r.Called("operations/hashsumfile") != 2 {
+		t.Fatalf("first scan: %+v downloads %d", first.State(), r.Called("operations/hashsumfile"))
+	}
+	copies := r.Called("operations/copyfile")
+	second := scan()
+	if r.Called("operations/hashsumfile") != 2 || r.Called("operations/copyfile") != copies {
+		t.Errorf("a rescan downloaded again: hashes %d copies %d (was %d)", r.Called("operations/hashsumfile"), r.Called("operations/copyfile"), copies)
+	}
+	if second.State().Cached != 4 || len(second.Groups("")) != len(first.Groups("")) || len(second.Groups("")) != 2 {
+		t.Errorf("cached %d, groups %d vs %d", second.State().Cached, len(second.Groups("")), len(first.Groups("")))
+	}
+	// A file that changed (new modification time) is read again, and the old answer is not reused.
+	r.Put("c/y.dat", []byte("nohash-bb"), t0.Add(3*time.Hour), "")
+	third := scan()
+	if r.Called("operations/hashsumfile") != 3 || len(third.Groups("")) != 1 {
+		t.Errorf("changed file: downloads %d groups %+v", r.Called("operations/hashsumfile"), third.Groups(""))
+	}
+	// A damaged cache file is just an empty cache.
+	if err := os.WriteFile(cache, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if fourth := scan(); fourth.State().Error != "" || fourth.State().Cached != 0 {
+		t.Errorf("damaged cache: %+v", fourth.State())
+	}
 }

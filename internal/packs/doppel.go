@@ -53,6 +53,7 @@ type DoppelState struct {
 	Wasted  int64  `json:"wasted"`
 	Current string `json:"current"`
 	Skipped int    `json:"skipped"`
+	Cached  int    `json:"cached"` // fingerprints reused from an earlier scan
 	Error   string `json:"error,omitempty"`
 }
 
@@ -65,6 +66,10 @@ type Doppel struct {
 	fs  string
 	// TempDir is where look-alike scans park a picture while hashing it.
 	TempDir string
+	// CachePath, when set, persists fingerprints between scans (hashcache.go).
+	CachePath string
+
+	cache *HashCache
 }
 
 // transferWorkers is how many files are downloaded at once for hashing.
@@ -93,7 +98,10 @@ func (d *Doppel) Start(c rcl.Caller, fsName, dir string, opt DoppelOptions) {
 	d.st = DoppelState{FS: fsName, Path: dir, Phase: "listing", Running: true}
 	d.grp, d.fs = nil, fsName
 	d.mu.Unlock()
+	d.cache = LoadHashCache(d.CachePath)
+	cache := d.cache
 	d.job.Start(func(ctx context.Context) {
+		defer func() { _ = cache.Save() }()
 		groups, err := d.scan(ctx, c, fsName, dir, opt)
 		d.mu.Lock()
 		defer d.mu.Unlock()
@@ -170,9 +178,15 @@ func (d *Doppel) scan(ctx context.Context, c rcl.Caller, fsName, dir string, opt
 			continue
 		}
 		for _, f := range same {
-			if f.hash == "" {
-				need = append(need, f)
+			if f.hash != "" {
+				continue
 			}
+			if h, ok := d.cache.MD5(fsName, f.Path, f.Size, f.ModTime); ok {
+				f.hash = "md5:" + h
+				d.set(func(s *DoppelState) { s.Cached++ })
+				continue
+			}
+			need = append(need, f)
 		}
 	}
 	sort.Slice(need, func(i, j int) bool { return need[i].Path < need[j].Path })
@@ -186,6 +200,7 @@ func (d *Doppel) scan(ctx context.Context, c rcl.Caller, fsName, dir string, opt
 		}
 		if h, _ := out["hash"].(string); h != "" {
 			f.hash = "md5:" + strings.ToLower(h)
+			d.cache.PutMD5(fsName, f.Path, f.Size, f.ModTime, strings.ToLower(h))
 		}
 		d.set(func(s *DoppelState) { s.Hashed++; s.Current = f.Path })
 	}); err != nil {
@@ -336,6 +351,13 @@ func (d *Doppel) lookAlikes(ctx context.Context, c rcl.Caller, fsName string, re
 	var hsMu sync.Mutex
 	var hs []hashed
 	if err := Each(ctx, transferWorkers, imgs, func(i int, r *fileRec) {
+		if h, ok := d.cache.Phash(fsName, r.Path, r.Size, r.ModTime); ok {
+			hsMu.Lock()
+			hs = append(hs, hashed{r, h})
+			hsMu.Unlock()
+			d.set(func(s *DoppelState) { s.Hashed++; s.Cached++ })
+			return
+		}
 		local := filepath.Join(tmp, fmt.Sprintf("%d%s", i, strings.ToLower(path.Ext(r.Name))))
 		_, err := c.Call(ctx, "operations/copyfile", rcl.Params{"srcFs": fsName, "srcRemote": r.Path, "dstFs": tmp, "dstRemote": filepath.Base(local)})
 		if err != nil {
@@ -350,6 +372,7 @@ func (d *Doppel) lookAlikes(ctx context.Context, c rcl.Caller, fsName string, re
 			d.set(func(s *DoppelState) { s.Skipped++ })
 			return
 		}
+		d.cache.PutPhash(fsName, r.Path, r.Size, r.ModTime, h)
 		hsMu.Lock()
 		hs = append(hs, hashed{r, h})
 		hsMu.Unlock()

@@ -146,6 +146,7 @@ function renderInspector(body, st, lv) {
       h('div', { class: 'row spread' }, h('div', {}, crumbs),
         h('div', { class: 'row' },
           st.running ? h('button', { onclick: async () => { await api('POST', '/api/inspector/stop'); inspectorTick(body); } }, 'Stop') : null,
+          rows.length ? h('button', { onclick: () => { const all = (lv.rows || []).filter((r) => r.name !== ''); const every = all.every((r) => insp.sel.has(r.path + (r.isDir ? '/' : ''))); for (const r of all) { const k = r.path + (r.isDir ? '/' : ''); every ? insp.sel.delete(k) : insp.sel.add(k); } inspectorTick(body); } }, 'Select all here') : null,
           h('button', { class: 'danger', disabled: !picked.length, onclick: () => inspectorDelete(body, picked) }, picked.length ? `Delete ${picked.length}…` : 'Delete…'))),
       h('p', { class: 'hint' }, `${bytes(lv.bytes)} in ${lv.files.toLocaleString()} files` + (st.running ? ` · scanning ${st.current || ''}` : st.error ? ' · ' + st.error : '') + (st.skipped ? ` · ${st.skipped} folders could not be read` : '')),
       rows.length ? rows : h('p', { class: 'hint' }, st.running ? 'Looking…' : 'Nothing here.'),
@@ -200,12 +201,22 @@ async function doppelTick(body) {
   if (r.state.running && $('doppel').classList.contains('on')) dop.poll = setTimeout(() => doppelTick(body), 1000);
 }
 
+// Selection helpers for the duplicate list. Pure, so they are unit tested.
+// extrasOf: every file the keep rule did not mark as the one to keep.
+function extrasOf(groups) { return new Set(groups.flatMap((g) => g.files.filter((f) => !f.keep).map((f) => f.path))); }
+// invertPick: flip every file in every shown group (what was ticked becomes
+// unticked and the reverse). The daemon still refuses to delete a whole group.
+function invertPick(groups, sel) {
+  const out = new Set();
+  for (const g of groups) for (const f of g.files) if (!sel.has(f.path)) out.add(f.path);
+  return out;
+}
+
 const PHASES = { listing: 'Listing files', hashing: 'Comparing fingerprints', looking: 'Looking at pictures', done: 'Done' };
 
 function renderDoppel(body, st, groups) {
   const keepSel = h('select', { 'aria-label': 'Keep', onchange: (e) => { dop.keep = e.target.value; dop.sel.clear(); doppelTick(body); } },
     [['oldest', 'Keep the oldest'], ['newest', 'Keep the newest'], ['largest', 'Keep the largest'], ['shortest', 'Keep the shortest name']].map(([v, t]) => h('option', { value: v, selected: v === dop.keep }, t)));
-  const suggested = () => groups.flatMap((g) => g.files.filter((f) => !f.keep).map((f) => f.path));
   const picked = [...dop.sel];
   const status = st.running ? `${PHASES[st.phase] || st.phase}… ${st.files.toLocaleString()} files${st.current ? ' · ' + st.current : ''}`
     : st.error ? st.error
@@ -216,7 +227,9 @@ function renderDoppel(body, st, groups) {
         h('div', { class: 'row' },
           st.running ? h('button', { onclick: async () => { await api('POST', '/api/doppel/stop'); doppelTick(body); } }, 'Stop') : null,
           groups.length ? [keepSel,
-            h('button', { onclick: () => { dop.sel = new Set(suggested()); doppelTick(body); } }, 'Select the extras'),
+            h('button', { onclick: () => { dop.sel = extrasOf(groups); doppelTick(body); } }, 'Select the extras'),
+            h('button', { onclick: () => { dop.sel = invertPick(groups, dop.sel); doppelTick(body); } }, 'Invert'),
+            h('button', { disabled: !picked.length, onclick: () => { dop.sel = new Set(); doppelTick(body); } }, 'Keep all'),
             h('button', { class: 'danger', disabled: !picked.length, onclick: () => doppelDelete(body, picked) }, picked.length ? `Delete ${picked.length}…` : 'Delete…')] : null))),
     ...groups.slice(0, 200).map((g) => h('div', { class: 'card group' },
       h('div', { class: 'row spread' }, h('b', {}, g.kind === 'exact' ? 'Exact copies' : 'Look-alikes'), h('span', { class: 'hint' }, `${g.files.length} files · ${bytes(g.wasted)} to free`)),

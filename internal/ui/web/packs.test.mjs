@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const src = readFileSync(new URL('./packs.js', import.meta.url), 'utf8');
 const ctx = { navigator: { language: 'en-US' }, document: { addEventListener() {} }, h() {} };
 vm.createContext(ctx);
-vm.runInContext(src.replace(/^'use strict';/, '') + '\nthis.__n = SUPPORT_NOTE; this.__t = supportNoteText;', ctx);
+vm.runInContext(src.replace(/^'use strict';/, '') + '\nthis.__n = SUPPORT_NOTE; this.__t = supportNoteText; this.__x = extrasOf; this.__i = invertPick;', ctx);
 const notes = ctx.__n;
 
 test('support note exists in the nine shipped languages and each differs', () => {
@@ -34,4 +34,16 @@ test('language choice follows the browser, falling back to English', () => {
 test('every paid screen draws the note and a locked screen exists', () => {
   assert.ok((src.match(/supportNote\(\)/g) || []).length >= 4);
   assert.match(src, /e\.status === 402/);
+});
+
+test('Doppel selection helpers: extras, invert, and a full invert twice is a no-op', () => {
+  const groups = [
+    { files: [{ path: 'a', keep: true }, { path: 'b' }, { path: 'c' }] },
+    { files: [{ path: 'd', keep: true }, { path: 'e' }] },
+  ];
+  assert.deepEqual([...ctx.__x(groups)].sort(), ['b', 'c', 'e']);
+  const inv = ctx.__i(groups, new Set(['b', 'c', 'e']));
+  assert.deepEqual([...inv].sort(), ['a', 'd']);
+  assert.deepEqual([...ctx.__i(groups, inv)].sort(), ['b', 'c', 'e']);
+  assert.deepEqual([...ctx.__i(groups, new Set())].sort(), ['a', 'b', 'c', 'd', 'e']);
 });
