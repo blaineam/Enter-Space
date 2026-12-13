@@ -1146,7 +1146,7 @@ async function subscribeRow(say) {
       h('button', { class: 'primary', onclick: () => buyPlan('monthly', say) }, label('monthly', 'Monthly')),
       offered.some((p) => p.plan === 'lifetime-owner') ? h('button', { onclick: () => buyPlan('lifetime-owner', say) }, 'Buy Lifetime (pay once)') : null),
     h('p', { class: 'hint' }, (trial ? `The ${trial}-day trial is free; you can cancel before it ends and you will not be charged. ` : '') +
-      'The price is shown on the checkout page before you pay. Any option covers up to 10 of your computers; Lifetime is a single payment with no trial.'));
+      'Payment is handled by Stripe on a secure page in your browser; the price is shown there and nothing is charged until you confirm. Any option covers up to 10 of your computers; Lifetime is a single payment with no trial.'));
 }
 
 async function renderInstalls(box) {
