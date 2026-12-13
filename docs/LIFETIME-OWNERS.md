@@ -77,4 +77,4 @@ A transaction with `ownershipType: FAMILY_SHARED` is rejected (403 `family_share
 
 ## Status
 
-Design only. Wiring waits on the Licensing service and the owner's Apple key.
+The Windows side is built: `internal/license/client.go` (`ClaimCode`, `ListInstalls`, `Unlink`), `/api/license/redeem|installs|unlink`, the Settings box "Use Lifetime code" and the installs list, all tested against a stub of the service. The service side (section 5.1 of its design) and the owner's Apple key are still needed before it can run for real.

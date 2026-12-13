@@ -65,6 +65,8 @@ func TestE2EPacksUI(t *testing.T) {
 		put("Music/Test Band/First Album/02 - Second.wav", cloudsim.WAV(3))
 		put("Movies/Sample Film (2021)/Sample Film (2021).mp4", cloudsim.SampleVideo())
 		put("Movies/Sample Film (2021)/Sample Film (2021).nfo", []byte("<movie><title>Sample Film</title><year>2021</year><plot>A film made for the click-through test.</plot></movie>"))
+		put("Movies/Sample Film (2021)/Sample Film (2021).en.srt", []byte(cloudsim.SampleSRT))
+		put("Music/Misc/zz tagged song.mp3", cloudsim.TaggedMP3("Tagged Song", "Tagged Artist", "Tagged Album", "5"))
 		put("Movies/Sample Film (2021)/poster.png", cloudsim.Picture(200, 300, 33))
 		put("Movies/Show/Season 1/Show S01E01 Pilot.mp4", append(cloudsim.SampleVideo(), 0)) // differs by a byte, so Doppel does not call it a copy
 		put("Junk/big.bin", bytes.Repeat([]byte{7}, 300_000))

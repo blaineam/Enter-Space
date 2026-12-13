@@ -365,21 +365,28 @@ function viewer(items, start, slideshow) {
 
 // ---------- Music ----------
 function musicOpen() {
-  libraryOpen('music', 'Music', 'A music library over your own storage: artists, albums, search and playlists. Names come from your folders (Artist / Album / 01 - Title); songs play straight from the storage and seek without downloading.', 'songs', async (body) => {
+  libraryOpen('music', 'Music', 'A music library over your own storage: artists, albums, search and playlists. Names come from the songs’ own tags when they have them (mp3, m4a, flac, ogg), else from your folders (Artist / Album / 01 - Title); songs play straight from the storage and seek without downloading.', 'songs', async (body) => {
     const audio = h('audio', { controls: true, preload: 'none' });
     const now = h('p', { class: 'hint' }, 'Nothing playing');
     const list = h('div', { class: 'card' });
     const search = h('input', { type: 'search', placeholder: 'Search songs, artists, albums' });
     let queue = [], at = 0;
-    const playAt = (n) => { if (n >= queue.length) return; at = n; audio.src = stream('music', queue[n].path); audio.play().catch(() => {}); now.textContent = `${queue[n].title} · ${queue[n].artist} · ${queue[n].album}`; };
+    let counted = '';
+    const playAt = (n) => { if (n >= queue.length) return; at = n; counted = ''; audio.src = stream('music', queue[n].path); audio.play().catch(() => {}); now.textContent = `${queue[n].title} · ${queue[n].artist} · ${queue[n].album}`; };
     audio.addEventListener('ended', () => playAt(at + 1));
+    // A listen counts once the song is 10 seconds in (or halfway, for short ones).
+    audio.addEventListener('timeupdate', () => {
+      const p = queue[at] && queue[at].path;
+      if (!p || counted === p || !audio.duration) return;
+      if (audio.currentTime >= Math.min(10, audio.duration / 2)) { counted = p; api('POST', '/api/music/played', { path: p }).catch(() => {}); }
+    });
     audio.addEventListener('error', () => { now.textContent = 'This file can’t be played here. Its format may not be supported by this window.'; });
     const trackRows = (tracks) => tracks.map((t, n) => h('div', { class: 'track' },
       h('button', { class: 'link', onclick: () => { queue = tracks; playAt(n); } }, `${t.track ? t.track + '. ' : ''}${t.title}`), h('span', { class: 'hint' }, `${t.artist} — ${t.album}`),
       h('button', { class: 'link', title: 'Add to a playlist', onclick: () => addToPlaylist(t.path) }, '＋')));
     async function artists() {
       const a = await api('GET', '/api/music/artists');
-      fill(list, h('div', { class: 'row' }, h('button', { class: 'link', onclick: playlists }, 'Playlists')),
+      fill(list, h('div', { class: 'row' }, h('button', { class: 'link', onclick: playlists }, 'Playlists'), h('button', { class: 'link', onclick: recent }, 'Recently played')),
         a.map((x) => h('div', { class: 'track' }, h('button', { class: 'link', onclick: () => albums(x.name) }, x.name), h('span', { class: 'hint' }, `${x.albums} albums · ${x.tracks} songs`))));
     }
     async function albums(artist) {
@@ -389,6 +396,14 @@ function musicOpen() {
       fill(list, h('button', { class: 'link', onclick: artists }, '← Artists'), h('h2', {}, artist),
         h('button', { onclick: () => { queue = tr; playAt(0); } }, 'Play all'),
         [...by].map(([al, ts]) => h('div', {}, h('h3', {}, al), trackRows(ts))));
+    }
+    async function recent() {
+      const hist = await api('GET', '/api/music/history');
+      fill(list, h('button', { class: 'link', onclick: artists }, '← Artists'), h('h2', {}, 'Recently played'),
+        hist.length ? hist.map((x, n) => h('div', { class: 'track' },
+          h('button', { class: 'link', onclick: () => { queue = hist; playAt(n); } }, x.title),
+          h('span', { class: 'hint' }, `${x.artist} — ${x.album} · ${x.plays} ${x.plays === 1 ? 'play' : 'plays'}`)))
+          : h('p', { class: 'hint' }, 'Nothing played yet.'));
     }
     async function playlists() {
       const ps = await api('GET', '/api/music/playlists');
@@ -419,12 +434,22 @@ function musicOpen() {
 
 // ---------- Theater ----------
 function theaterOpen() {
-  libraryOpen('theater', 'Theater', 'A movie and TV shelf over your own storage with posters, details and continue watching. Titles come from file and folder names (and .nfo files if you have them); posters from poster.jpg or folder.jpg beside the video.', 'movies and episodes', async (body) => {
+  libraryOpen('theater', 'Theater', 'A movie and TV shelf over your own storage with posters, details, subtitles, search and continue watching. Titles come from file and folder names (and .nfo files if you have them); posters from poster.jpg or folder.jpg and subtitles from .srt or .vtt files beside the video.', 'movies and episodes', async (body) => {
     const shelf = await api('GET', '/api/theater/shelf');
     const card = (it, label, onclick) => h('button', { class: 'tile poster', onclick },
       it.poster ? h('img', { src: thumb('theater', it.poster, 320), loading: 'lazy', alt: '' }) : h('div', { class: 'ph' }, '🎬'), h('span', {}, label), h('span', { class: 'hint' }, ''));
     const row = (title, cards) => cards.length ? h('div', {}, h('h2', {}, title), h('div', { class: 'photo-grid' }, cards)) : null;
-    fill(body,
+    const results = h('div', {});
+    const search = h('input', { type: 'search', placeholder: 'Search movies and shows', 'aria-label': 'Search Theater' });
+    search.addEventListener('input', async () => {
+      const q = search.value.trim();
+      if (!q) { fill(results); return; }
+      const r = await api('GET', '/api/theater/search?q=' + encodeURIComponent(q));
+      fill(results, h('p', { class: 'hint' }, `${r.length} found`), r.map((it) => h('div', { class: 'track' },
+        h('button', { class: 'link', onclick: () => (it.show ? play(it, shelf) : details(it, shelf)) }, it.show ? `${it.show} · S${it.season}E${it.episode} ${it.title || ''}` : it.title + (it.year ? ` (${it.year})` : '')),
+        h('span', { class: 'hint' }, it.path))));
+    });
+    fill(body, search, results,
       row('Continue watching', shelf.continue.map((it) => card(it, it.show ? `${it.show} S${it.season}E${it.episode}` : it.title, () => play(it, shelf)))),
       row('Movies', shelf.movies.map((it) => card(it, it.title + (it.year ? ` (${it.year})` : ''), () => details(it, shelf)))),
       row('Shows', shelf.shows.map((s) => card({ poster: s.poster }, s.name, () => showDialog(s, shelf)))),
@@ -446,7 +471,8 @@ function showDialog(s, shelf) {
 }
 
 function play(it, shelf) {
-  const v = h('video', { src: stream('theater', it.path), controls: true, autoplay: true, class: 'theater-video' });
+  const v = h('video', { src: stream('theater', it.path), controls: true, autoplay: true, class: 'theater-video' },
+    (it.subs || []).map((sub, n) => h('track', { kind: 'subtitles', label: sub.label, srclang: sub.lang || 'und', src: `/api/theater/subtitle?n=${n}&path=${encodeURIComponent(it.path)}` })));
   const msg = h('p', { class: 'hint' });
   const p0 = (shelf.progress || {})[it.path];
   if (p0 && p0.duration && p0.position < p0.duration * 0.95) v.addEventListener('loadedmetadata', () => { v.currentTime = p0.position; }, { once: true });

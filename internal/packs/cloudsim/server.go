@@ -305,6 +305,8 @@ func buildLibrary(t *tree, c Config) {
 	addBlob("Music/Test Band/First Album/02 - Second.wav", WAV(3), day(2024, 1, 2))
 	addBlob("Movies/Sample Film (2021)/Sample Film (2021).mp4", sampleMP4, day(2024, 1, 3))
 	addBlob("Movies/Sample Film (2021)/Sample Film (2021).nfo", []byte("<movie><title>Sample Film</title><year>2021</year><plot>A film made for the click-through test.</plot></movie>"), day(2024, 1, 3))
+	addBlob("Movies/Sample Film (2021)/Sample Film (2021).en.srt", []byte(SampleSRT), day(2024, 1, 3))
+	addBlob("Music/Misc/zz tagged song.mp3", TaggedMP3("Tagged Song", "Tagged Artist", "Tagged Album", "5"), day(2024, 1, 2))
 	addBlob("Movies/Sample Film (2021)/poster.png", Picture(200, 300, 33), day(2024, 1, 3))
 	addBlob("Movies/Show/Season 1/Show S01E01 Pilot.mp4", append(append([]byte(nil), sampleMP4...), 0), day(2024, 1, 4)) // a byte longer: not a duplicate
 	addPat("Junk/big.bin", 300_000, 7, day(2024, 1, 5))

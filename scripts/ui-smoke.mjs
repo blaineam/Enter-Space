@@ -88,7 +88,13 @@ await run('Space Inspector scans, drills down and deletes', async () => {
   await s.getByText('big.bin').waitFor();
   const row = s.locator('.space-row', { hasText: 'big.bin' });
   assert.match(await row.innerText(), /KB|MB|bytes|B/i);
-  await row.locator('input[type=checkbox]').check();
+  // Select all here ticks both files, and pressing it again clears them.
+  await s.getByRole('button', { name: 'Select all here' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#inspector .space-row input:checked').length === 2, null, { timeout: 15000 });
+  await s.getByRole('button', { name: 'Select all here' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#inspector .space-row input:checked').length === 0, null, { timeout: 15000 });
+  await s.locator('.space-row', { hasText: 'big.bin' }).locator('input[type=checkbox]').check();
+  await page.waitForFunction(() => document.querySelectorAll('#inspector .space-row input:checked').length === 1, null, { timeout: 15000 });
   await shot('inspector-selected');
   await s.getByRole('button', { name: /^Delete 1/ }).click();
   await page.locator('#dlg').getByRole('button', { name: 'Delete', exact: true }).click();
@@ -113,6 +119,13 @@ await run('Doppel finds exact and look-alike pictures and cleans up safely', asy
   await page.waitForFunction(() => document.querySelectorAll('#doppel .dop-file input:checked').length >= 2, null, { timeout: 15000 });
   // Every group keeps one file unselected.
   assert.ok(await s.locator('.dop-file input:not(:checked)').count() >= 2);
+  // Keep all clears the selection; Invert swaps it; the extras come back with one click.
+  await s.getByRole('button', { name: 'Keep all' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#doppel .dop-file input:checked').length === 0, null, { timeout: 15000 });
+  await s.getByRole('button', { name: 'Invert' }).click();
+  await page.waitForFunction(() => { const all = document.querySelectorAll('#doppel .dop-file input'); return all.length >= 4 && document.querySelectorAll('#doppel .dop-file input:checked').length === all.length; }, null, { timeout: 15000 });
+  await s.getByRole('button', { name: 'Select the extras' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#doppel .dop-file input:checked').length >= 2 && document.querySelectorAll('#doppel .dop-file input:not(:checked)').length >= 2, null, { timeout: 15000 });
   await s.getByRole('button', { name: /^Delete \d+/ }).click();
   await page.locator('#dlg').getByRole('button', { name: 'Delete', exact: true }).click();
   await s.getByText('No duplicates found.').waitFor({ timeout: 30000 });
@@ -150,6 +163,8 @@ await run('Music plays a song and seeks within it', async () => {
   const s = section('music');
   await s.getByRole('button', { name: 'Scan', exact: true }).click();
   await s.getByRole('button', { name: 'Test Band' }).waitFor({ timeout: 60000 });
+  // Embedded tags win over folder names: the song in Misc/ lists under its tagged artist.
+  await s.getByRole('button', { name: 'Tagged Artist' }).waitFor({ timeout: 30000 });
   await s.getByRole('button', { name: 'Test Band' }).click();
   await s.getByRole('button', { name: /Tone/ }).click();
   await page.waitForFunction(() => { const a = document.querySelector('#music audio'); return a && a.duration > 1 && a.currentTime > 0; }, null, { timeout: 30000 });
@@ -165,6 +180,11 @@ await run('Music plays a song and seeks within it', async () => {
   await page.locator('#dlg input[placeholder="Playlist name"]').fill('Smoke');
   await page.locator('#dlg').getByRole('button', { name: 'Add' }).click();
   await page.waitForFunction(() => /Added to Smoke/.test(document.getElementById('toast').textContent));
+  // The listen was counted, so it shows under Recently played.
+  await s.getByRole('button', { name: '← Artists' }).click();
+  await s.getByRole('button', { name: 'Recently played' }).click();
+  await s.getByRole('button', { name: /Tone/ }).waitFor({ timeout: 30000 });
+  await s.getByText(/1 play/).waitFor();
 });
 
 // 8. Theater: shelf with details from .nfo, poster, and the video stream is reachable.
@@ -197,8 +217,21 @@ await run('Theater shows the shelf, details and streams the file', async () => {
     });
     assert.ok(seeked, 'the video would not seek');
   }
+  // The .srt beside the film is offered as a subtitle track and its cues load.
+  await page.waitForFunction(() => { const v = document.querySelector('#dlg video'); return v && v.textTracks.length === 1; }, null, { timeout: 15000 });
+  const cue = await page.evaluate(async () => {
+    const v = document.querySelector('#dlg video');
+    const t = v.textTracks[0];
+    t.mode = 'showing';
+    for (let i = 0; i < 100 && !(t.cues && t.cues.length); i++) await new Promise((r) => setTimeout(r, 100));
+    return t.cues && t.cues.length ? t.cues[0].text : '';
+  });
+  assert.equal(cue, 'Subtitle line one.');
   await shot('theater-player');
   await page.locator('#dlg').getByRole('button', { name: 'Close' }).last().click();
+  // Search finds titles and episodes.
+  await s.locator('input[type=search]').fill('pilot');
+  await s.getByRole('button', { name: /Show .*Pilot/ }).waitFor({ timeout: 15000 });
 });
 
 await browser.close();

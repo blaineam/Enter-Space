@@ -54,3 +54,23 @@ func WAV(secs int) []byte {
 	}
 	return b.Bytes()
 }
+
+// SampleSRT is a subtitle file with one cue early in the sample video.
+const SampleSRT = "1\r\n00:00:00,500 --> 00:00:05,000\r\nSubtitle line one.\r\n\r\n2\r\n00:00:05,200 --> 00:00:05,900\r\nTwo.\r\n"
+
+// TaggedMP3 is a file that carries ID3v2.3 tags (title, artist, album, track)
+// followed by filler. It is good for tag reading and listing, not for playing.
+func TaggedMP3(title, artist, album, track string) []byte {
+	frame := func(id, text string) []byte {
+		body := append([]byte{0}, text...)
+		n := len(body)
+		return append(append([]byte(id), byte(n>>24), byte(n>>16), byte(n>>8), byte(n), 0, 0), body...)
+	}
+	var fr []byte
+	for _, f := range [][2]string{{"TIT2", title}, {"TPE1", artist}, {"TALB", album}, {"TRCK", track}} {
+		fr = append(fr, frame(f[0], f[1])...)
+	}
+	n := len(fr)
+	hdr := []byte{'I', 'D', '3', 3, 0, 0, byte(n >> 21 & 0x7f), byte(n >> 14 & 0x7f), byte(n >> 7 & 0x7f), byte(n & 0x7f)}
+	return append(append(hdr, fr...), make([]byte, 2048)...)
+}

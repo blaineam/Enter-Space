@@ -60,7 +60,7 @@ func TestLargeLibrariesOverASlowRateLimitedCloud(t *testing.T) {
 		n    int
 	}{
 		{KindPhotos, nil, sc.photos + 4},
-		{KindMusic, nil, sc.tracks + 2},
+		{KindMusic, nil, sc.tracks + 3},
 		{KindTheater, nil, 0}, // movies and episodes vary; checked below
 	} {
 		l := OpenLibrary(tc.kind, t.TempDir())

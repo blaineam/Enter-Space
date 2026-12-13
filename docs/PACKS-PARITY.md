@@ -5,41 +5,53 @@ per feature there. So per-pack prices cannot be copied from Apple; they are set 
 of the Apple feature each Windows pack already covers. "Done" below means built and in the
 click-through; read from the Apple source tree and App Store text, 2026-12-12.
 
-| Pack | Apple capability | Windows today | Gap (not built) | Parity | Price now |
+| Pack | Apple capability | Windows now | Gap (deferred) | Parity | Price |
 |---|---|---|---|---|---|
-| **Space Inspector** | ncdu-style drill by size, multi-select bulk delete, QuickLook | Drill by size, biggest-first with %, delete files/folders inside the scan | Multi-select bulk delete, preview | ~80% | $4.99 |
-| **Doppel** | Exact + visually/audibly similar images, video, audio; Keep / Keep None / Invert; rule winners; persisted hash cache | Exact (native or downloaded hash), look-alike images (DCT hash), keep rules, safe delete | Video and audio similarity, Invert / Keep None, persisted hash cache (re-scan re-downloads) | ~55% | $7.99 |
-| **Photos** | Timeline, albums, map, 360°, RAW, video player, offline, album editing, restore, drag export | Timeline by year/month, folder albums, thumbnails, viewer, video | Map, RAW/HEIC, 360°, offline, album editing, restore | ~45% | $9.99 |
-| **Music** | Library, player, playlists, play history, tag reading and fixing, watch sync, offline | Artists/albums/tracks by folder names, search, streaming with seek, playlists | Tags (ID3/MP4), play history, tag fixing, offline | ~45% | $9.99 |
-| **Theater** | Shelf, details, NFO publishing, disc split, subtitles, watch progress, search, offline, artwork | Shelf, NFO details, posters, streaming with seek, progress and continue-watching | Subtitles, search, online artwork, disc split, offline | ~50% | $9.99 |
+| **Space Inspector** | ncdu-style drill by size, multi-select bulk delete, QuickLook | Drill by size, biggest-first with %, multi-select (and select all in a folder) delete inside the scan | Preview | ~90% | $4.99 |
+| **Doppel** | Exact + visually/audibly similar images, video, audio; Keep / Keep None / Invert; rule winners; persisted hash cache | Exact (native or downloaded hash), look-alike images, keep rules, Select extras / Invert / Keep all, persisted hash cache (re-scans download nothing for unchanged files), safe delete | Video and audio similarity | ~80% | $7.99 |
+| **Photos** | Timeline, albums, map, 360°, RAW, video player, offline, album editing, restore, drag export | Timeline by year/month, folder albums, thumbnails, viewer, video | Map, RAW/HEIC, 360°, offline, album editing, restore | ~45% | $7.99 |
+| **Music** | Library, player, playlists, play history, tag reading and fixing, watch sync, offline | Embedded tags (mp3, m4a, flac, ogg) over folder names, artists/albums/tracks, search, streaming with seek, playlists, recently played with play counts | Tag editing, offline | ~65% | $7.99 |
+| **Theater** | Shelf, details, NFO publishing, disc split, subtitles, watch progress, search, offline, artwork | Shelf, NFO details, posters, `.srt`/`.vtt` subtitles beside the video (language labelled), search, streaming with seek, progress and continue-watching | Online artwork, disc split, offline | ~70% | $7.99 |
 | **All Packs** | Everything, inside the one Apple unlock | All five, one-time, covers future packs | | | $29.99 |
 
 Apple Lifetime owners get All Packs on Windows (licensing service, 3 installs, no Family
 Sharing): `docs/LIFETIME-OWNERS.md`.
 
-## Pricing read
+## Pricing
 
-- Inspector and Doppel are priced about right for what they do. All Packs at $29.99 is below
-  the sum ($42.95) and below Apple's Lifetime.
-- Photos, Music and Theater at $9.99 each are the pack prices with the lowest parity. Either
-  close the cheap gaps first (below) or launch them at $7.99 and keep All Packs at $29.99.
-  Owner call; I have not changed any price.
-- No Apple feature is gated differently on Windows: the free core (drive, syncs, backups,
-  Time Portal, tray) stays free.
+Owner-approved (2026-12-12): Inspector $4.99, Doppel $7.99, Photos $7.99, Music $7.99, Theater
+$7.99, All Packs $29.99. The catalog in code and the Licensing catalog stay price-free: prices
+live in the Licensing service's Stripe prices, never in the app or a public repo.
 
-## Gaps closable without the Worker (Windows and Linux, no owner hands)
+## Closed in this pass (no Worker needed)
 
-Sidecar subtitles (`.srt`/`.vtt`) and search in Theater; ID3/MP4 tag reading in Music; hash
-cache and Invert / Keep None in Doppel; multi-select delete in Inspector; play history.
-HEIC/RAW, map, 360° and video/audio similarity are larger (codecs, ffmpeg) and I would defer them.
+Theater subtitles and search; Music tag reading and play history; Doppel hash cache, Invert and
+Keep all; Inspector select-all (multi-select delete already existed). Tests: `internal/packs`
+(tags, history, subtitles, cache), `internal/daemon` (routes, 402 on every new route), UI helper
+tests, and new steps in the browser click-through.
 
-## Blocked only on the licensing Worker
+Deferred: HEIC/RAW, map, 360°, video/audio similarity.
 
-- Settings purchase flow: checkout button → success → `/v1/claim` → store licence → background
-  refresh (today: paste a key or `esl license KEY`; the locked view has a buy link only).
-- Apple Lifetime claim (code entry, 3 installs, unlink) and refund revocation via the signed list.
-- Tests against the Worker test host (`licensed-test`), then the live host; hostnames stay
-  configuration, not hard-coded. Licence `p` stays `enter-space-windows`; shared ESL1 vector is in
-  the notes folder.
-- Linux: the paid tabs are the same daemon UI, so Linux gets them; only the Windows and
-  Arm click-through has run in CI, a Linux browser run has not.
+## Purchase and claim flow
+
+Wired to the Licensing service through `internal/license/endpoints.json` (a copy of the
+service's `clients/endpoints.json`, commit 794a3c4): `active` picks `test` or `live`
+(`ESL_LICENSING_ENV` overrides), each environment has its base URL and pinned public keys.
+While an environment has no pinned key the app sends nothing and the UI keeps its "Get" link
+(`/api/license` reports `purchases:false`); the moment a key is pinned the Buy buttons,
+Lifetime code box and installs list appear. Flow: `POST /v1/checkout` → browser → polling
+`POST /v1/claim {session_id}` → licence verified offline; Lifetime: `POST /v1/claim {code}`;
+background refresh (`/v1/licence/refresh`, 6-hourly, due under 5 days left) plus the signed
+revocation list; 7 days offline grace for service licences only; `/v1/installs` and
+`/v1/unlink` for the 3-install limit. Plan ids assumed equal to the pack ids
+(`inspector`, `doppel`, `photos`, `music`, `theater`, `all`): the Licensing catalog must use them.
+
+## Still blocked on the Worker
+
+- Pinning the test signing key (then flip `active`/`ESL_LICENSING_ENV` for live) and running
+  this flow against `licensed-test` for real; today it is tested against a stub of the routes.
+- The Stripe price ids and plan ids in the Licensing catalog; the Lifetime claim endpoints.
+- Checkout `success_url`/`cancel_url` must be on the service's allowed origins; the app sends
+  the existing buy page and its `thanks/` path (confirm or change).
+- Not verified here: the new browser click-through steps (subtitle cues, tags, history,
+  Invert) have not run, because UI tests run only in CI and nothing was pushed.
