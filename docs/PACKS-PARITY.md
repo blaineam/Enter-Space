@@ -43,15 +43,17 @@ Lifetime code box and installs list appear. Flow: `POST /v1/checkout` → browse
 `POST /v1/claim {session_id}` → licence verified offline; Lifetime: `POST /v1/claim {code}`;
 background refresh (`/v1/licence/refresh`, 6-hourly, due under 5 days left) plus the signed
 revocation list; 7 days offline grace for service licences only; `/v1/installs` and
-`/v1/unlink` for the 3-install limit. Plan ids assumed equal to the pack ids
-(`inspector`, `doppel`, `photos`, `music`, `theater`, `all`): the Licensing catalog must use them.
+`/v1/unlink` for the 3-install limit. Plan ids equal the pack ids (`inspector`, `doppel`,
+`photos`, `music`, `theater`, `all`, plus `lifetime-owner`); confirmed by the Licensing service
+(commit be6a685): all one-time, install limit 3, no Stripe prices yet.
 
 ## Still blocked on the Worker
 
 - Pinning the test signing key (then flip `active`/`ESL_LICENSING_ENV` for live) and running
   this flow against `licensed-test` for real; today it is tested against a stub of the routes.
-- The Stripe price ids and plan ids in the Licensing catalog; the Lifetime claim endpoints.
-- Checkout `success_url`/`cancel_url` must be on the service's allowed origins; the app sends
-  the existing buy page and its `thanks/` path (confirm or change).
+- The owner creating the Stripe prices (a pack checkout is refused until they are mapped) and
+  pinning each environment's public key.
+- `CHECKOUT_ALLOWED_ORIGINS` must include `https://wemiller.com` (the buy page's origin; the
+  service checks origin only, so the `thanks/` path is fine).
 - Not verified here: the new browser click-through steps (subtitle cues, tags, history,
   Invert) have not run, because UI tests run only in CI and nothing was pushed.
