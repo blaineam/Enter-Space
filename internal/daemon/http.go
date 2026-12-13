@@ -76,6 +76,7 @@ func (d *Daemon) routes() http.Handler {
 	api.HandleFunc("GET /api/license", d.getLicense)
 	api.HandleFunc("PUT /api/license", d.putLicense)
 	api.HandleFunc("DELETE /api/license", d.deleteLicense)
+	api.HandleFunc("GET /api/license/plans", d.getPlans)
 	api.HandleFunc("POST /api/license/checkout", d.postCheckout)
 	api.HandleFunc("POST /api/license/claim", d.postClaim)
 	api.HandleFunc("POST /api/license/redeem", d.postRedeem)

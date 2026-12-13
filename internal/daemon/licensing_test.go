@@ -40,13 +40,21 @@ func workerStub(t *testing.T, priv ed25519.PrivateKey, paid *bool, limit *bool) 
 				reply(404, map[string]string{"error": "invalid_code"})
 			case !*paid:
 				reply(202, map[string]string{"status": "pending"})
+			case len(in["install_id"]) < 8:
+				reply(400, map[string]string{"error": "install_id_required"})
 			default:
 				reply(200, map[string]any{"licence": mint("lic_paid", 14*24*time.Hour)})
 			}
+		case "/v1/plans/enterspace-light":
+			reply(200, map[string]any{"plans": []map[string]any{
+				{"plan": "monthly", "kind": "subscription", "interval": "month", "free_trial_days": 7},
+				{"plan": "yearly", "kind": "subscription", "interval": "year", "free_trial_days": 7},
+				{"plan": "lifetime-owner", "kind": "one-time", "free_trial_days": nil},
+			}})
 		case "/v1/licence/refresh":
 			reply(200, map[string]any{"licence": mint("lic_fresh", 14*24*time.Hour)})
 		case "/v1/installs":
-			reply(200, license.Installs{Installs: []license.Install{{InstallID: "x", App: license.App}}, Used: 1, Limit: 3})
+			reply(200, license.Installs{Installs: []license.Install{{InstallID: "x", App: license.App}}, Used: 1, Limit: 10})
 		case "/v1/unlink":
 			reply(200, map[string]bool{"ok": true})
 		default:
@@ -66,6 +74,7 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 	p := newPacksRig(t)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/license", p.d.getLicense)
+	mux.HandleFunc("GET /api/license/plans", p.d.getPlans)
 	mux.HandleFunc("POST /api/license/checkout", p.d.postCheckout)
 	mux.HandleFunc("POST /api/license/claim", p.d.postClaim)
 	mux.HandleFunc("POST /api/license/redeem", p.d.postRedeem)
@@ -77,25 +86,43 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 		return rec
 	}
 
-	// No pinned signing key and no override: nothing is sent, the UI is told why.
-	t.Setenv("ESL_LICENSING_URL", "")
-	if rec := do("POST", "/api/license/checkout", `{"plan":"all"}`); rec.Code != 503 || !strings.Contains(rec.Body.String(), "not available") {
-		t.Fatalf("unconfigured: %d %s", rec.Code, rec.Body)
-	}
-	var doc struct{ Purchases bool }
-	_ = json.Unmarshal(do("GET", "/api/license", "").Body.Bytes(), &doc)
-	if doc.Purchases {
-		t.Error("purchases must be off without a pinned key")
-	}
-
 	paid, limit := false, false
 	srv := workerStub(t, p.priv, &paid, &limit)
 	t.Setenv("ESL_LICENSING_URL", srv.URL)
-
-	if rec := do("POST", "/api/license/checkout", `{"plan":"bogus"}`); rec.Code != 400 {
-		t.Errorf("unknown plan: %d", rec.Code)
+	// Shipped as "test" with no override, purchases stay off.
+	t.Setenv("ESL_LICENSING_URL", "")
+	var off struct{ Purchases bool }
+	_ = json.Unmarshal(do("GET", "/api/license", "").Body.Bytes(), &off)
+	if off.Purchases {
+		t.Error("a build whose endpoints.json says test must not offer purchases")
 	}
-	rec := do("POST", "/api/license/checkout", `{"plan":"all"}`)
+	t.Setenv("ESL_LICENSING_URL", srv.URL)
+	// With the developer override, purchases are on.
+	var doc struct {
+		Purchases bool
+		Env       string
+	}
+	_ = json.Unmarshal(do("GET", "/api/license", "").Body.Bytes(), &doc)
+	if !doc.Purchases || doc.Env != "test" {
+		t.Errorf("purchases %v env %q", doc.Purchases, doc.Env)
+	}
+
+	for _, bad := range []string{"bogus", "all", "theater", "lifetime-owner"} {
+		if rec := do("POST", "/api/license/checkout", `{"plan":"`+bad+`"}`); rec.Code != 400 {
+			t.Errorf("plan %q must not be purchasable from the app: %d", bad, rec.Code)
+		}
+	}
+	// The trial comes from the service; the lifetime plan (code only) is not offered.
+	rec := do("GET", "/api/license/plans", "")
+	var offered []struct {
+		Plan          string
+		FreeTrialDays int `json:"free_trial_days"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &offered)
+	if rec.Code != 200 || len(offered) != 2 || offered[0].Plan != "monthly" || offered[0].FreeTrialDays != 7 || offered[1].Plan != "yearly" {
+		t.Fatalf("plans: %d %s", rec.Code, rec.Body)
+	}
+	rec = do("POST", "/api/license/checkout", `{"plan":"yearly"}`)
 	var co struct{ URL, SessionID string }
 	_ = json.Unmarshal(rec.Body.Bytes(), &co)
 	if rec.Code != 200 || co.SessionID != "cs_1" || !strings.HasPrefix(co.URL, "https://") {
@@ -115,7 +142,7 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 		t.Fatalf("bad code: %d %s", rec.Code, rec.Body)
 	}
 	limit = true
-	if rec := do("POST", "/api/license/redeem", `{"code":"abcd-2345"}`); rec.Code != 409 || !strings.Contains(rec.Body.String(), "3 computers") {
+	if rec := do("POST", "/api/license/redeem", `{"code":"abcd-2345"}`); rec.Code != 409 || !strings.Contains(rec.Body.String(), "10 computers") {
 		t.Fatalf("install limit: %d %s", rec.Code, rec.Body)
 	}
 	limit = false
@@ -125,7 +152,7 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 	if id := p.d.installID(); len(id) < 16 || id != p.d.installID() {
 		t.Errorf("install id not stable: %q", id)
 	}
-	if rec := do("GET", "/api/license/installs", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"limit": 3`) {
+	if rec := do("GET", "/api/license/installs", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"limit": 10`) {
 		t.Errorf("installs: %d %s", rec.Code, rec.Body)
 	}
 	// Freeing this machine forgets the licence.

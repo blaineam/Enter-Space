@@ -76,7 +76,23 @@ func (f *fakeWorker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			out(202, map[string]string{"status": "pending"})
 			return
 		}
+		// Every licence belongs to an install; the service refuses one without.
+		if len(in["install_id"]) < 8 {
+			out(400, map[string]string{"error": "install_id_required"})
+			return
+		}
+		if !f.installs[in["install_id"]] && len(f.installs) >= f.limit {
+			out(409, map[string]string{"error": "install_limit"})
+			return
+		}
+		f.installs[in["install_id"]] = true
 		out(200, map[string]any{"licence": f.licence("lic_paid", 14*24*time.Hour)})
+	case "/v1/plans/" + ServiceProduct:
+		out(200, map[string]any{"product": ServiceProduct, "plans": []map[string]any{
+			{"plan": "monthly", "kind": "subscription", "interval": "month", "free_trial_days": 7},
+			{"plan": "yearly", "kind": "subscription", "interval": "year", "free_trial_days": 7},
+			{"plan": "lifetime-owner", "kind": "one-time", "interval": nil, "free_trial_days": nil},
+		}})
 	case "/v1/licence/refresh":
 		if bearer == "" || in["app"] != App {
 			out(401, map[string]string{"error": "unauthorized"})
@@ -102,7 +118,7 @@ func (f *fakeWorker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func newWorker(t *testing.T) (*fakeWorker, *Client, *Manager) {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	f := &fakeWorker{t: t, priv: priv, installs: map[string]bool{}, limit: 3, now: time.Now()}
+	f := &fakeWorker{t: t, priv: priv, installs: map[string]bool{}, limit: 10, now: time.Now()}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	return f, NewClient(Env{BaseURL: srv.URL}), New(t.TempDir(), []ed25519.PublicKey{pub})
@@ -111,22 +127,30 @@ func newWorker(t *testing.T) (*fakeWorker, *Client, *Manager) {
 func TestPurchaseFlowCheckoutPollClaimActivate(t *testing.T) {
 	f, c, m := newWorker(t)
 	ctx := context.Background()
-	url, sess, err := c.Checkout(ctx, "all", "https://example.test/thanks", "https://example.test/cancel")
+	ps, err := c.Plans(ctx)
+	if err != nil || len(ps) != 3 || ps[0].Plan != "monthly" || ps[0].FreeTrialDays != 7 || ps[1].Interval != "year" || ps[2].Kind != "one-time" || ps[2].FreeTrialDays != 0 {
+		t.Fatalf("plans %+v %v", ps, err)
+	}
+	url, sess, err := c.Checkout(ctx, "monthly", "https://example.test/thanks", "https://example.test/cancel")
 	if err != nil || sess != "cs_1" || !strings.HasPrefix(url, "https://") {
 		t.Fatalf("checkout %q %q %v", url, sess, err)
 	}
-	if _, err := c.ClaimSession(ctx, sess); !errors.Is(err, ErrPending) {
+	if _, err := c.ClaimSession(ctx, sess, "install-000001", "PC"); !errors.Is(err, ErrPending) {
 		t.Fatalf("unpaid claim: %v", err)
 	}
 	f.paid = true
-	got, err := c.ClaimSession(ctx, sess)
+	var ae *APIError
+	if _, err := c.ClaimSession(ctx, sess, "", ""); !errors.As(err, &ae) || ae.Code != "install_id_required" {
+		t.Fatalf("a claim without an install id must be refused: %v", err)
+	}
+	got, err := c.ClaimSession(ctx, sess, "install-000001", "PC")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Activate(got.Licence); err != nil || !m.Has(FeatureTheater) || !m.Status().Refreshable {
 		t.Fatalf("activate: %v %+v", err, m.Status())
 	}
-	if _, err := c.ClaimSession(ctx, "cs_other"); err == nil {
+	if _, err := c.ClaimSession(ctx, "cs_other", "install-000001", "PC"); err == nil {
 		t.Error("an unknown session must fail")
 	}
 }
@@ -137,7 +161,7 @@ func TestLifetimeCodeInstallsLimitAndUnlink(t *testing.T) {
 	if _, err := c.ClaimCode(ctx, "WRNG-0000", "i1", "PC"); err == nil || err.(*APIError).Code != "invalid_code" {
 		t.Fatalf("wrong code: %v", err)
 	}
-	for _, id := range []string{"i1", "i2", "i3"} {
+	for _, id := range []string{"i1", "i2", "i3", "i4", "i5", "i6", "i7", "i8", "i9", "i10"} {
 		got, err := c.ClaimCode(ctx, " abcd-2345 ", id, "PC "+id)
 		if err != nil || got.Installs.Used == 0 {
 			t.Fatalf("install %s: %v", id, err)
@@ -149,18 +173,18 @@ func TestLifetimeCodeInstallsLimitAndUnlink(t *testing.T) {
 		}
 	}
 	var ae *APIError
-	if _, err := c.ClaimCode(ctx, "ABCD-2345", "i4", "PC 4"); !errors.As(err, &ae) || ae.Status != 409 || ae.Code != "install_limit" {
-		t.Fatalf("fourth install: %v", err)
+	if _, err := c.ClaimCode(ctx, "ABCD-2345", "i11", "PC 11"); !errors.As(err, &ae) || ae.Status != 409 || ae.Code != "install_limit" {
+		t.Fatalf("eleventh install: %v", err)
 	}
 	tok, _, _ := m.Current()
 	list, err := c.ListInstalls(ctx, tok)
-	if err != nil || list.Used != 3 || list.Limit != 3 {
+	if err != nil || list.Used != 10 || list.Limit != 10 {
 		t.Fatalf("installs %+v %v", list, err)
 	}
 	if err := c.Unlink(ctx, tok, "i2"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.ClaimCode(ctx, "ABCD-2345", "i4", "PC 4"); err != nil {
+	if _, err := c.ClaimCode(ctx, "ABCD-2345", "i11", "PC 11"); err != nil {
 		t.Fatalf("after unlink: %v", err)
 	}
 	f.refunded = true
@@ -232,5 +256,32 @@ func TestActiveEnvSwitchAndOverrides(t *testing.T) {
 	}
 	if env, err := ActiveEnv(); err != nil || env.BaseURL == "" {
 		t.Fatalf("embedded endpoints.json: %+v %v", env, err)
+	}
+}
+
+func TestShippedEndpointsAreTestUntilTheOwnerSaysLive(t *testing.T) {
+	t.Setenv("ESL_LICENSING_ENV", "")
+	t.Setenv("LICENSING_ENV", "")
+	t.Setenv("ESL_LICENSING_URL", "")
+	e, err := ActiveEnv()
+	if err != nil || e.Name != "test" || !strings.Contains(e.BaseURL, "licensed-test.") || len(e.Keys()) == 0 {
+		t.Fatalf("the shipped switch must be test with a pinned key: %+v %v", e, err)
+	}
+	t.Setenv("LICENSING_ENV", "live")
+	if e, _ := ActiveEnv(); e.Name != "live" || len(e.Keys()) == 0 || strings.Contains(e.BaseURL, "-test") {
+		t.Errorf("override to live: %+v", e)
+	}
+}
+
+func TestOverriddenReflectsDeveloperSwitches(t *testing.T) {
+	t.Setenv("ESL_LICENSING_ENV", "")
+	t.Setenv("LICENSING_ENV", "")
+	t.Setenv("ESL_LICENSING_URL", "")
+	if Overridden() {
+		t.Fatal("nothing set")
+	}
+	t.Setenv("LICENSING_ENV", "test")
+	if !Overridden() {
+		t.Fatal("LICENSING_ENV counts")
 	}
 }

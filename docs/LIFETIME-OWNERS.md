@@ -2,7 +2,7 @@
 
 Decisions (owner, 2026-12-12): the code and licence issuance live in the shared Licensing
 service (the Cloudflare Worker design), not the old Miller Suite / Lemon Squeezy worker;
-Family Sharing recipients do **not** count; 3 Windows installs per Lifetime purchase.
+Family Sharing recipients do **not** count; 10 Windows installs per Lifetime purchase.
 
 Decision (owner, 2026-12-12): anyone who bought Enter Space **Lifetime** on the Mac/iOS
 App Store gets the `all` entitlement on Windows at no extra charge. Design only; nothing
@@ -41,7 +41,7 @@ asks for a one-time code.
    `refunded`; the revocation list removes it within the usual window (licence ≤ 14 days,
    7 days offline grace).
 
-Limits: at most 3 Windows installs per Lifetime purchase; the owner can unlink from the Mac
+Limits: at most 10 Windows installs per Lifetime purchase; the owner can unlink from the Mac
 app. One `originalTransactionId` never mints more than one entitlement (idempotent).
 A transaction with `ownershipType: FAMILY_SHARED` is rejected (403 `family_shared`).
 
@@ -58,7 +58,7 @@ A transaction with `ownershipType: FAMILY_SHARED` is rejected (403 `family_share
 - Service: genuine Lifetime JWS → code → claim → `all` licence; wrong bundle, wrong
   product, expired cert chain, tampered payload, `revocationDate`, a Ultimate/other-app
   transaction → 403; refunded after issue → licence appears on the revocation list; code is
-  single use and expires; fourth install → 409; Family Shared transaction → 403; same transaction twice → same entitlement.
+  single use and expires; eleventh install → 409; Family Shared transaction → 403; same transaction twice → same entitlement.
 - Windows: Go test that a licence minted for `lifetime-owner` unlocks every pack route and
   that a revoked one returns 402; UI click-through step "claim a Lifetime code" against a
   stubbed service (extend `cloudsim`-style fake, no live Apple or Stripe).
@@ -71,7 +71,7 @@ A transaction with `ownershipType: FAMILY_SHARED` is rejected (403 `family_share
   `DELETE`/unlink of an install, entitlement `lifetime-owner` → features `[all]`.
 - Catalog: product `enterspace-light`, plan `lifetime-owner`, `features: ["all"]`,
   `appleProductIds: ["com.blainemiller.ReSpace.lifetime"]`, bundle `com.blainemiller.ReSpace`,
-  install limit 3. ES licence prefix and the Ed25519 public key the Go daemon embeds.
+  install limit 10. ES licence prefix and the Ed25519 public key the Go daemon embeds.
 - Config: Apple Root CA G3 (`APPLE_ROOT_CERT_FILES`) and an App Store Server API key
   (`.p8`, key id, issuer id) for the transaction revocation lookup. Owner supplies the key.
 

@@ -102,6 +102,50 @@ func (c *Client) do(ctx context.Context, method, path string, bearer string, in,
 	return resp.StatusCode, nil
 }
 
+// Plan is one plan the service sells for Enter Space.
+type Plan struct {
+	Plan          string `json:"plan"`
+	Kind          string `json:"kind"`     // subscription | one-time
+	Interval      string `json:"interval"` // month | year | ""
+	FreeTrialDays int    `json:"free_trial_days"`
+}
+
+// Plans lists what can be bought. It carries no prices: Checkout shows them.
+func (c *Client) Plans(ctx context.Context) ([]Plan, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", c.Base+"/v1/plans/"+url.PathEscape(ServiceProduct), nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil, &APIError{Status: resp.StatusCode}
+	}
+	var out struct {
+		Plans []struct {
+			Plan          string `json:"plan"`
+			Kind          string `json:"kind"`
+			Interval      string `json:"interval"`
+			FreeTrialDays *int   `json:"free_trial_days"`
+		} `json:"plans"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out); err != nil {
+		return nil, err
+	}
+	var ps []Plan
+	for _, p := range out.Plans {
+		pl := Plan{Plan: p.Plan, Kind: p.Kind, Interval: p.Interval}
+		if p.FreeTrialDays != nil {
+			pl.FreeTrialDays = *p.FreeTrialDays
+		}
+		ps = append(ps, pl)
+	}
+	return ps, nil
+}
+
 // Checkout starts a purchase of plan and returns the page to open and the
 // session to claim once it is paid. successURL must be on an allowed origin.
 func (c *Client) Checkout(ctx context.Context, plan, successURL, cancelURL string) (checkoutURL, sessionID string, err error) {
@@ -121,14 +165,15 @@ func (c *Client) Checkout(ctx context.Context, plan, successURL, cancelURL strin
 	return out.URL, out.SessionID, nil
 }
 
-// ClaimSession turns a paid checkout session into a licence. ErrPending until
-// the payment is confirmed.
-func (c *Client) ClaimSession(ctx context.Context, sessionID string) (Issued, error) {
+// ClaimSession turns a paid (or trialing) checkout session into a licence for
+// this install. ErrPending until the payment is confirmed. Every licence belongs
+// to an install (the purchase allows 10).
+func (c *Client) ClaimSession(ctx context.Context, sessionID, installID, label string) (Issued, error) {
 	var out struct {
 		Issued
 		Status string `json:"status"`
 	}
-	code, err := c.do(ctx, "POST", "/v1/claim", "", map[string]string{"session_id": sessionID, "app": App}, &out)
+	code, err := c.do(ctx, "POST", "/v1/claim", "", map[string]string{"session_id": sessionID, "app": App, "install_id": installID, "label": label}, &out)
 	if err != nil {
 		return Issued{}, err
 	}

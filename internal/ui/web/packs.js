@@ -32,18 +32,22 @@ async function lockedView(feature, buyUrl) {
   let info = { title: feature, blurb: '' };
   let purchases = false;
   const note = h('p', { class: 'hint' });
+  const say = (t, bad) => { note.textContent = t; note.className = bad ? 'error' : 'hint'; };
+  let sub = null;
   try {
     const L = await api('GET', '/api/license');
     info = (L.catalog || []).find((c) => c.feature === feature) || info;
     buyUrl = buyUrl || L.buyUrl;
     purchases = !!L.purchases;
+    if (purchases) sub = await subscribeRow(say);
   } catch { /* the card still works without the blurb */ }
   return h('div', { class: 'card locked' },
     h('h2', {}, info.title + ' pack'),
     h('p', {}, info.blurb),
+    h('p', { class: 'hint' }, 'It is part of the one Enter Space plan that unlocks every library and tool.'),
+    purchases ? sub : null,
     h('div', { class: 'row' },
-      purchases ? h('button', { class: 'primary', onclick: () => buyPack(feature, (t, bad) => { note.textContent = t; note.className = bad ? 'error' : 'hint'; }) }, 'Buy the ' + info.title + ' pack')
-        : h('a', { class: 'button primary', href: buyUrl, target: '_blank', rel: 'noopener' }, 'Get the ' + info.title + ' pack'),
+      purchases ? null : h('a', { class: 'button primary', href: buyUrl, target: '_blank', rel: 'noopener' }, 'Get Enter Space for Windows'),
       h('button', { onclick: () => showTab('settings') }, 'I have a key')),
     note,
     supportNote());

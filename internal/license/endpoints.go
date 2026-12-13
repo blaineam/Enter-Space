@@ -39,7 +39,7 @@ type endpointsDoc struct {
 	Paths map[string]string `json:"paths"`
 }
 
-// ErrNotConfigured means the active environment has no pinned signing key yet,
+// ErrNotConfigured means the active environment has no pinned signing key,
 // so a licence it issued could not be verified: nothing is sent to the service.
 var ErrNotConfigured = errors.New("purchases are not available in this build yet")
 
@@ -48,7 +48,17 @@ var ErrNotConfigured = errors.New("purchases are not available in this build yet
 // for tests and development, and is safe because licences are only trusted
 // when they verify against the pinned keys, whoever served them.
 func ActiveEnv() (Env, error) {
-	return activeEnv(endpointsJSON, os.Getenv("ESL_LICENSING_ENV"), os.Getenv("ESL_LICENSING_URL"))
+	override := os.Getenv("ESL_LICENSING_ENV")
+	if override == "" {
+		override = os.Getenv("LICENSING_ENV") // the name the other clients honour
+	}
+	return activeEnv(endpointsJSON, override, os.Getenv("ESL_LICENSING_URL"))
+}
+
+// Overridden reports whether a developer pointed the app at an environment or
+// URL by hand (ESL_LICENSING_ENV, LICENSING_ENV or ESL_LICENSING_URL).
+func Overridden() bool {
+	return os.Getenv("ESL_LICENSING_ENV") != "" || os.Getenv("LICENSING_ENV") != "" || os.Getenv("ESL_LICENSING_URL") != ""
 }
 
 func activeEnv(doc []byte, override, urlOverride string) (Env, error) {

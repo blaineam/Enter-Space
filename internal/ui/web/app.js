@@ -1109,17 +1109,19 @@ async function portalOther() {
 }
 
 // --- Packs (license) -------------------------------------------------------
-// Purchases go through the licensing service: the checkout page opens in the
-// browser, this window polls until the payment is confirmed, then installs the
-// licence. Mac/iOS Lifetime owners redeem a one-time code instead.
+// One plan (monthly or yearly, with a free trial) unlocks every pack. Purchases
+// go through the licensing service: the checkout page opens in the browser,
+// this window polls until it is confirmed, then installs the licence. Mac/iOS
+// Lifetime owners redeem a one-time code instead. A purchase works on up to 10
+// computers.
 let buyPoll = 0;
-async function buyPack(plan, say) {
+async function buyPlan(plan, say) {
   const mine = ++buyPoll;
   say('Opening the secure checkout page...');
   let r;
   try { r = await api('POST', '/api/license/checkout', { plan }); } catch (e) { say(e.message || String(e), true); return; }
   window.open(r.url, '_blank', 'noopener');
-  say('Waiting for your payment. Finish it in the browser tab that just opened; this updates by itself.');
+  say('Waiting for the checkout. Finish it in the browser tab that just opened; this updates by itself.');
   for (let i = 0; i < 300 && mine === buyPoll; i++) {
     await new Promise((res) => setTimeout(res, 3000));
     if (mine !== buyPoll) return;
@@ -1128,7 +1130,22 @@ async function buyPack(plan, say) {
       if (got && got.licensed) { say('Unlocked. Thank you!'); renderLicense(); return; }
     } catch (e) { say(e.message || String(e), true); return; }
   }
-  if (mine === buyPoll) say('Still waiting. If you paid, press the button again to check.', true);
+  if (mine === buyPoll) say('Still waiting. If you finished checkout, press the button again to check.', true);
+}
+
+// The two subscription buttons, with the trial stated before anyone is sent to
+// checkout. Prices are shown by the checkout page itself.
+async function subscribeRow(say) {
+  let offered = [];
+  try { offered = await api('GET', '/api/license/plans'); } catch { /* the buttons still work without the trial text */ }
+  const trial = (offered.find((p) => p.plan === 'monthly') || {}).free_trial_days || 0;
+  const label = (plan, word) => (trial ? `Start ${trial}-day free trial · ${word}` : `Subscribe ${word.toLowerCase()}`);
+  return h('div', {},
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', onclick: () => buyPlan('yearly', say) }, label('yearly', 'Yearly')),
+      h('button', { class: 'primary', onclick: () => buyPlan('monthly', say) }, label('monthly', 'Monthly'))),
+    h('p', { class: 'hint' }, (trial ? `The ${trial}-day trial is free; you can cancel before it ends and you will not be charged. ` : '') +
+      'The price is shown on the checkout page before you pay. One plan covers up to 10 of your computers.'));
 }
 
 async function renderInstalls(box) {
@@ -1136,7 +1153,7 @@ async function renderInstalls(box) {
   try { I = await api('GET', '/api/license/installs'); } catch { return; }
   if (!I.limit) return;
   fill(box,
-    h('p', { class: 'hint' }, `This purchase is on ${I.used} of ${I.limit} computers.`),
+    h('p', { class: 'hint' }, `This plan is on ${I.used} of ${I.limit} computers.`),
     ...(I.installs || []).map((x) => h('div', { class: 'permission' },
       h('div', {}, h('b', {}, x.label || 'A computer'), x.this ? h('span', { class: 'hint' }, 'this computer') : null),
       h('button', { onclick: async () => { try { await api('POST', '/api/license/unlink', { installId: x.install_id }); renderLicense(); } catch (e) { toast(e.message || String(e)); } } }, x.this ? 'Remove from this computer' : 'Remove'))));
@@ -1163,25 +1180,23 @@ async function renderLicense() {
   };
   const installs = h('div', {});
   if (L.licensed && L.refreshable) renderInstalls(installs);
+  const subscribe = L.purchases && !L.licensed ? await subscribeRow(say) : null;
   fill(card,
     h('h2', {}, 'Packs'),
-    h('p', {}, 'The drive, syncs and backups are free. Packs add libraries and tools, bought once, no subscription.'),
+    h('p', {}, 'The drive, syncs and backups are free. One plan adds every library and tool below, on up to 10 of your computers.'),
     supportNote(),
     ...(L.catalog || []).map((c) => h('div', { class: 'permission' },
       h('div', {}, h('b', {}, c.title), h('span', { class: 'hint' }, c.blurb)),
-      have.has(c.feature) ? h('span', { class: 'saved' }, 'Unlocked')
-        : L.purchases ? h('button', { class: 'primary', onclick: () => buyPack(c.feature, say) }, 'Buy')
-        : h('a', { class: 'button', href: L.buyUrl, target: '_blank', rel: 'noopener' }, 'Get'))),
-    L.purchases && !have.has('all') ? h('div', { class: 'permission' },
-      h('div', {}, h('b', {}, 'All packs'), h('span', { class: 'hint' }, 'Every pack, including ones added later.')),
-      h('button', { class: 'primary', onclick: () => buyPack('all', say) }, 'Buy all packs')) : null,
+      have.has(c.feature) ? h('span', { class: 'saved' }, 'Unlocked') : h('span', { class: 'hint' }, 'In the plan'))),
+    subscribe,
+    !L.purchases && !L.licensed ? h('p', {}, h('a', { class: 'button', href: L.buyUrl, target: '_blank', rel: 'noopener' }, 'Get Enter Space for Windows')) : null,
     L.problem ? h('p', { class: 'hint' }, 'Your license is not active: ' + L.problem + '.') : null,
     L.inGrace ? h('p', { class: 'hint' }, 'Your license is waiting to refresh. Connect to the internet; it keeps working meanwhile.') : null,
     L.licensed ? h('p', { class: 'hint' }, 'Licensed' + (L.holder ? ' to ' + L.holder : '') + '. ') : null,
     h('div', { class: 'row' }, key, h('button', { class: 'primary', onclick: save }, 'Unlock'),
       L.licensed || L.problem ? h('button', { class: 'danger', onclick: async () => { await api('DELETE', '/api/license'); renderLicense(); } }, 'Remove key') : null),
     L.purchases ? h('div', {},
-      h('p', { class: 'hint' }, 'Own Enter Space Lifetime on Mac or iPhone? In that app choose "Unlock Windows packs", then enter the code here. It works on up to 3 computers.'),
+      h('p', { class: 'hint' }, 'Own Enter Space Lifetime on Mac or iPhone? In that app choose "Unlock Windows packs", then enter the code here. It works on up to 10 computers.'),
       h('div', { class: 'row' }, code, h('button', { onclick: redeem }, 'Use Lifetime code'))) : null,
     installs,
     msg);

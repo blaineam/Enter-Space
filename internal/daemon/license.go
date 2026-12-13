@@ -14,6 +14,11 @@ import (
 // tests can mint their own keys; a normal install cannot.
 func licenseKeys() []ed25519.PublicKey {
 	keys := license.TrustedKeys()
+	// The Licensing service's pinned public keys for the active environment
+	// (test or live); a licence it issues verifies offline against these.
+	if env, err := license.ActiveEnv(); err == nil {
+		keys = append(keys, env.Keys()...)
+	}
 	if paths.Sandboxed() {
 		if k, err := license.ParseKey(os.Getenv("ESL_TEST_LICENSE_PUBKEY")); err == nil {
 			keys = append(keys, k)

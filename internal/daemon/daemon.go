@@ -69,9 +69,13 @@ type Daemon struct {
 	rc     rcl.Caller
 	hub    *hub
 	lic    *license.Manager
-	insp   packs.Inspector
-	dop    packs.Doppel
-	libs   libraries
+
+	plansMu    sync.Mutex
+	plansCache []license.Plan
+	plansAt    time.Time
+	insp       packs.Inspector
+	dop        packs.Doppel
+	libs       libraries
 
 	token   string // bearer for the CLI
 	session string // cookie for the UI window

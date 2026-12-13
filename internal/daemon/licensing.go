@@ -19,8 +19,10 @@ import (
 // (test or live, one switch). Nothing here is trusted on the server's word:
 // every licence is verified offline against the pinned keys by license.Manager.
 
-// plans are the Licensing catalog plan ids, one per pack plus the bundle.
-var plans = map[string]bool{"all": true, "theater": true, "photos": true, "music": true, "doppel": true, "inspector": true}
+// plans are the subscriptions a person can start from the app. There is one
+// tier that unlocks everything; the third plan (lifetime-owner) is only
+// reachable by redeeming a code from the Mac/iOS Lifetime purchase.
+var plans = map[string]bool{"monthly": true, "yearly": true}
 
 // licensingClient returns a client for the active environment, or
 // license.ErrNotConfigured while that environment has no pinned signing key
@@ -29,6 +31,11 @@ func (d *Daemon) licensingClient() (*license.Client, license.Env, error) {
 	env, err := license.ActiveEnv()
 	if err != nil {
 		return nil, env, err
+	}
+	// A shipped build sells only against the live service. While endpoints.json
+	// says "test" the buttons stay hidden unless a developer overrides it.
+	if env.Name != "live" && !license.Overridden() {
+		return nil, env, license.ErrNotConfigured
 	}
 	if len(env.Keys()) == 0 && os.Getenv("ESL_LICENSING_URL") == "" {
 		return nil, env, license.ErrNotConfigured
@@ -70,9 +77,13 @@ func licensingErr(w http.ResponseWriter, err error) {
 		writeJSONBody(w, map[string]string{"status": "pending"})
 	case errors.As(err, &ae):
 		msg := map[string]string{
-			"invalid_code":  "That code is not valid. It may have expired (codes last 10 minutes) or been used.",
-			"install_limit": "This purchase is already on 3 computers. Remove one from the list first.",
-			"not_entitled":  "That purchase was refunded.",
+			"invalid_code":             "That code is not valid. It may have expired (codes last 10 minutes) or been used.",
+			"install_limit":            "This purchase is already on 10 computers. Remove a computer first: open Settings → Packs on one of them (or use the Lifetime code again, which lists them), then try again.",
+			"not_entitled":             "That purchase is not active (it was refunded, cancelled or has ended).",
+			"plan_has_no_stripe_price": "Subscriptions can't be started yet. Please try again later.",
+			"already_subscribed":       "This account already has a subscription.",
+			"install_id_taken":         "This computer is already linked to a different purchase.",
+			"unknown_session":          "That checkout has expired. Start it again.",
 		}[ae.Code]
 		if msg == "" {
 			msg = "The licensing service said no (" + ae.Error() + ")."
@@ -85,6 +96,40 @@ func licensingErr(w http.ResponseWriter, err error) {
 	default:
 		httpErr(w, http.StatusBadGateway, "Could not reach the licensing service. Check your connection and try again.")
 	}
+}
+
+// getPlans tells the UI what the trial is, from the service (it has no prices:
+// those are shown at checkout). Best effort, cached for ten minutes.
+func (d *Daemon) getPlans(w http.ResponseWriter, r *http.Request) {
+	d.plansMu.Lock()
+	cached, at := d.plansCache, d.plansAt
+	d.plansMu.Unlock()
+	if cached != nil && time.Since(at) < 10*time.Minute {
+		writeJSON(w, cached)
+		return
+	}
+	c, _, err := d.licensingClient()
+	if err != nil {
+		licensingErr(w, err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	defer cancel()
+	ps, err := c.Plans(ctx)
+	if err != nil {
+		licensingErr(w, err)
+		return
+	}
+	out := []license.Plan{}
+	for _, p := range ps {
+		if plans[p.Plan] {
+			out = append(out, p)
+		}
+	}
+	d.plansMu.Lock()
+	d.plansCache, d.plansAt = out, time.Now()
+	d.plansMu.Unlock()
+	writeJSON(w, out)
 }
 
 func (d *Daemon) postCheckout(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +172,7 @@ func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
-	got, err := c.ClaimSession(ctx, body.SessionID)
+	got, err := c.ClaimSession(ctx, body.SessionID, d.installID(), machineLabel())
 	if err != nil {
 		licensingErr(w, err)
 		return
@@ -233,7 +278,9 @@ func (d *Daemon) refreshLicence(ctx context.Context) error {
 		return nil // not configured: nothing to do
 	}
 	var first error
-	if tok, _, ok := d.lic.Current(); ok {
+	// Only licences the service issued (they carry an account) are refreshed or
+	// checked against its revocation list.
+	if tok, cl, ok := d.lic.Current(); ok && cl.Account != "" {
 		if d.lic.DueForRefresh() {
 			if got, err := c.Refresh(ctx, tok); err != nil {
 				first = err

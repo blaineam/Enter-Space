@@ -49,7 +49,9 @@ await run('every pack is locked without a key', async () => {
     const s = section(id);
     await s.locator('.card.locked').waitFor();
     assert.match(await s.locator('.card.locked h2').innerText(), new RegExp(title.split(' ').pop(), 'i'));
-    assert.ok(await s.locator('a.button.primary').count(), `${id}: no buy link`);
+    assert.equal(await s.locator('.card.locked button.primary').count(), 2, `${id}: the yearly and monthly buttons`);
+    assert.match(await s.locator('.card.locked').innerText(), /7-day free trial/, `${id}: the trial is stated before checkout`);
+    assert.doesNotMatch(await s.locator('.card.locked').innerText(), /\$\d/, `${id}: no price in the app`);
     assert.match(await s.locator('.support-note').innerText(), SUPPORT, `${id}: support note`);
   }
   await shot('locked');

@@ -16,6 +16,8 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -77,6 +79,17 @@ func TestE2EPacksUI(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	must(t, err)
 	t.Setenv("ESL_TEST_LICENSE_PUBKEY", license.EncodeKey(pub))
+	// A stand-in for the licensing service so the page never reaches the real
+	// one: it only answers what the screens ask before anyone buys.
+	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/plans/enterspace-light" {
+			_, _ = w.Write([]byte(`{"plans":[{"plan":"monthly","kind":"subscription","interval":"month","free_trial_days":7},{"plan":"yearly","kind":"subscription","interval":"year","free_trial_days":7},{"plan":"lifetime-owner","kind":"one-time","free_trial_days":null}]}`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(svc.Close)
+	t.Setenv("ESL_LICENSING_URL", svc.URL)
 	key, err := license.Sign(priv, license.Claims{ID: "ui-smoke", Features: []license.Feature{license.FeatureAll}})
 	must(t, err)
 
