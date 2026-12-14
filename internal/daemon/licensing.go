@@ -34,7 +34,7 @@ func (d *Daemon) licensingClient() (*license.Client, license.Env, error) {
 		return nil, env, err
 	}
 	// A shipped build sells only against the live service. While endpoints.json
-	// says "test" the buttons stay hidden unless a developer overrides it.
+	// says anything but "live" the buttons stay hidden unless a developer overrides it.
 	if env.Name != "live" && !license.Overridden() {
 		return nil, env, license.ErrNotConfigured
 	}

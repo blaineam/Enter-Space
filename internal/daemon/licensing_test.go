@@ -89,12 +89,15 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 	paid, limit := false, false
 	srv := workerStub(t, p.priv, &paid, &limit)
 	t.Setenv("ESL_LICENSING_URL", srv.URL)
-	// Shipped as "test" with no override, purchases stay off.
+	// Shipped as "live" with no override, purchases are on (and the buttons point at the live service, not the stub).
 	t.Setenv("ESL_LICENSING_URL", "")
-	var off struct{ Purchases bool }
-	_ = json.Unmarshal(do("GET", "/api/license", "").Body.Bytes(), &off)
-	if off.Purchases {
-		t.Error("a build whose endpoints.json says test must not offer purchases")
+	var shipped struct {
+		Purchases bool
+		Env       string
+	}
+	_ = json.Unmarshal(do("GET", "/api/license", "").Body.Bytes(), &shipped)
+	if !shipped.Purchases || shipped.Env != "live" {
+		t.Errorf("a shipped build must offer purchases against the live service: %+v", shipped)
 	}
 	t.Setenv("ESL_LICENSING_URL", srv.URL)
 	// With the developer override, purchases are on.
@@ -103,7 +106,7 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 		Env       string
 	}
 	_ = json.Unmarshal(do("GET", "/api/license", "").Body.Bytes(), &doc)
-	if !doc.Purchases || doc.Env != "test" {
+	if !doc.Purchases || doc.Env != "live" {
 		t.Errorf("purchases %v env %q", doc.Purchases, doc.Env)
 	}
 

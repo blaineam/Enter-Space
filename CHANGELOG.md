@@ -4,6 +4,7 @@ All notable changes to Enter Space Light. Versions follow [Semantic Versioning](
 
 ## Unreleased (Windows paid edition)
 
+- Licensing now points at the live service: `internal/license/endpoints.json` ships `active: "live"` (pinned live signing key), so a shipped build offers real purchases. Tests expect live; `LICENSING_ENV=test` still selects the test service for developers.
 - `server/license-worker` (Lemon Squeezy / Paddle) is marked superseded and stays undeployed: Windows licensing runs on the shared Licensing service. README, `wrangler.toml` and docs updated; code and test vectors kept.
 - Security (license worker, 2026-12-14 audit): the Miller Suite Ultimate routes now require Apple's marker extensions on the signing chain (leaf and intermediate), reject a non-CA certificate acting as an issuer, and check certificate validity dates; Apple Sandbox/TestFlight subscriptions no longer unlock Ultimate unless `SUITE_ALLOW_SANDBOX=1` is set (testing only); the Lemon Squeezy and Paddle webhooks refuse to verify against an empty secret, and a Lemon Squeezy test-mode order never mints or revokes a key. Tests for each in `server/license-worker/test/`.
 - The Windows drive is the built-in Cloud Files drive only; the WinFsp option is gone.

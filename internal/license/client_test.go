@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -259,17 +260,20 @@ func TestActiveEnvSwitchAndOverrides(t *testing.T) {
 	}
 }
 
-func TestShippedEndpointsAreTestUntilTheOwnerSaysLive(t *testing.T) {
+func TestShippedEndpointsAreLive(t *testing.T) {
 	t.Setenv("ESL_LICENSING_ENV", "")
 	t.Setenv("LICENSING_ENV", "")
 	t.Setenv("ESL_LICENSING_URL", "")
 	e, err := ActiveEnv()
-	if err != nil || e.Name != "test" || !strings.Contains(e.BaseURL, "licensed-test.") || len(e.Keys()) == 0 {
-		t.Fatalf("the shipped switch must be test with a pinned key: %+v %v", e, err)
+	if err != nil || e.Name != "live" || strings.Contains(e.BaseURL, "-test") || len(e.Keys()) != 1 {
+		t.Fatalf("the shipped switch must be live with exactly one pinned key: %+v %v", e, err)
 	}
-	t.Setenv("LICENSING_ENV", "live")
-	if e, _ := ActiveEnv(); e.Name != "live" || len(e.Keys()) == 0 || strings.Contains(e.BaseURL, "-test") {
-		t.Errorf("override to live: %+v", e)
+	if got := base64.RawURLEncoding.EncodeToString(e.Keys()[0]); got != "z9RNhJ6Qevnl3Zp3mw3nLZ-NJtcx1kmNEAU_s5m2PAQ" {
+		t.Errorf("the shipped build must pin the live signing key, got %q", got)
+	}
+	t.Setenv("LICENSING_ENV", "test")
+	if e, _ := ActiveEnv(); e.Name != "test" || len(e.Keys()) == 0 || !strings.Contains(e.BaseURL, "licensed-test.") {
+		t.Errorf("override to test: %+v", e)
 	}
 }
 

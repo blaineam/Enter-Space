@@ -3,7 +3,7 @@ name: Release candidate build
 # Builds the Windows installers and Linux packages from a branch and keeps them
 # as workflow artifacts. It publishes nothing: no tag, no GitHub release, no
 # store upload. The licensing environment is whatever internal/license/
-# endpoints.json says ("test" until the owner flips it).
+# endpoints.json says (live since 2026-12-14; override with LICENSING_ENV=test for a test build).
 on:
   workflow_dispatch:
     inputs:

@@ -29,8 +29,8 @@ Deferred: HEIC/RAW, map, 360°, video/audio similarity.
 
 Wired to the Licensing service through `internal/license/endpoints.json` (a copy of the
 service's `clients/endpoints.json`): `active` picks `test` or `live` and each environment has
-its base URL and pinned public key. **Our copy ships `active: "test"`** until the owner says go
-live (live Stripe is real money). While it says `test` the app offers no purchase at all (`/api/license` reports `purchases:false`, the UI keeps its "Get Enter Space" link); a developer enables the test service with `LICENSING_ENV=test`. `LICENSING_ENV=live|test` (or `ESL_LICENSING_ENV`) overrides.
+its base URL and pinned public key. **Our copy ships `active: "live"`** since 2026-12-14 (the owner said go;
+live Stripe is real money). If it ever says `test` again the app offers no purchase at all (`/api/license` reports `purchases:false`, the UI keeps its "Get Enter Space" link); a developer enables the test service with `LICENSING_ENV=test`. `LICENSING_ENV=live|test` (or `ESL_LICENSING_ENV`) overrides.
 
 Plans (read from `GET /v1/plans/enterspace-light`, never invented): `monthly` and `yearly`
 (subscription, 7-day free trial for an account's first subscription), `lifetime-owner`
