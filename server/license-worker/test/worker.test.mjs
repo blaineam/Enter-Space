@@ -103,3 +103,20 @@ test('golden vector for the Go verifier', async () => {
   console.log('GOLDEN ' + tok);
   assert.deepEqual(decode(tok).f, ['music', 'theater']);
 });
+
+test('a webhook is refused outright when its secret is not configured (never verified against an empty key)', async () => {
+  const e = env({ LS_WEBHOOK_SECRET: undefined, PADDLE_WEBHOOK_SECRET: undefined });
+  assert.equal((await ls(e, order(7, 'v100'), 'order_created', 'anything')).status, 401);
+  const raw = JSON.stringify({ event_type: 'transaction.completed', data: { id: 'txn_1', items: [{ price: { id: 'p_music' } }] } });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const r = await handle(new Request('https://x/webhook/paddle', { method: 'POST', body: raw, headers: { 'paddle-signature': `ts=${ts};h1=${await hmac('anything', ts + ':' + raw)}` } }), e);
+  assert.equal(r.status, 401);
+  assert.equal(e.LICENSES.m.size, 0, 'nothing minted');
+});
+
+test('a Lemon Squeezy test-mode order never mints a key', async () => {
+  const e = env();
+  const o = order(9, 'v200'); o.data.attributes.test_mode = true;
+  assert.equal((await ls(e, o)).status, 200);
+  assert.equal((await handle(new Request('https://x/claim?order=' + uuid(9)), e)).status, 404, 'no key was minted');
+});

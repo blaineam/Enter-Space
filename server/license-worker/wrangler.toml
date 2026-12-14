@@ -12,6 +12,7 @@ compatibility_date = "2026-12-01"
 PRODUCTS = "{}"
 SUITE_BUNDLES = ""   # Ultimate: comma list of app bundle ids that sell it
 SUITE_PRODUCTS = "enter-space-windows"   # Ultimate: token product claims a device may ask for
+# SUITE_ALLOW_SANDBOX = "1"   # testing only: lets Apple Sandbox/TestFlight subscriptions unlock Ultimate. Leave unset in production.
 
 # Miller Suite Ultimate (/suite/*): inert until the secrets exist. Do not deploy before the owner approves prices.
 #   wrangler secret put APPLE_KEY_P8      (App Store Connect in-app purchase key, .p8 PEM)

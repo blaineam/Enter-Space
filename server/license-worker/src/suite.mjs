@@ -48,11 +48,38 @@ const hexOf = (buf, a, b) => [...buf.slice(a, b)].map((x) => x.toString(16).padS
 const OID_SHA256 = '2a8648ce3d040302', OID_SHA384 = '2a8648ce3d040303';
 const CURVES = { '2a8648ce3d030107': ['P-256', 32], '2b81040022': ['P-384', 48] };
 
+const oidHex = (buf, n) => hexOf(buf, n.body, n.end);
+function derTime(buf, n) {
+  const s = String.fromCharCode(...buf.slice(n.body, n.end));
+  const m = n.tag === 0x17 ? /^(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/.exec(s) : n.tag === 0x18 ? /^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/.exec(s) : null;
+  if (!m) throw new Error('bad certificate time');
+  const yy = Number(m[1]);
+  return Date.UTC(n.tag === 0x17 ? (yy >= 50 ? 1900 + yy : 2000 + yy) : yy, Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
+}
+
 function parseCert(der) {
   const top = node(der, 0);
   const [tbs, sigAlg, sigBits] = kids(der, top);
   const t = kids(der, tbs);
-  const spki = t[(t[0].tag === 0xa0 ? 1 : 0) + 5];
+  const base = t[0].tag === 0xa0 ? 1 : 0;
+  const spki = t[base + 5];
+  const validity = kids(der, t[base + 3]);
+  const notBefore = derTime(der, validity[0]), notAfter = derTime(der, validity[1]);
+  // Extensions: [3] EXPLICIT SEQUENCE OF Extension. Collect every OID and the basicConstraints cA flag.
+  const extOids = new Set(); let isCa = false;
+  for (const x of t.slice(base + 6)) {
+    if (x.tag !== 0xa3) continue;
+    for (const ext of kids(der, kids(der, x)[0])) {
+      const e = kids(der, ext);
+      const id = oidHex(der, e[0]);
+      extOids.add(id);
+      if (id === '551d13') { // 2.5.29.19 basicConstraints
+        const body = e[e.length - 1]; // OCTET STRING wrapping the BasicConstraints SEQUENCE
+        const bc = kids(der, node(der, body.body));
+        isCa = bc.length > 0 && bc[0].tag === 0x01 && der[bc[0].body] !== 0;
+      }
+    }
+  }
   const [algId, keyBits] = kids(der, spki);
   const curveOid = node(der, kids(der, algId)[1].start);
   const curve = CURVES[hexOf(der, curveOid.body, curveOid.end)];
@@ -68,6 +95,7 @@ function parseCert(der) {
     hash: hashOid === OID_SHA384 ? 'SHA-384' : 'SHA-256',
     size: curve[1],
     rs: [r, s],
+    notBefore, notAfter, extOids, isCa,
   };
 }
 // The signature's width follows the issuer's curve (a P-256 leaf is signed by a P-384 intermediate).
@@ -77,12 +105,21 @@ function rawSig([r, s], size) {
 }
 const importPub = (c) => crypto.subtle.importKey('spki', c.spki, { name: 'ECDSA', namedCurve: c.curve }, false, ['verify']);
 
-// Each certificate is signed by the next; the last must be exactly the pinned Apple root.
-async function verifyChain(x5c, pinnedHex) {
-  if (x5c.length < 2 || !pinnedHex) return null;
+// Apple marks the certificates it issues for App Store signing with private marker OIDs (leaf 1.2.840.113635.100.6.11.1, intermediate
+// 1.2.840.113635.100.6.2.1), the same check Apple's app-store-server-library makes. Without them any certificate that chains to Apple's
+// root (other Apple programs issue ECDSA P-256 certificates under it) could sign a purchase or a refund notification.
+const MARKER_LEAF = '2a864886f76364060b01', MARKER_INTERMEDIATE = '2a864886f76364060201'; // DER bodies of 1.2.840.113635.100.6.11.1 and 1.2.840.113635.100.6.2.1
+
+// Each certificate is signed by the next; the last must be exactly the pinned Apple root. Every certificate must be valid now, every
+// certificate above the leaf must be a CA, the leaf must not be, and the leaf and intermediate must carry Apple's markers.
+async function verifyChain(x5c, pinnedHex, nowMs = Date.now()) {
+  if (x5c.length < 3 || x5c.length > 4 || !pinnedHex) return null;
   const ders = x5c.map((c) => Uint8Array.from(atob(c), (ch) => ch.charCodeAt(0)));
   if (!safeEqual(await sha256hex(ders[ders.length - 1]), pinnedHex.toLowerCase())) return null;
   const certs = ders.map(parseCert);
+  if (!certs.every((c) => c.notBefore <= nowMs && nowMs <= c.notAfter)) return null;
+  if (certs[0].isCa || !certs.slice(1).every((c) => c.isCa)) return null;
+  if (!certs[0].extOids.has(MARKER_LEAF) || !certs[1].extOids.has(MARKER_INTERMEDIATE)) return null;
   for (let i = 0; i < certs.length - 1; i++) {
     const issuer = await importPub(certs[i + 1]);
     if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: certs[i].hash }, issuer, rawSig(certs[i].rs, certs[i + 1].size), certs[i].tbs))) return null;
@@ -157,6 +194,8 @@ async function ultimateSubscriber(jws, env) {
   const parts = String(p.productId || '').split('.');
   if (parts.slice(-3, -2)[0] !== 'suite' || parts.slice(-2, -1)[0] !== 'ultimate' || parts.slice(0, -3).join('.') !== p.bundleId.replace(/-/g, '_')) return null;
   if (p.revocationDate) return null;
+  // Sandbox purchases are free (TestFlight and sandbox testers get them): they unlock nothing unless the owner opts in for testing.
+  if (p.environment === 'Sandbox' && env.SUITE_ALLOW_SANDBOX !== '1') return null;
   return { otid: String(p.originalTransactionId), environment: p.environment === 'Sandbox' ? 'Sandbox' : 'Production' };
 }
 
