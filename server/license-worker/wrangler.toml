@@ -1,3 +1,4 @@
+# SUPERSEDED, DO NOT DEPLOY. Windows licensing runs on the shared Licensing service (licensed.wemiller.com); see README.md in this folder.
 name = "esl-license"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"

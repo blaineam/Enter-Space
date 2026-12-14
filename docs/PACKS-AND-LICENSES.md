@@ -51,6 +51,11 @@ ESL_SIGNING_KEY=… ./eslkey revoke ls-<order>   # prints a signed revocation li
 
 ## Selling outside the Microsoft Store
 
+> **Superseded (2026-12-14).** Windows purchases are sold through the shared Licensing service (Stripe, `licensed.wemiller.com`), which the
+> app reaches through `internal/license/endpoints.json`. The Lemon Squeezy / Paddle worker described below (`server/license-worker`) is not
+> deployed and not used; it is kept for its test vectors and as a reference. See `server/license-worker/README.md`.
+
+
 A merchant of record (Lemon Squeezy or Paddle) is the seller: it takes payment, handles VAT and sales tax, EU trader duties and refunds. `server/license-worker` turns its webhooks into keys:
 
 1. Create one product per pack and one for All packs in the processor.
@@ -61,7 +66,7 @@ A merchant of record (Lemon Squeezy or Paddle) is the seller: it takes payment, 
 
 The worker's `/claim` treats the order id as the secret, so it only accepts UUID-length ids (the Lemon Squeezy `identifier`, a Paddle `txn_…` id), never the sequential order number.
 
-Nothing is deployed yet: that waits on choosing a processor and opening an account.
+Nothing is deployed, and nothing will be: this design was replaced by the Licensing service.
 
 ## Tests
 
