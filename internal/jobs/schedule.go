@@ -277,6 +277,8 @@ func (s *Scheduler) fire(j settings.Job, reason, root string) {
 	case err == nil:
 		s.logf("starting %q (%s)", j.Name, reason)
 	case errors.Is(err, ErrAlreadyRunning):
+	case errors.Is(err, ErrNotEntitled):
+		// Free tier: automatic runs simply do not happen. The UI says why.
 	case strings.Contains(err.Error(), "encrypted"):
 		// Quietly wait for the unlock; the UI already says so.
 	default:

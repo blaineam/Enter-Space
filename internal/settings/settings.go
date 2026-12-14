@@ -155,6 +155,9 @@ type Prefs struct {
 	SyncOnMobileData bool `json:"syncOnMobileData,omitempty"`
 	// SyncOnlyCharging makes background syncs wait for a charger (Android).
 	SyncOnlyCharging bool `json:"syncOnlyCharging,omitempty"`
+	// FreeRemote is the storage account the free allowance is pinned to: the
+	// first one used. Set by the app, never by hand. See internal/entitle.
+	FreeRemote string `json:"freeRemote,omitempty"`
 	// LogLevel: "ERROR", "NOTICE" (default), "INFO", "DEBUG".
 	LogLevel string `json:"logLevel,omitempty"`
 }

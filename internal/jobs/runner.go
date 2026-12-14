@@ -71,7 +71,10 @@ type Config struct {
 	Retry     []time.Duration // outer retries after rclone's own retries give up
 	Poll      time.Duration
 	Now       func() time.Time
-	Backup    *backup.Engine // versioning, delete guard, run records for backup jobs
+	// Allow, if set, may refuse a run (the free tier). Its error is returned
+	// wrapped in ErrNotEntitled.
+	Allow  func(job settings.Job, reason string) error
+	Backup *backup.Engine // versioning, delete guard, run records for backup jobs
 }
 
 type running struct {
@@ -124,12 +127,26 @@ func New(c Config) *Runner {
 // ErrAlreadyRunning means the job was not started because it is running.
 var ErrAlreadyRunning = errors.New("already running")
 
+// ErrNotEntitled means the free tier does not cover this run.
+var ErrNotEntitled = errors.New("not covered by the free tier")
+
+// NotEntitled wraps a reason so errors.Is(err, ErrNotEntitled) holds.
+type NotEntitled struct{ Err error }
+
+func (e NotEntitled) Error() string   { return e.Err.Error() }
+func (e NotEntitled) Unwrap() []error { return []error{ErrNotEntitled, e.Err} }
+
 // Start runs job id in the background. volumeRoot expands {volume}.
 func (r *Runner) Start(id, reason, volumeRoot string) error {
 	doc := r.c.Store.Get()
 	j, ok := doc.FindJob(id)
 	if !ok {
 		return fmt.Errorf("no sync job %q", id)
+	}
+	if r.c.Allow != nil {
+		if err := r.c.Allow(j, reason); err != nil {
+			return NotEntitled{err}
+		}
 	}
 	if r.c.Locked() {
 		return errors.New("rclone.conf is encrypted — unlock it first")

@@ -35,6 +35,10 @@ async function api(method, path, body) {
   let data = null;
   try { data = await r.json(); } catch { /* empty */ }
   if (r.status === 401 && path === '/api/status') { signedOut(); throw new Error('signed out'); }
+  if (r.status === 402 && data && data.paywall) {
+    // Free tier (one storage account, no saved syncs, nothing automatic): say what is paid, plainly, and where to look.
+    toast(data.error + ' It is a paid feature, and paid features are optional: see Settings → Plans.', true);
+  }
   if (!r.ok) { const e = new Error((data && data.error) || r.statusText); e.status = r.status; e.data = data; throw e; }
   return data;
 }

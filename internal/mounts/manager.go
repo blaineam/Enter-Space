@@ -72,8 +72,11 @@ type Config struct {
 	CacheDir string
 	Resolve  tune.Resolver
 	Locked   func() bool // rclone.conf still encrypted
-	Logf     func(format string, args ...any)
-	OnChange func()
+	// ForceReadOnly, if set, opens a drive read-only when the free tier does
+	// not cover its storage account. Reading is never taken away.
+	ForceReadOnly func(settings.Mount) bool
+	Logf          func(format string, args ...any)
+	OnChange      func()
 	// Timing (tests shrink these).
 	Tick          time.Duration // reconcile cadence
 	HealthEvery   time.Duration // health-check cadence while mounted
@@ -183,6 +186,9 @@ func (mg *Manager) Reconcile(ctx context.Context) {
 
 	known := map[string]settings.Mount{}
 	for _, m := range doc.Mounts {
+		if mg.c.ForceReadOnly != nil && mg.c.ForceReadOnly(m) {
+			m.ReadOnly = true
+		}
 		known[m.ID] = m
 		mg.ensure(m.ID)
 	}

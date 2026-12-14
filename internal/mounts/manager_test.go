@@ -313,3 +313,23 @@ func TestShutdownUnmountsAll(t *testing.T) {
 		t.Fatalf("still mounted after shutdown: %v", rc.live)
 	}
 }
+
+// Free tier: a drive on an uncovered storage account still opens, read-only.
+func TestForceReadOnlyKeepsReadingAvailable(t *testing.T) {
+	mg, rc, _, _, _ := setup(t,
+		settings.Mount{ID: "a", Name: "Free", Remote: "gdrive:", AutoMount: true},
+		settings.Mount{ID: "b", Name: "Extra", Remote: "dbx:", AutoMount: true})
+	mg.c.ForceReadOnly = func(m settings.Mount) bool { return m.Remote == "dbx:" }
+	step(mg)
+	if status(t, mg, "a").Status != StatusMounted || status(t, mg, "b").Status != StatusMounted {
+		t.Fatal("both drives must stay connected")
+	}
+	ro := map[string]bool{}
+	for _, p := range rc.mounts {
+		v, _ := p["read_only"].(bool)
+		ro[p["fs"].(string)] = v
+	}
+	if ro["gdrive:"] || !ro["dbx:"] {
+		t.Fatalf("read_only by remote: %v", ro)
+	}
+}

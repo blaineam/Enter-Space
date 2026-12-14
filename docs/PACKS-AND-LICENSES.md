@@ -6,7 +6,8 @@ The source stays open. What you pay for is the official signed build, updates an
 
 | | |
 |---|---|
-| **Free, always** | The Cloud Files drive in File Explorer, syncs, scheduled jobs, backups and Time Portal, the tray, the settings window |
+| **Free** | One storage account (with any encryption or alias layers on it): the drive in File Explorer or the file manager, upload and download, Time Portal browsing and restores, the tray, the settings window. Always free: reading, downloading and restoring your own data, and encryption |
+| **Paid: more accounts, sync, automation** | A second storage account; saved sync jobs and backups; anything that runs by itself (schedules, at start, when a drive is plugged in). See `docs/FREE-TIER.md` |
 | **Pack: Theater** | Movie and TV shelf over your storage |
 | **Pack: Photos** | Photo timeline over your storage |
 | **Pack: Music** | Music library over your storage |

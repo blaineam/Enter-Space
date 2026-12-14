@@ -35,6 +35,17 @@ const (
 	FeatureInspector Feature = "inspector"
 )
 
+// Core paid features beyond the packs: more than one storage account, saved
+// sync jobs and backups, and anything that runs by itself. "all" grants them.
+const (
+	FeatureRemotes    Feature = "remotes"
+	FeatureSync       Feature = "sync"
+	FeatureAutomation Feature = "automation"
+)
+
+// Core lists them. They are not packs, so Granted and the Packs card skip them.
+var Core = []Feature{FeatureRemotes, FeatureSync, FeatureAutomation}
+
 // Known lists every feature a token may carry, in display order.
 var Known = []Feature{FeatureTheater, FeaturePhotos, FeatureMusic, FeatureDoppel, FeatureInspector}
 
@@ -153,6 +164,11 @@ func valid(f Feature) bool {
 		return true
 	}
 	for _, k := range Known {
+		if k == f {
+			return true
+		}
+	}
+	for _, k := range Core {
 		if k == f {
 			return true
 		}

@@ -226,12 +226,14 @@ func Start(o Options) (_ *Daemon, err error) {
 		RC: d.rc, Store: store, Platform: mounts.OSPlatform{}, GOOS: runtime.GOOS,
 		CacheDir: paths.CacheDir(), Resolve: rcl.Backend, Locked: rcl.ConfigLocked,
 		Logf: logf, OnChange: d.hub.notify,
+		ForceReadOnly: d.readOnlyMount,
 	})
 	d.portal = portal{indexes: map[string]portalIndex{}, alerted: map[string]string{}}
 	d.engine = d.newEngine()
 	d.runner = jobs.New(jobs.Config{
 		RC: d.rc, Store: store, Resolve: rcl.Backend, BookPath: paths.HistoryFile(), Backup: d.engine,
 		Workdir: paths.BisyncDir(), Logf: logf, OnChange: d.hub.notify, Locked: rcl.ConfigLocked,
+		Allow: d.jobAllowed,
 		OnFailure: func(j settings.Job, msg string) {
 			d.failures.Add(1)
 			desktop.Notify("Sync failed: "+j.Name, msg)

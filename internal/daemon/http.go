@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/blaineam/enter-space-light/internal/entitle"
 	"io"
 	"net/http"
 	"os"
@@ -392,6 +393,11 @@ func (d *Daemon) events(w http.ResponseWriter, r *http.Request) {
 
 func (d *Daemon) update(w http.ResponseWriter, fn func(*settings.Settings) error) bool {
 	if _, err := d.store.Update(fn); err != nil {
+		var g gateError
+		if errors.As(err, &g) {
+			writePaywall(w, g.v)
+			return false
+		}
 		httpErr(w, http.StatusBadRequest, err.Error())
 		return false
 	}
@@ -406,7 +412,13 @@ func (d *Daemon) createMount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.ID = settings.NewID()
-	if !d.update(w, func(s *settings.Settings) error { s.Mounts = append(s.Mounts, m); return nil }) {
+	if !d.update(w, func(s *settings.Settings) error {
+		if err := d.claimInto(s, m.Remote); err != nil {
+			return err
+		}
+		s.Mounts = append(s.Mounts, m)
+		return nil
+	}) {
 		return
 	}
 	if m.AutoMount {
@@ -426,6 +438,11 @@ func (d *Daemon) updateMount(w http.ResponseWriter, r *http.Request) {
 	if !d.update(w, func(s *settings.Settings) error {
 		for i := range s.Mounts {
 			if s.Mounts[i].ID == id {
+				if s.Mounts[i].Remote != m.Remote {
+					if err := d.claimInto(s, m.Remote); err != nil {
+						return err
+					}
+				}
 				s.Mounts[i] = m
 				return nil
 			}
@@ -486,8 +503,18 @@ func (d *Daemon) createJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	j.ID = settings.NewID()
+	if v := entitle.Job(j, d.paid); !v.OK {
+		writePaywall(w, v)
+		return
+	}
 	d.fillBackup(&j, nil)
-	if !d.update(w, func(s *settings.Settings) error { s.Jobs = append(s.Jobs, j); return nil }) {
+	if !d.update(w, func(s *settings.Settings) error {
+		if err := d.claimInto(s, j.Source, j.Dest); err != nil {
+			return err
+		}
+		s.Jobs = append(s.Jobs, j)
+		return nil
+	}) {
 		return
 	}
 	writeJSON(w, j)
@@ -501,7 +528,14 @@ func (d *Daemon) updateJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	j.ID = id
+	if v := entitle.Job(j, d.paid); !v.OK {
+		writePaywall(w, v)
+		return
+	}
 	if !d.update(w, func(s *settings.Settings) error {
+		if err := d.claimInto(s, j.Source, j.Dest); err != nil {
+			return err
+		}
 		for i := range s.Jobs {
 			if s.Jobs[i].ID == id {
 				d.fillBackup(&j, &s.Jobs[i])
@@ -555,6 +589,11 @@ func (d *Daemon) runJob(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err := d.runner.Start(id, "manual", root); err != nil {
+		var pw paywallError
+		if errors.As(err, &pw) {
+			writePaywall(w, pw.v)
+			return
+		}
 		code := http.StatusBadRequest
 		if errors.Is(err, jobs.ErrAlreadyRunning) {
 			code = http.StatusConflict
@@ -598,7 +637,7 @@ func (d *Daemon) putPrefs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !d.update(w, func(s *settings.Settings) error { s.Prefs = p; return nil }) {
+	if !d.update(w, func(s *settings.Settings) error { p.FreeRemote = s.Prefs.FreeRemote; s.Prefs = p; return nil }) {
 		return
 	}
 	writeJSON(w, p)
@@ -706,6 +745,12 @@ func (d *Daemon) configRemote(w http.ResponseWriter, r *http.Request) {
 	if err := fspath.CheckConfigName(req.Name); err != nil {
 		httpErr(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if !req.Update && !req.Continue {
+		if v := d.configGate(req.Type, req.Parameters); !v.OK {
+			writePaywall(w, v)
+			return
+		}
 	}
 	params := rcl.Params{}
 	for k, v := range req.Parameters {
