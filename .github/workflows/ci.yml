@@ -134,7 +134,7 @@ jobs:
           go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
       - name: Keep the screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: paid-tabs-screenshots
           path: ui-shots
@@ -153,7 +153,7 @@ jobs:
           go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
       - name: Keep the simulated-cloud screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: paid-tabs-screenshots-sim
           path: ui-shots-sim
@@ -176,8 +176,8 @@ jobs:
         os: [windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version-file: go.mod
       # The paid tabs on Windows 11 on Arm, in the Edge that ships with it
@@ -202,7 +202,7 @@ jobs:
           go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
       - name: Keep the Arm screenshots
         if: always() && matrix.os == 'windows-11-arm'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: paid-tabs-screenshots-arm
           path: |
