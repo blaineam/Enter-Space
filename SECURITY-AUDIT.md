@@ -29,7 +29,7 @@ go vet, go test ./..., govulncheck (0 called vulnerabilities) and gitleaks over 
 |------|--------|--------|--------|
 | 2026-12-09 | 2fbbb2c | 2 | clean with accepted risks |
 
-## License worker follow-up (2026-12-14, `server/license-worker`; not deployed yet)
+## License worker follow-up (2026-12-14, `server/license-worker`; superseded by the Licensing service, never deployed)
 | Severity | Finding | Fix |
 |---|---|---|
 | High | `/suite/*` verified Apple JWS only as "signed by something under the pinned root": no marker-OID check, no CA check on the issuers, no validity dates. Any certificate Apple issued under that root (including a developer certificate used as a fake intermediate) could sign a forged transaction or REFUND notification: guess-link someone else's subscription by id, or revoke other people's devices. | Chain must be leaf + intermediate + pinned root, every certificate valid now, issuers must be CAs and the leaf must not be, leaf marker `1.2.840.113635.100.6.11.1` and intermediate marker `1.2.840.113635.100.6.2.1` required. |
