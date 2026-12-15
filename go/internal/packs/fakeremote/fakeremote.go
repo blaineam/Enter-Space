@@ -125,12 +125,14 @@ func (r *Remote) Call(ctx context.Context, method string, in rcl.Params) (rcl.Pa
 			return nil, errors.New("object not found")
 		}
 		dst, _ := in["dstFs"].(string)
-		root := filepath.Clean(dst)
-		target := filepath.Join(root, filepath.Clean(str("dstRemote")))
-		if rel, err := filepath.Rel(root, target); err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return nil, errors.New("destination escapes root")
+		// os.Root refuses any path that would leave the destination directory
+		// (".." segments, absolute paths, symlink escapes).
+		root, err := os.OpenRoot(dst)
+		if err != nil {
+			return nil, err
 		}
-		return rcl.Params{}, os.WriteFile(target, f.Data, 0o600)
+		defer root.Close()
+		return rcl.Params{}, root.WriteFile(filepath.Clean(str("dstRemote")), f.Data, 0o600)
 	case "operations/deletefile":
 		p := str("remote")
 		if _, ok := r.Files[p]; !ok {
