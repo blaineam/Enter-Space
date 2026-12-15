@@ -1,3 +1,18 @@
+Unreleased  [iOS · macOS · tvOS · watchOS]  Free-tier rules (groundwork, not wired in yet)
+--------------------
+  Groundwork for a free tier (owner decision 2026-12-14): one storage account is
+  free, with any number of encryption and alias layers on it, basic Files access
+  to it and up to two saved manual copy/sync/move tasks, each run by hand at most once a day. A second account, the macOS Finder
+  volume, versioned backups and everything that runs by itself are paid and
+  optional; the free account can be changed once a day; reading, downloading and restoring your own data stays free, and
+  encryption is never gated. This build adds only the tested rules
+  (EnterSpaceShared/FreeTierRules.swift); the app does not use them yet, so
+  nothing changes for anyone. When a subscription is not renewed, one storage account
+  stays usable (the first one unless chosen, changeable once a day), the others are
+  hidden and remembered, and a banner says so; renewing brings them back. The backup
+  wizard and versioned backups are paid. Purchases, grandfathered owners and Miller Suite
+  members keep every feature.
+
 Enter Space - Changelog
 =======================
 
