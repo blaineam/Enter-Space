@@ -14,8 +14,10 @@
 package entitle
 
 import (
+	"errors"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/blaineam/enter-space-light/internal/license"
 	"github.com/blaineam/enter-space-light/internal/settings"
@@ -206,17 +208,87 @@ func IsAutomation(t settings.Triggers) bool {
 	return t.OnStart || t.Every != "" || t.Daily != "" || t.OnVolume != nil
 }
 
-// Job judges saved sync jobs and backups. A saved job is a paid power tool
-// whether it runs by hand or on a schedule; an automatic trigger is also
-// the paid automation feature. paid is the licence's check for a feature.
+// Job judges a job. A job run by hand is free (the remote limit still
+// applies, checked by Remotes). Anything that runs by itself is the paid
+// automation feature, and a versioned backup is the paid sync feature.
+// paid is the licence's check for a feature.
 func Job(j settings.Job, paid func(license.Feature) bool) Verdict {
-	if !paid(FeatureSync) {
-		return Verdict{Feature: FeatureSync, Reason: "Saved sync jobs and backups are a paid feature."}
-	}
 	if IsAutomation(j.Triggers) && !paid(FeatureAutomation) {
 		return Verdict{Feature: FeatureAutomation, Reason: "Anything that runs by itself is a paid feature."}
 	}
+	if j.Backup != nil && !paid(FeatureSync) {
+		return Verdict{Feature: FeatureSync, Reason: "Backups with version history are a paid feature."}
+	}
 	return Verdict{OK: true}
+}
+
+// FreeRemoteCooldown is how often the free account may be changed.
+const FreeRemoteCooldown = 24 * time.Hour
+
+// ErrTooSoon is returned when the free account was changed less than a day ago.
+var ErrTooSoon = errors.New("the free storage account can be changed once a day")
+
+// Pin is the account the free allowance is pinned to and when it was set.
+type Pin struct {
+	Name  string
+	Since time.Time
+}
+
+// Effective is the pinned account to enforce right now. When the pinned
+// account no longer exists in the configuration (deleted, or renamed to dodge
+// the rule) it stays enforced until the cooldown has passed, then the
+// allowance is free to pin again; that stops delete-and-recreate swapping.
+func Effective(p Pin, conf Conf, now time.Time) string {
+	if p.Name == "" || strings.HasPrefix(p.Name, ":") {
+		return p.Name
+	}
+	if _, ok := conf.Type(p.Name); ok {
+		return p.Name
+	}
+	if now.Sub(p.Since) >= FreeRemoteCooldown {
+		return ""
+	}
+	return p.Name
+}
+
+// Repin moves the allowance to another account: allowed when nothing is pinned
+// or the last change was at least a day ago.
+func Repin(p Pin, to string, now time.Time) (Pin, error) {
+	if p.Name == to {
+		return p, nil
+	}
+	if p.Name != "" && now.Sub(p.Since) < FreeRemoteCooldown {
+		return p, ErrTooSoon
+	}
+	return Pin{Name: to, Since: now}, nil
+}
+
+// NextChange is when the free account may next be changed (zero = now).
+func NextChange(p Pin, now time.Time) time.Time {
+	if p.Name == "" || now.Sub(p.Since) >= FreeRemoteCooldown {
+		return time.Time{}
+	}
+	return p.Since.Add(FreeRemoteCooldown)
+}
+
+// KeptEditOK says whether an edit to a kept (pre-free-tier) drive or job is
+// allowed: it may not reach an account it did not use before, and a manual
+// job may not gain automation. Kept items keep working as they are; they are
+// not a way to add new paid things.
+func KeptEditOK(oldRoots, newRoots []string, oldAuto, newAuto bool) bool {
+	if newAuto && !oldAuto {
+		return false
+	}
+	have := map[string]bool{}
+	for _, r := range oldRoots {
+		have[r] = true
+	}
+	for _, r := range newRoots {
+		if !have[r] {
+			return false
+		}
+	}
+	return true
 }
 
 // MountReadOnly says whether a drive must be read-only because its storage

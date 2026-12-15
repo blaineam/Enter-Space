@@ -132,3 +132,19 @@ func TestOpenRejectsNewerSchema(t *testing.T) {
 		t.Fatal("newer schema accepted")
 	}
 }
+
+func TestKeepExistingRunsOnce(t *testing.T) {
+	s := Settings{Mounts: []Mount{{ID: "m"}}, Jobs: []Job{{ID: "j"}}}
+	if !s.KeepExisting() || !s.Prefs.IsKept("m") || !s.Prefs.IsKept("j") {
+		t.Fatalf("kept %v", s.Prefs.Kept)
+	}
+	s.Jobs = append(s.Jobs, Job{ID: "later"})
+	if s.KeepExisting() || s.Prefs.IsKept("later") {
+		t.Fatal("only what existed at the first start is kept")
+	}
+	fresh := Settings{}
+	fresh.KeepExisting()
+	if len(fresh.Prefs.Kept) != 0 || !fresh.Prefs.FreeTierSeen {
+		t.Fatal("a fresh install keeps nothing")
+	}
+}

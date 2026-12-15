@@ -222,6 +222,7 @@ func Start(o Options) (_ *Daemon, err error) {
 
 	cloudfiles.Register(cloudConfig(logf, d.hub.notify))
 
+	d.keepExisting()
 	d.mounts = mounts.New(mounts.Config{
 		RC: d.rc, Store: store, Platform: mounts.OSPlatform{}, GOOS: runtime.GOOS,
 		CacheDir: paths.CacheDir(), Resolve: rcl.Backend, Locked: rcl.ConfigLocked,

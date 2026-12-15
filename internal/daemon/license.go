@@ -2,8 +2,10 @@ package daemon
 
 import (
 	"crypto/ed25519"
+	"github.com/blaineam/enter-space-light/internal/entitle"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/blaineam/enter-space-light/internal/license"
 	"github.com/blaineam/enter-space-light/internal/paths"
@@ -35,12 +37,27 @@ type licenseDoc struct {
 	// codes itself; false until the licensing service's signing key is pinned.
 	Purchases bool   `json:"purchases"`
 	Env       string `json:"env,omitempty"`
+	// Play is true in the Google Play build: free tier only, nothing to buy.
+	Play bool `json:"play,omitempty"`
+	// FreeRemote is the storage account the free allowance is pinned to, and
+	// when it may next be changed (omitted when it may be changed now).
+	FreeRemote   string     `json:"freeRemote,omitempty"`
+	FreeChangeAt *time.Time `json:"freeChangeAt,omitempty"`
 }
 
 func (d *Daemon) licenseDoc() licenseDoc {
 	doc := licenseDoc{Status: d.lic.Status(), BuyURL: license.BuyURL, Catalog: license.Catalog}
-	if _, env, err := d.licensingClient(); err == nil {
+	if license.NoPurchases() {
+		doc.Play, doc.BuyURL, doc.Catalog = true, "", nil
+	} else if _, env, err := d.licensingClient(); err == nil {
 		doc.Purchases, doc.Env = true, env.Name
+	}
+	if d.store != nil {
+		p := pinOf(d.store.Get())
+		doc.FreeRemote = entitle.Effective(p, rcloneConf{}, now())
+		if t := entitle.NextChange(p, now()); !t.IsZero() {
+			doc.FreeChangeAt = &t
+		}
 	}
 	return doc
 }
@@ -48,6 +65,10 @@ func (d *Daemon) licenseDoc() licenseDoc {
 func (d *Daemon) getLicense(w http.ResponseWriter, _ *http.Request) { writeJSON(w, d.licenseDoc()) }
 
 func (d *Daemon) putLicense(w http.ResponseWriter, r *http.Request) {
+	if license.NoPurchases() {
+		httpErr(w, http.StatusNotFound, "not available in this version")
+		return
+	}
 	var body struct {
 		Key string `json:"key"`
 	}
@@ -82,6 +103,12 @@ func (d *Daemon) requires(f license.Feature, next http.HandlerFunc) http.Handler
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusPaymentRequired)
-		writeJSONBody(w, map[string]any{"error": "this needs the " + string(f) + " pack", "feature": f, "buyUrl": license.BuyURL})
+		body := map[string]any{"error": "this needs the " + string(f) + " pack", "feature": f}
+		if license.NoPurchases() {
+			body["store"] = "play"
+		} else {
+			body["buyUrl"] = license.BuyURL
+		}
+		writeJSONBody(w, body)
 	}
 }

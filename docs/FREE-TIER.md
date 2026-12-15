@@ -2,12 +2,13 @@
 
 Owner decision, 2026-12-14. The same structure on Apple (iOS, macOS, tvOS, watchOS), Windows, Android and Linux.
 
-- **Free:** ONE storage account ("remote"), so people can really try it. Encryption layers (crypt) and aliases stacked on that account do **not** count as more remotes. Reading, downloading, browsing and restoring your own data is free, always. Encryption itself is never gated.
-- **Paid:** everything beyond one remote, every power tool, and **all automation** (nothing that runs by itself is free: scheduled and background sync, Photos auto-backup, watched folders, run-at-start, run-when-a-drive-is-plugged-in, App Intents triggers).
+- **Free:** a single-remote cloud mount. ONE storage account ("remote"), with optional encryption (crypt layers and aliases on it do **not** count as more remotes), basic File Provider / drive integration for it, and **manual** copy/sync/move jobs between that account and local folders (the remote limit applies to them too: one source, one destination, and each is a local folder or the free account). Reading, downloading, browsing and restoring your own data is free, always. Encryption itself is never gated.
+- **Paid:** a second remote, every power tool (including the macOS FSKit Finder volume), versioned backups, and **all automation** (nothing that runs by itself is free: scheduled and background sync, Photos auto-backup, watched folders, run-at-start, run-when-a-drive-is-plugged-in, App Intents triggers).
+- **Changing the free account is limited to once a day**, so one account cannot be rotated through many.
 - Paid features are always labelled paid, described as optional, and the paywall carries the optional-support note (funds new features and the fixes each new device and OS needs; one person, 24+ apps, spare time; the free app stays free). No prices in the app text or this repo: prices come from the store (StoreKit) or Stripe at purchase.
 - Purchases: Apple = StoreKit. Windows, Android sideload and Linux = Stripe through the Licensing service (`enterspace-light`, licence `ESL1…`, checked offline, refreshed about every 14 days, 7 days offline grace). No Google Play Billing anywhere.
 
-Status of this document: **recommendation and work plan, nothing shipped, nothing pushed.** Items marked **OWNER** need an answer.
+Status: the owner answered the first round of questions on 2026-12-14; this document reflects those answers. Nothing shipped, nothing pushed. Items marked **OWNER** are still open.
 
 ## How "one remote" is counted
 
@@ -19,9 +20,13 @@ The rule is in code twice, with the same cases in both test suites: `internal/en
    - A `local` remote or a plain folder path (`/mnt/usb`, `C:\Backup`) is **not** a remote: a USB drive or the home folder is not a storage account.
    - An on-the-fly remote (`:s3,provider=AWS:bucket`) counts as its backend; `:crypt,remote='x:':` follows `x:`.
    - A name that is not in the config counts as a remote (a typo cannot dodge the rule).
-2. **The free account is pinned the first time one is used** (`Prefs.FreeRemote` on Windows/Linux/Android; app-group setting on Apple). After that, any path whose accounts are not exactly that one needs the paid "more remotes" feature. Crypt over a second account is the second account.
-3. Where it is enforced (Go): creating or retargeting a drive, creating or editing a job, running a job (a lapsed licence cannot keep syncing a second account), and creating a remote in the Remotes tab. A drive that is already on an uncovered account **opens read-only** (reading stays free). Editing `rclone.conf` by hand is not blocked; the rule applies when the account is *used*.
-4. Open in this design (**OWNER**): which account is the free one for someone who already has several (first used? chosen in a picker? may it be changed later, and how often?). Recommendation: a picker the first time the limit bites, pre-selecting the most recently used account, changeable at any time (no abuse limit; it is honour-based on an open-source app anyway).
+2. **The free account is pinned the first time one is used** (`Prefs.FreeRemote` and `FreeRemoteSince` on Windows/Linux/Android; app-group setting on Apple). After that, any path whose accounts are not exactly that one needs the paid "more remotes" feature. Crypt over a second account is the second account.
+3. **Bypass protection.**
+   - The pin can be changed **once every 24 hours** (`PUT /api/free-remote`; 429 with the time it may next change). Choosing a crypt layer pins the account under it.
+   - Deleting the pinned account (or renaming it) does not free the pin: it stays enforced for 24 hours, then may be pinned again. Delete-and-recreate is not a free swap.
+   - A crypt, alias, union or combine over a second account counts as that account; a typo or a missing name counts as a remote.
+   - Honest limits: the app cannot tell that a `local` remote points at a mounted network share, or that two accounts have the same login. The settings file can be edited by hand. The goal is a fair free tier, not DRM (see the open-source section).
+4. Where it is enforced (Go): creating or retargeting a drive, creating or editing a job, running a job (a lapsed licence cannot keep syncing a second account), and creating a remote in the Remotes tab. A drive on an uncovered account **opens read-only** (reading stays free). Editing `rclone.conf` by hand is not blocked; the rule applies when the account is *used*.
 
 ## What counts as automation (all paid)
 
@@ -32,13 +37,13 @@ The rule is in code twice, with the same cases in both test suites: `internal/en
 | Run when a drive is plugged in | `Triggers.OnVolume` | external volume triggers (macOS) |
 | Photos auto-backup (new photos) | n/a | `PhotosBackupManager` continuous/auto |
 | Watched folders | n/a | `FileChangeWatcher`, folder-change triggers |
-| App Intents / Shortcuts triggers | n/a | Shortcuts "run sync" and similar |
+| App Intents / Shortcuts triggers | n/a | Shortcuts "run sync" and similar (a trigger starts it, so it is automation) |
 | Offline pins that keep themselves fresh | n/a | `OfflineMirrorEngine` auto refresh |
 | Watch sync (automatic phone to watch) | n/a | `WatchSyncEngine` (see gap table) |
 
-Not automation, stays free: opening a drive, **mounting automatically at login** (a convenience, nothing is copied by itself; **OWNER** please confirm), one-off upload/download/copy/move in the file manager, Time Portal browsing and restoring.
+Not automation, stays free: opening a drive, **mounting automatically at login** (owner confirmed), manual upload/download/copy/move in the file manager, **manual copy/sync/move/bisync jobs** (owner confirmed; limited to the free account and local folders), Time Portal browsing and restoring.
 
-A **saved** sync/copy/move/bisync job and any backup is a paid power tool even when run by hand ("sync tasks"); an automatic trigger is *additionally* paid automation. (**OWNER**: if a manual saved job should be free, change `entitle.Job` to charge only automation. Recommendation: keep it paid; the free tier then stays "browse, mount, upload, download, restore, one account".)
+A job started by anything other than the Run button is automation, whatever the job lists; a versioned **backup** (history, Time Portal records) is the paid "backups" feature even when run by hand. (Not asked explicitly: I treated backups as a power tool. **OWNER** may say a manual backup is free.)
 
 ## Gap map: today's gate vs target
 
@@ -52,25 +57,26 @@ Today **there is no free tier**: `SubscriptionGateView` shows a paywall for ever
 |---|---|---|---|
 | App opens, add ONE remote, browse, upload, download, rename, delete, copy/move | locked | **F** | status `.free` lets the app and its services start (`EnterSpaceApp.startServicesIfSubscribed`) |
 | Files app (File Provider) for that remote | blocked by flag | **F** (one remote) | extension gate becomes per-domain: free account allowed, others `notAuthenticated`-free read-only; `FileProviderExtension.enumerator` |
-| FSKit / Finder mount | locked | **F** (one remote) | same pin |
+| FSKit Finder volume (macOS) | locked | **P** (owner: no FSKit in free) | `FSKitDirectMount`; basic File Provider stays free |
 | Crypt layers, aliases over the free account | locked | **F** | rule above; encryption never gated |
 | Second and further remotes | locked (all) | **P** `moreRemotes` | add-remote flow and domain registration; existing extra remotes open read-only if lapsed |
 | Time Portal browse and restore | locked | **F** | restoring your own data |
 | Photos **restore** to Photos | locked | **F** | |
 | Photos **backup** (manual or auto) | locked | **P** (auto = automation) | `PhotosBackupManager` |
 | Scheduled / background sync, BG tasks | locked | **P** automation | `ScheduledSyncManager` lines guarding BG tasks |
-| Saved sync/copy/move/bisync tasks, backup wizard | locked | **P** `syncTasks` | `AddScheduledSyncView`, `BackupSetupWizard` |
+| Manual copy/sync/move/bisync tasks (free account + local folders) | locked | **F** | `AddScheduledSyncView` without triggers |
+| Backup wizard / versioned backups | locked | **P** `backups` | `BackupSetupWizard` |
 | Folder watching, App Intents triggers, run-on-launch | locked | **P** automation | |
 | Media gallery viewing (photos/audio/video of the free remote) | locked | **F** | reading |
-| Theater, Music and Photos libraries (indexed apps) | locked | **P** (proposed) | **OWNER** confirm; matches Windows "packs" |
+| Theater, Music and Photos libraries (indexed apps) | locked | **P** (owner approved) | matches Windows "packs" |
 | Doppel, Space Inspector | locked | **P** | |
 | Code editor + Git, SSH key manager, Git mirror | locked | **P** | |
 | Serve (local web server) | locked | **P** | |
 | File versioning/locking, bulk rename, public links | locked | **F** (one remote) | manual actions |
 | Offline "keep downloaded" (manual) | locked | **F** | auto-refreshing mirrors **P** |
-| CarPlay (streaming) | locked | **P** (proposed) | **OWNER** confirm |
-| Apple Watch app and complication | locked | **P** (proposed) | watch sync is automatic; **OWNER** confirm |
-| tvOS: browse the free remote | locked | **F**; tvOS Theater/Photos libraries **P** | `TVPaywallView`, `TVUnlockCloudKit` |
+| CarPlay (streaming) | locked | **P** (owner approved) | |
+| Apple Watch app and complication | locked | **P** (owner approved) | watch sync is automatic |
+| tvOS: browse the free remote | locked | **F**; tvOS Theater/Photos libraries **P** (approved) | `TVPaywallView`, `TVUnlockCloudKit` |
 | Widgets | locked | **F** (read-only views of the free remote) | |
 | Share extension (send files in) | locked | **F** (free remote) | |
 
@@ -85,48 +91,51 @@ Today (`windows-paid` branch): **free:** drives (Cloud Files on Windows, FUSE on
 | One drive/remote, browse, copy, download | F | **F** | |
 | Crypt/alias over the free remote | F | **F** | `entitle.Roots` |
 | 2nd+ storage account (drive, job, new remote) | F | **P** `remotes` | `claimInto`, `configGate`; read-only fallback `mounts.Config.ForceReadOnly` |
-| Saved sync jobs and backups (manual) | F | **P** `sync` | `createJob`/`updateJob`, `Runner.Allow` |
+| Manual copy/sync/move/bisync jobs | F | **F**, limited to the free account and local folders | `Runner.Allow` still applies the remote limit |
+| Backups with version history | F | **P** `sync` | `createJob`/`updateJob`, `Runner.Allow` |
 | Every, daily, at start, when a drive is plugged in | F | **P** `automation` | `Runner.Allow` (so the scheduler and volume watcher are covered), `createJob`/`updateJob` |
 | Time Portal browse and restore | F | **F** | untouched |
 | Deleted-files window (server trash) restore | F | **F** | untouched |
 | Auto-mount drives at login | F | **F** (OWNER confirm) | `AutoMount` untouched |
 | Theater, Photos, Music, Doppel, Space Inspector | P (packs) | **P** | unchanged; `all` licences cover the new core features too |
+| Existing drives and jobs of current users | F | **kept** (see below) | `Prefs.Kept`, taken once on first start of the new version |
 | Android background sync (Wi-Fi/charging holds) | F | **P** automation | same `Allow` hook (Android uses the same scheduler) |
 
 Platform notes:
-- **Android on Google Play:** the lead's rule is "no Google Play Billing, Play builds have no paid unlock". Then a Play build is the free tier forever (one remote, no jobs, no automation). **OWNER:** is that intended for Play, or does Play stay fully free (all features, no gating, no "same structure")? The memory says Light is on Play free via CI. Recommendation: the Play listing should say plainly it is the free version and that the paid features are available in the direct (sideloaded) build; policy review needed before wording is final. Direct APK and the Windows/Linux builds use Stripe.
+- **Android on Google Play (owner decision):** the Play build is the **limited free mode only**: one remote, no paid unlock, no purchase, no licence entry and no link to buy. It is built with `-X .../internal/license.Distribution=play`; that build answers paid routes with `store: "play"` and no `buyUrl`, hides the plans catalog, and refuses licence keys and checkout. The extra features come only in the **sideloaded direct APK** (Stripe through the Licensing worker). No more paid apps on Google Play until the developer-address question is resolved. (Whether the Play listing mentions that more features exist elsewhere is a Play-policy question; this build does not, so it never steers users out of Play.)
 - **Microsoft Store (Windows):** monetizes with its own Stripe licensing, as decided; store copy must not imply an in-store purchase.
 - **Apple store copy** never mentions Android/Windows/Linux/Play.
 
-## GPL ES Light: how gating works, honestly
+## Open source and gating, in plain words
 
-Recommendation (**OWNER** to confirm):
+A licence key check in open-source code can always be removed by someone who compiles their own copy. That is the entire "open-source gating" problem, and there is nothing to decide beyond being honest about it. What this design does:
 
-1. **One source tree, gating compiled in, no secret sauce.** The check is plain code (`internal/entitle`, `internal/license`) in the public repo. The app embeds only *public* verification keys and verifies a licence offline. There is nothing hidden and nothing that phones home except the licence refresh (about every 14 days) for people who paid.
-2. **Be honest about the limit, in the README and the app:** the code is GPL, anyone may build it without the checks, and that is allowed. What you pay for is the official signed build, its updates and fixes, and support. Official builds enforce the free tier; the licence is what an official build trusts. This is the same model other open-source apps with paid binaries use. No obfuscation, no tamper-detection, no DRM.
-3. **Forks must rename** (already in TRADEMARKS.md) so a fork is never mistaken for the official build; the CLA already lets the owner relicense.
-4. **Never lock people out of their data.** Over the limit: new things are refused with a plain explanation; existing drives open read-only; Time Portal restore and downloads always work; nothing is deleted.
-5. A `community` build tag is **not** recommended: it would turn "you may remove the checks" into an official, supported second product and split QA.
+1. The check is plain, public code (`internal/entitle`, `internal/license`). The app embeds only *public* keys and verifies a licence offline. Nothing hidden, no tamper detection, no DRM.
+2. The official builds (the signed installers, the App Store app, the Play build, the direct APK) enforce the free tier. A person who builds their own copy and deletes the checks has broken nothing the licence forbids; they have just chosen not to fund the official build and its updates. We say so openly in the README and the app.
+3. Forks must rename (TRADEMARKS.md), so nobody mistakes a fork for the official app.
+4. Never lock anyone out of their data: over the limit new things are refused with a plain reason, existing drives open read-only, restores and downloads always work.
+5. No separate "community" build flavour: it would be a second supported product.
 
-## Existing owners and existing free users
+**Proposal from the owner: one public monorepo, AGPL.** Enter Space Light and Enter Space together, with `apple/`, `windows/`, `android/`, `linux/` folders, path-filtered CI per area, free CodeQL and Dependabot, and no CI money spent (public repos run for free). Releases follow one CI-driven semver; Windows, Linux and Android versions are absorbed into the Apple semver. Assessment (nothing done; this is a separate, owner-approved project because publishing source is permanent):
 
-**Never revoked (hard rule):** anyone who owns Enter Space by their own purchase (monthly, yearly, lifetime, Apple grandfathered pre-4.0 buyers) or who has Miller Suite/Ultimate keeps every paid feature. In code a licence with `all` unlocks every feature, including the three new core ones, so existing `ESL1` licences and Mac/iOS Lifetime redeem codes keep working unchanged. Whether Suite includes Enter Space at all is the open Suite question in the Licensing notes; whichever way it is decided is a catalog change, not a client change.
+- **Legally workable.** The owner holds the copyright and the CLA lets them relicense; rclone is MIT (compatible with AGPL). WinFsp is already gone. Every dependency licence has to be re-checked for AGPL compatibility (the Light build already generates a licence list; the Apple side has `THIRD_PARTY_NOTICES.txt`). Anything bought or licensed without redistribution rights (icons, fonts, sample media, screenshots, the music demo) must stay out.
+- **What publishing the Apple source exposes, and must be handled first:** the hard-coded HMAC key in `SubscriptionRules.cacheHMACKey` (it protects the grandfather cache; once public it stops protecting anything, which is acceptable only if the rule "grandfathered = verified by StoreKit AppTransaction" stays the real check); any API keys, team ids, internal hostnames, tokens or private notes in the tree and **in git history** (publishing needs a fresh-history export or a full secret scan); the `rclone-fork` patches; the security audit documents (`SECURITY_AUDIT.md`, notes); App Store review notes and store copy that mention unreleased plans.
+- **Consequences:** the Apple paid features become bypassable by anyone who builds from source, exactly like Light today. That is the same honest trade-off as above; store builds still enforce through StoreKit and the licence.
+- **Versioning:** one tag per release would build every platform at once, which is wasteful. Recommended: one semver for the product, tags like `v8.0.0`, with path-filtered workflows that build only the platforms whose folders changed and attach their artifacts to the same release, with a "release train" job for when everything ships together. Windows 0.x and Apple 7.x need a one-time agreed starting number.
+- Suggested order: (1) secret/licence/history audit, (2) decide the starting version, (3) move Light under `windows/`, `android/`, `linux/` keeping history, (4) bring Apple in, (5) switch the licence file to AGPL, update the CLA text and README, (6) enable code scanning and Dependabot. I can do this as its own task when asked, in a worktree, with nothing pushed until the typed go.
 
-**Existing free users (ES Light 0.1 to 0.3 on Windows/Linux/Android) are the open question.** Those releases shipped with unlimited remotes, schedules and backups. Options:
+## Existing owners and existing users (owner decision, 2026-12-14)
 
-- **A. Keep what you have (recommended).** On the first start of the new version the app records the drives and jobs that exist (their ids) as "kept". Kept items keep working exactly as today, including their schedules. Nothing new beyond the free tier can be added without paying. Costs little, treats the people who tried the free app fairly, and stops growing as people delete their old items. Implementation sketch: a `Prefs.Kept` id set written once; `claimInto`, `Runner.Allow`, `ForceReadOnly` skip kept ids. Not built, because the owner must decide.
-- **B. Clean break.** Free tier applies at once; extra drives open read-only, jobs pause with a clear message. Simple, harsher.
-- **C. Time-limited grace (for example 90 days).** More code and a clock to explain.
+Enter Space was always paid, so until the free tier launches **every existing user keeps everything they have set up**.
 
-Apple has no free users today (the app was fully paywalled), so only lapsed subscribers and trial users are affected: they fall to the free tier (one remote, extra remotes open read-only) instead of the current locked app.
+- **Apple:** purchasers before subscriptions (original version before 4.0.0), Lifetime owners, and current subscribers keep everything; Lifetime and early-supporter "honorary lifetime" owners keep it forever. A person who is not in one of those groups, or a subscriber who **unsubscribes**, falls to the free tier (one remote; extra remotes open read-only, nothing is deleted). Interpretation to confirm: a lapsed subscriber who set up several remotes while paid keeps read access to them, not write.
+- **Windows, Linux, Android (Light 0.1 to 0.3 had no limits):** *keep what you have*, built in this branch. On the first start of the new version the app records the drives and jobs that exist as **kept** (`Prefs.Kept`). Kept items run exactly as they do today, including schedules. They cannot be pointed at a new account or gain automation (so a kept item is not a way to add new paid things), and when someone deletes one it is gone. Anything created later follows the free tier. A fresh install keeps nothing.
+- **Never revoked:** a licence with `all` unlocks every feature including the new core ones, so purchases and Mac/iOS Lifetime redeem codes keep working. **Miller Suite and Ultimate include Enter Space** (owner, 2026-12-14): the Licensing catalog must list `enterspace-light` under Suite and Ultimate (and the Apple Suite entitlement must unlock the same features). That is a Licensing/Suite change, not part of this branch.
 
-## Owner decisions needed
+## Still open
 
-1. Grandfather rule for existing ES Light free users: A (recommended), B or C.
-2. GPL gating approach as above (single source, gating in official builds, honest README).
-3. Is a saved sync job run **by hand** paid (this branch: yes) or free?
-4. Is mounting a drive automatically at login free (this branch: yes)?
-5. Apple/Light feature calls marked "proposed": Theater, Music, Photos libraries; CarPlay; Apple Watch; tvOS libraries.
-6. Which account is the free one for people with several (picker recommended).
-7. Google Play: free-tier-only build, or fully free?
-8. Local folders and USB drives do not count as a remote (this branch: they do not).
+1. Manual **backup** (versioned): paid in this branch; say if it should be free.
+2. A lapsed Apple subscriber with several remotes: read-only access to the extras (assumed) or hidden?
+3. The free-account picker UI and the paywall sheets (Apple and Light) are not built yet; they need the Hank guest or CI to check.
+4. The monorepo/AGPL project (above) and the starting semver.
+5. Suite/Ultimate catalog entries for Enter Space (Licensing session).

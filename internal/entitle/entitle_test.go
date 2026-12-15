@@ -1,8 +1,10 @@
 package entitle
 
 import (
+	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/blaineam/enter-space-light/internal/license"
 	"github.com/blaineam/enter-space-light/internal/settings"
@@ -122,10 +124,11 @@ func TestMountReadOnlyKeepsReading(t *testing.T) {
 	}
 }
 
-// Every automatic trigger is paid automation; every saved job is paid sync.
+// A manual job is free; every automatic trigger is paid automation; a
+// versioned backup is the paid sync feature.
 func TestAutomationGates(t *testing.T) {
 	none := func(license.Feature) bool { return false }
-	syncOnly := func(f license.Feature) bool { return f == FeatureSync }
+	autoOnly := func(f license.Feature) bool { return f == FeatureAutomation }
 	all := func(license.Feature) bool { return true }
 	triggers := map[string]settings.Triggers{
 		"onStart":  {OnStart: true},
@@ -138,25 +141,81 @@ func TestAutomationGates(t *testing.T) {
 		if !IsAutomation(tr) {
 			t.Errorf("%s must count as automation", name)
 		}
-		if v := Job(j, none); v.OK || v.Feature != FeatureSync {
-			t.Errorf("%s: unpaid asks for sync first: %+v", name, v)
+		if v := Job(j, none); v.OK || v.Feature != FeatureAutomation {
+			t.Errorf("%s: unpaid is refused as automation: %+v", name, v)
 		}
-		if v := Job(j, syncOnly); v.OK || v.Feature != FeatureAutomation {
-			t.Errorf("%s: sync without automation is refused: %+v", name, v)
+		if v := Job(j, autoOnly); !v.OK {
+			t.Errorf("%s: automation paid allows it: %+v", name, v)
 		}
 		if v := Job(j, all); !v.OK {
 			t.Errorf("%s: paid allowed: %+v", name, v)
 		}
 	}
-	manual := settings.Job{}
-	if IsAutomation(manual.Triggers) {
-		t.Fatal("no triggers is manual")
+	if v := Job(settings.Job{}, none); !v.OK {
+		t.Fatalf("a manual job is free: %+v", v)
 	}
-	if v := Job(manual, syncOnly); !v.OK {
-		t.Fatalf("manual saved job needs sync only: %+v", v)
+	bk := settings.Job{Backup: &settings.BackupOptions{}}
+	if v := Job(bk, none); v.OK || v.Feature != FeatureSync {
+		t.Fatalf("a versioned backup is paid: %+v", v)
 	}
-	if v := Job(manual, none); v.OK {
-		t.Fatal("saved jobs are paid")
+	if v := Job(bk, autoOnly); v.OK {
+		t.Fatal("automation alone does not buy backups")
+	}
+}
+
+func TestFreeRemoteCooldown(t *testing.T) {
+	t0 := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	p := Pin{Name: "gdrive", Since: t0}
+	if _, err := Repin(p, "dbx", t0.Add(23*time.Hour)); !errors.Is(err, ErrTooSoon) {
+		t.Fatalf("a change within a day must be refused: %v", err)
+	}
+	if np, err := Repin(p, "dbx", t0.Add(24*time.Hour)); err != nil || np.Name != "dbx" || !np.Since.Equal(t0.Add(24*time.Hour)) {
+		t.Fatalf("a change after a day: %+v %v", np, err)
+	}
+	if np, err := Repin(p, "gdrive", t0.Add(time.Minute)); err != nil || np != p {
+		t.Fatal("re-choosing the same account is a no-op")
+	}
+	if np, err := Repin(Pin{}, "dbx", t0); err != nil || np.Name != "dbx" {
+		t.Fatal("the first pin is free")
+	}
+	if got := NextChange(p, t0.Add(time.Hour)); !got.Equal(t0.Add(24 * time.Hour)) {
+		t.Fatalf("next change %v", got)
+	}
+	if !NextChange(p, t0.Add(25*time.Hour)).IsZero() {
+		t.Fatal("changeable after a day")
+	}
+}
+
+// Deleting the pinned account and creating another must not be a free swap.
+func TestDeletedPinnedRemoteCannotBeSwappedEarly(t *testing.T) {
+	t0 := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	p := Pin{Name: "gone", Since: t0}
+	if got := Effective(p, conf, t0.Add(time.Hour)); got != "gone" {
+		t.Fatalf("still enforced for a day, got %q", got)
+	}
+	if v := Remotes(Effective(p, conf, t0.Add(time.Hour)), []string{"dbx"}, false); v.OK {
+		t.Fatal("another account within the day must be refused")
+	}
+	if got := Effective(p, conf, t0.Add(25*time.Hour)); got != "" {
+		t.Fatalf("free to pin again after a day, got %q", got)
+	}
+	if got := Effective(Pin{Name: "gdrive", Since: t0}, conf, t0.Add(100*time.Hour)); got != "gdrive" {
+		t.Fatal("an existing pinned account stays pinned")
+	}
+}
+
+func TestKeptEdits(t *testing.T) {
+	if !KeptEditOK([]string{"gdrive", "dbx"}, []string{"gdrive"}, true, true) {
+		t.Fatal("narrowing a kept item is fine")
+	}
+	if KeptEditOK([]string{"gdrive"}, []string{"gdrive", "dbx"}, false, false) {
+		t.Fatal("a kept item cannot reach a new account")
+	}
+	if KeptEditOK([]string{"gdrive"}, []string{"gdrive"}, false, true) {
+		t.Fatal("a kept manual job cannot gain automation")
+	}
+	if !KeptEditOK([]string{"gdrive"}, []string{"gdrive"}, true, true) {
+		t.Fatal("a kept scheduled job keeps its schedule")
 	}
 }
 

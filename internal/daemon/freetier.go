@@ -1,8 +1,10 @@
 package daemon
 
 import (
+	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/blaineam/enter-space-light/internal/entitle"
 	"github.com/blaineam/enter-space-light/internal/license"
@@ -38,13 +40,21 @@ type gateError struct{ v entitle.Verdict }
 
 func (g gateError) Error() string { return g.v.Reason }
 
+// now is the clock; tests replace it.
+var now = time.Now
+
+func pinOf(s settings.Settings) entitle.Pin {
+	return entitle.Pin{Name: s.Prefs.FreeRemote, Since: s.Prefs.FreeRemoteSince}
+}
+
 // freeVerdict judges the storage accounts a set of paths uses against the
-// current free pin and, when allowed and new, returns the pin to store.
-func (d *Daemon) freeVerdict(free string, specs ...string) entitle.Verdict {
+// current free pin.
+func (d *Daemon) freeVerdict(s settings.Settings, specs ...string) entitle.Verdict {
 	var roots []string
 	for _, sp := range specs {
 		roots = append(roots, entitle.Roots(sp, rcloneConf{})...)
 	}
+	free := entitle.Effective(pinOf(s), rcloneConf{}, now())
 	return entitle.Remotes(free, unique(roots), d.paid(license.FeatureRemotes))
 }
 
@@ -63,33 +73,68 @@ func unique(in []string) []string {
 // claimInto applies a free verdict inside a settings update: it refuses with
 // a gateError or pins the free account.
 func (d *Daemon) claimInto(s *settings.Settings, specs ...string) error {
-	v := d.freeVerdict(s.Prefs.FreeRemote, specs...)
+	v := d.freeVerdict(*s, specs...)
 	if !v.OK {
 		return gateError{v}
 	}
 	if v.Claim != "" {
-		s.Prefs.FreeRemote = v.Claim
+		s.Prefs.FreeRemote, s.Prefs.FreeRemoteSince = v.Claim, now()
 	}
 	return nil
 }
 
-// writePaywall answers 402 with the feature to buy and the plain reason.
+// rootsOf is every storage account a set of paths uses.
+func rootsOf(specs ...string) []string {
+	var r []string
+	for _, sp := range specs {
+		r = append(r, entitle.Roots(sp, rcloneConf{})...)
+	}
+	return unique(r)
+}
+
+// keptEdit judges an edit to a drive or job that existed before the free tier.
+func keptEdit(oldSpecs, newSpecs []string, oldAuto, newAuto bool) error {
+	if !entitle.KeptEditOK(rootsOf(oldSpecs...), rootsOf(newSpecs...), oldAuto, newAuto) {
+		return gateError{entitle.Verdict{Feature: license.FeatureRemotes,
+			Reason: "This was set up before the free tier and keeps working as it is. Pointing it at another storage account or making it run by itself is a paid feature."}}
+	}
+	return nil
+}
+
+// writePaywall answers 402 with the feature to buy and the plain reason. The
+// Google Play build has no purchase at all, so it names no store and no link.
 func writePaywall(w http.ResponseWriter, v entitle.Verdict) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusPaymentRequired)
-	writeJSONBody(w, map[string]any{"error": v.Reason, "feature": v.Feature, "buyUrl": license.BuyURL, "paywall": true})
+	body := map[string]any{"error": v.Reason, "feature": v.Feature, "paywall": true}
+	if license.NoPurchases() {
+		body["store"] = "play"
+	} else {
+		body["buyUrl"] = license.BuyURL
+	}
+	writeJSONBody(w, body)
 }
 
-// jobAllowed is the runner's gate: saved jobs are paid, and so is anything
-// that runs on its own. A manual run needs only the sync feature.
+// jobAllowed is the runner's gate. A job that existed before the free tier
+// keeps running. Otherwise a manual run is free; a run started by a schedule,
+// at start or by a drive is paid automation; and the accounts it touches must
+// be covered by the free account (the limit applies to manual runs too).
 func (d *Daemon) jobAllowed(j settings.Job, reason string) error {
-	v := entitle.Job(settings.Job{ID: j.ID, Triggers: manualTriggers(j.Triggers, reason)}, d.paid)
-	if !v.OK {
+	doc := d.store.Get()
+	if doc.Prefs.IsKept(j.ID) {
+		return nil
+	}
+	judged := settings.Job{ID: j.ID, Backup: j.Backup, Triggers: manualTriggers(j.Triggers, reason)}
+	if reason != "manual" {
+		judged.Triggers = j.Triggers
+		if !entitle.IsAutomation(judged.Triggers) {
+			judged.Triggers.Every = "auto" // started by a trigger: automation by definition
+		}
+	}
+	if v := entitle.Job(judged, d.paid); !v.OK {
 		return jobsNE(v)
 	}
-	// The remotes a job touches are checked again at run time, so a licence
-	// that lapsed cannot keep syncing a second account.
-	if fv := d.freeVerdict(d.store.Get().Prefs.FreeRemote, j.Source, j.Dest); !fv.OK {
+	if fv := d.freeVerdict(doc, j.Source, j.Dest); !fv.OK {
 		return jobsNE(fv)
 	}
 	return nil
@@ -105,7 +150,12 @@ func manualTriggers(t settings.Triggers, reason string) settings.Triggers {
 }
 
 func (d *Daemon) readOnlyMount(m settings.Mount) bool {
-	return entitle.MountReadOnly(m, d.store.Get().Prefs.FreeRemote, rcloneConf{}, d.paid(license.FeatureRemotes))
+	doc := d.store.Get()
+	if doc.Prefs.IsKept(m.ID) {
+		return false
+	}
+	free := entitle.Effective(pinOf(doc), rcloneConf{}, now())
+	return entitle.MountReadOnly(m, free, rcloneConf{}, d.paid(license.FeatureRemotes))
 }
 
 // configGate refuses configuring a second storage account in the free app.
@@ -115,10 +165,10 @@ func (d *Daemon) configGate(typ string, params map[string]string) entitle.Verdic
 	if d.paid(license.FeatureRemotes) {
 		return ok
 	}
-	free := d.store.Get().Prefs.FreeRemote
+	doc := d.store.Get()
 	switch typ {
 	case "crypt", "alias", "chunker", "compress", "hasher", "cache":
-		return d.freeVerdict(free, params["remote"])
+		return d.freeVerdict(doc, params["remote"])
 	case "union", "combine":
 		var specs []string
 		for _, u := range strings.Fields(params["upstreams"]) {
@@ -127,7 +177,7 @@ func (d *Daemon) configGate(typ string, params map[string]string) entitle.Verdic
 			}
 			specs = append(specs, u)
 		}
-		return d.freeVerdict(free, specs...)
+		return d.freeVerdict(doc, specs...)
 	case "local":
 		return ok
 	}
@@ -143,3 +193,52 @@ func jobsNE(v entitle.Verdict) error { return paywallError{v} }
 type paywallError struct{ v entitle.Verdict }
 
 func (p paywallError) Error() string { return p.v.Reason }
+
+// keepExisting runs once when the first free-tier version starts: drives and
+// jobs that already exist keep working exactly as they are.
+func (d *Daemon) keepExisting() {
+	_, _ = d.store.Update(func(s *settings.Settings) error { s.KeepExisting(); return nil })
+}
+
+// putFreeRemote changes the free storage account, at most once a day.
+func (d *Daemon) putFreeRemote(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		httpErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	name := strings.TrimSuffix(strings.TrimSpace(body.Name), ":")
+	if roots := entitle.Roots(name+":", rcloneConf{}); len(roots) != 1 {
+		httpErr(w, http.StatusBadRequest, "choose a storage account (not a folder or a union of several)")
+		return
+	} else {
+		name = roots[0] // an encrypted layer means the account under it
+	}
+	var next time.Time
+	_, err := d.store.Update(func(s *settings.Settings) error {
+		p, err := entitle.Repin(pinOf(*s), name, now())
+		if err != nil {
+			next = entitle.NextChange(pinOf(*s), now())
+			return err
+		}
+		s.Prefs.FreeRemote, s.Prefs.FreeRemoteSince = p.Name, p.Since
+		return nil
+	})
+	if errors.Is(err, entitle.ErrTooSoon) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeJSONBody(w, map[string]any{"error": err.Error(), "retryAt": next})
+		return
+	}
+	if err != nil {
+		httpErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if d.mounts != nil {
+		d.mounts.Kick() // drives re-evaluate which are read-only
+	}
+	d.hub.notify()
+	writeJSON(w, d.licenseDoc())
+}

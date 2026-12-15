@@ -134,6 +134,10 @@ func (d *Daemon) getPlans(w http.ResponseWriter, r *http.Request) {
 }
 
 func (d *Daemon) postCheckout(w http.ResponseWriter, r *http.Request) {
+	if license.NoPurchases() {
+		httpErr(w, http.StatusNotFound, "not available in this version")
+		return
+	}
 	var body struct {
 		Plan string `json:"plan"`
 	}
@@ -159,6 +163,10 @@ func (d *Daemon) postCheckout(w http.ResponseWriter, r *http.Request) {
 // postClaim is polled by the UI after the checkout page was opened; it answers
 // 202 until the payment is confirmed, then installs the licence.
 func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
+	if license.NoPurchases() {
+		httpErr(w, http.StatusNotFound, "not available in this version")
+		return
+	}
 	var body struct {
 		SessionID string `json:"sessionId"`
 	}
@@ -183,6 +191,10 @@ func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
 
 // postRedeem turns a Lifetime code from the Mac/iOS app into a licence for this install.
 func (d *Daemon) postRedeem(w http.ResponseWriter, r *http.Request) {
+	if license.NoPurchases() {
+		httpErr(w, http.StatusNotFound, "not available in this version")
+		return
+	}
 	var body struct {
 		Code string `json:"code"`
 	}

@@ -19,3 +19,13 @@ var Catalog = []Info{
 	{FeatureDoppel, "Doppel", "Find duplicate files, exact and look-alike, and clean them up safely."},
 	{FeatureInspector, "Space Inspector", "See what is using space in any storage, folder by folder."},
 }
+
+// Distribution is "direct" (default: Windows installer, Linux packages, the
+// sideloaded Android APK) or "play" (set at link time with
+// -ldflags "-X .../internal/license.Distribution=play"). The Google Play
+// build is the free tier only: it has no purchase, no licence entry and no
+// link to one.
+var Distribution = "direct"
+
+// NoPurchases reports a build that must not sell or unlock anything.
+func NoPurchases() bool { return Distribution == "play" }

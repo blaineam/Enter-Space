@@ -158,6 +158,14 @@ type Prefs struct {
 	// FreeRemote is the storage account the free allowance is pinned to: the
 	// first one used. Set by the app, never by hand. See internal/entitle.
 	FreeRemote string `json:"freeRemote,omitempty"`
+	// FreeRemoteSince is when the pin was set; it can be changed once a day.
+	FreeRemoteSince time.Time `json:"freeRemoteSince,omitzero"`
+	// FreeTierSeen is set the first time a free-tier version starts. Whatever
+	// drives and jobs exist at that moment are "kept": they keep working as
+	// they are (everyone who set up Enter Space Light before the free tier
+	// keeps everything they have set up). Kept holds their ids.
+	FreeTierSeen bool     `json:"freeTierSeen,omitempty"`
+	Kept         []string `json:"kept,omitempty"`
 	// LogLevel: "ERROR", "NOTICE" (default), "INFO", "DEBUG".
 	LogLevel string `json:"logLevel,omitempty"`
 }
@@ -438,4 +446,30 @@ func (s *Settings) FindJob(id string) (Job, bool) {
 		}
 	}
 	return Job{}, false
+}
+
+// IsKept reports whether the drive or job id was set up before the free tier.
+func (p Prefs) IsKept(id string) bool {
+	for _, k := range p.Kept {
+		if k == id {
+			return true
+		}
+	}
+	return false
+}
+
+// KeepExisting runs once: it records every drive and job that exists now as
+// kept. A fresh install has none. It returns false when it already ran.
+func (s *Settings) KeepExisting() bool {
+	if s.Prefs.FreeTierSeen {
+		return false
+	}
+	s.Prefs.FreeTierSeen = true
+	for _, m := range s.Mounts {
+		s.Prefs.Kept = append(s.Prefs.Kept, m.ID)
+	}
+	for _, j := range s.Jobs {
+		s.Prefs.Kept = append(s.Prefs.Kept, j.ID)
+	}
+	return true
 }

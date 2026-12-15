@@ -124,7 +124,8 @@ func TestConfigGate(t *testing.T) {
 	}
 }
 
-// Every automation gate: saved jobs, each trigger, and the run-time check.
+// Every automation gate: each trigger on create and update, and at run time.
+// Manual jobs are free, but the one-account limit still applies to them.
 func TestJobAndAutomationGates(t *testing.T) {
 	d, priv := freeDaemon(t)
 	manual := `{"name":"j","kind":"copy","source":"gdrive:a","dest":"/tmp/x","enabled":true}`
@@ -134,60 +135,179 @@ func TestJobAndAutomationGates(t *testing.T) {
 		"daily":    `"triggers":{"daily":"02:00"}`,
 		"onVolume": `"triggers":{"onVolume":{"id":"X"}}`,
 	}
-	// unpaid: saved jobs are the paid sync feature
-	if code, b := post(d.createJob, manual); code != 402 || b["feature"] != "sync" {
-		t.Fatalf("unpaid manual job: %d %v", code, b)
+	if _, err := d.store.Update(func(s *settings.Settings) error {
+		s.Prefs.FreeTierSeen = true
+		s.Jobs = []settings.Job{{ID: "abc", Name: "j", Kind: settings.KindCopy, Source: "gdrive:a", Dest: "/tmp/x"}}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
-	for name, tr := range triggers {
-		if code, b := post(d.createJob, strings.TrimSuffix(manual, "}")+","+tr+"}"); code != 402 || b["feature"] != "sync" {
-			t.Fatalf("%s unpaid: %d %v", name, code, b)
-		}
-	}
-	// sync without automation: every automatic trigger is still refused, by create and by update
-	grant(t, d, priv, license.FeatureSync)
 	for name, tr := range triggers {
 		body := strings.TrimSuffix(manual, "}") + "," + tr + "}"
 		if code, b := post(d.createJob, body); code != 402 || b["feature"] != "automation" {
-			t.Fatalf("%s create with sync only: %d %v", name, code, b)
+			t.Fatalf("%s create unpaid: %d %v", name, code, b)
 		}
 		req := httptest.NewRequest("PUT", "/api/jobs/abc", strings.NewReader(body))
 		req.SetPathValue("id", "abc")
 		rec := httptest.NewRecorder()
 		d.updateJob(rec, req)
 		if rec.Code != 402 || !strings.Contains(rec.Body.String(), "automation") {
-			t.Fatalf("%s update with sync only: %d %s", name, rec.Code, rec.Body)
+			t.Fatalf("%s update unpaid: %d %s", name, rec.Code, rec.Body)
 		}
 	}
-	// run-time: a manual run is fine, an automatic one is not
+	// run-time: manual is free, anything a trigger starts is not
 	j := settings.Job{ID: "a", Source: "gdrive:a", Dest: "/tmp/x", Triggers: settings.Triggers{Every: "1h"}}
 	if err := d.jobAllowed(j, "manual"); err != nil {
-		t.Fatalf("manual run with sync: %v", err)
+		t.Fatalf("manual run: %v", err)
 	}
-	for _, reason := range []string{"schedule", "start", "volume"} {
+	for _, reason := range []string{"schedule", "start", "drive USB", "daily"} {
 		if err := d.jobAllowed(j, reason); err == nil {
-			t.Fatalf("automatic run (%s) without automation must be refused", reason)
+			t.Fatalf("automatic run (%s) must be refused", reason)
+		}
+		if err := d.jobAllowed(settings.Job{ID: "b", Source: "gdrive:a", Dest: "/tmp/x"}, reason); err == nil {
+			t.Fatalf("a run started by a trigger (%s) is automation even if the job lists none", reason)
 		}
 	}
-	// a job over a second storage account is refused at run time without remotes
+	// a backup is the paid sync feature, even by hand
+	bk := settings.Job{ID: "k", Source: "gdrive:a", Dest: "/tmp/x", Backup: &settings.BackupOptions{}}
+	if err := d.jobAllowed(bk, "manual"); err == nil {
+		t.Fatal("a backup is paid")
+	}
+	// the remote limit applies to a manual job: one account, the other side local
 	_, _ = d.store.Update(func(s *settings.Settings) error { s.Prefs.FreeRemote = "gdrive"; return nil })
-	if err := d.jobAllowed(settings.Job{Source: "dbx:", Dest: "/tmp/x"}, "manual"); err == nil {
+	if err := d.jobAllowed(settings.Job{ID: "m", Source: "dbx:", Dest: "/tmp/x"}, "manual"); err == nil {
 		t.Fatal("a second account's job must be refused")
+	}
+	if err := d.jobAllowed(settings.Job{ID: "m", Source: "dbx:", Dest: "gdrive:"}, "manual"); err == nil {
+		t.Fatal("a job between two accounts must be refused")
+	}
+	if err := d.jobAllowed(settings.Job{ID: "m", Source: "secret:x", Dest: "gdrive:y"}, "manual"); err != nil {
+		t.Fatalf("one account with a crypt layer, source and destination: %v", err)
 	}
 	grant(t, d, priv, license.FeatureAll)
 	if err := d.jobAllowed(j, "schedule"); err != nil {
 		t.Fatalf("paid automatic run: %v", err)
+	}
+	if err := d.jobAllowed(bk, "manual"); err != nil {
+		t.Fatalf("paid backup: %v", err)
+	}
+}
+
+// Whatever existed before the free tier keeps working and cannot be used to add new paid things.
+func TestKeptItemsKeepWorking(t *testing.T) {
+	d, _ := freeDaemon(t)
+	_, _ = d.store.Update(func(s *settings.Settings) error {
+		s.Mounts = []settings.Mount{{ID: "m1", Name: "old", Remote: "dbx:"}}
+		s.Jobs = []settings.Job{{ID: "j1", Name: "old", Kind: settings.KindCopy, Source: "dbx:", Dest: "/x", Triggers: settings.Triggers{Daily: "02:00"}, Backup: validBackup()}}
+		s.Prefs.FreeRemote, s.Prefs.FreeRemoteSince = "gdrive", now()
+		return nil
+	})
+	d.keepExisting()
+	d.keepExisting() // runs once only
+	if len(d.store.Get().Prefs.Kept) != 2 {
+		t.Fatalf("kept = %v", d.store.Get().Prefs.Kept)
+	}
+	_, _ = d.store.Update(func(s *settings.Settings) error {
+		s.Jobs = append(s.Jobs, settings.Job{ID: "new", Source: "dbx:", Dest: "/x"})
+		return nil
+	})
+	d.keepExisting()
+	if kept := d.store.Get().Prefs.Kept; len(kept) != 2 {
+		t.Fatalf("kept = %v (a job added later must not be kept)", kept)
+	}
+	if err := d.jobAllowed(settings.Job{ID: "j1", Source: "dbx:", Dest: "/x", Triggers: settings.Triggers{Daily: "02:00"}, Backup: validBackup()}, "schedule"); err != nil {
+		t.Fatalf("a kept scheduled backup on a second account keeps running: %v", err)
+	}
+	if d.readOnlyMount(settings.Mount{ID: "m1", Remote: "dbx:"}) {
+		t.Fatal("a kept drive stays writable")
+	}
+	if err := d.jobAllowed(settings.Job{ID: "new", Source: "dbx:", Dest: "/x"}, "manual"); err == nil {
+		t.Fatal("a new job on a second account is not kept")
+	}
+	// editing a kept item may not widen it
+	req := httptest.NewRequest("PUT", "/api/jobs/j1", strings.NewReader(`{"name":"old","kind":"copy","source":"dbx:","dest":"gdrive:","triggers":{"daily":"02:00"}}`))
+	req.SetPathValue("id", "j1")
+	rec := httptest.NewRecorder()
+	d.updateJob(rec, req)
+	_ = rec // gdrive is the free account, so this edit is a new account for the item: refused
+	if rec.Code != 402 {
+		t.Fatalf("kept item reaching a new account: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// The free account can change once a day, not more.
+func TestFreeRemoteChangeOnceADay(t *testing.T) {
+	d, _ := freeDaemon(t)
+	clock := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	old := now
+	now = func() time.Time { return clock }
+	t.Cleanup(func() { now = old })
+	put := func(name string) (int, map[string]any) {
+		rec := httptest.NewRecorder()
+		d.putFreeRemote(rec, httptest.NewRequest("PUT", "/api/free-remote", strings.NewReader(`{"name":"`+name+`"}`)))
+		var out map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	_, _ = d.store.Update(func(s *settings.Settings) error { return d.claimInto(s, "gdrive:") })
+	clock = clock.Add(time.Hour)
+	if code, b := put("dbx"); code != 429 || b["retryAt"] == nil {
+		t.Fatalf("a change an hour after pinning: %d %v", code, b)
+	}
+	if code, _ := put("dbxcrypt"); code != 429 {
+		t.Fatal("a crypt layer over the other account is the other account")
+	}
+	if code, _ := put("nonsense:::"); code == 200 {
+		t.Fatal("not a real account")
+	}
+	clock = clock.Add(24 * time.Hour)
+	if code, b := put("dbxcrypt"); code != 200 || b["freeRemote"] != "dbx" {
+		t.Fatalf("after a day, through a crypt name: %d %v", code, b)
+	}
+	clock = clock.Add(2 * time.Hour)
+	if code, _ := put("gdrive"); code != 429 {
+		t.Fatal("and once a day again")
+	}
+}
+
+// The Google Play build is the free tier only: no purchase, no key entry, no link.
+func TestPlayBuildHasNothingToBuy(t *testing.T) {
+	d, priv := freeDaemon(t)
+	license.Distribution = "play"
+	t.Cleanup(func() { license.Distribution = "direct" })
+	_, _ = d.store.Update(func(s *settings.Settings) error { s.Prefs.FreeRemote = "gdrive"; return nil })
+	code, b := post(d.createMount, `{"name":"x","remote":"dbx:"}`)
+	if code != 402 || b["store"] != "play" || b["buyUrl"] != nil {
+		t.Fatalf("play paywall: %d %v", code, b)
+	}
+	tok, _ := license.Sign(priv, license.Claims{ID: "p", Features: []license.Feature{license.FeatureAll}, Expires: time.Now().Add(time.Hour).Unix()})
+	if rec := call(d.putLicense, "PUT", `{"key":"`+tok+`"}`); rec.Code != 404 {
+		t.Fatalf("a Play build refuses a licence key: %d", rec.Code)
+	}
+	for _, h := range []http.HandlerFunc{d.postCheckout, d.postClaim, d.postRedeem} {
+		if rec := call(h, "POST", `{}`); rec.Code != 404 {
+			t.Fatalf("play purchase route answered %d", rec.Code)
+		}
+	}
+	doc := d.licenseDoc()
+	if !doc.Play || doc.BuyURL != "" || doc.Purchases || len(doc.Catalog) != 0 {
+		t.Fatalf("play license doc: %+v", doc)
 	}
 }
 
 // The runner refuses with ErrNotEntitled so the scheduler stays quiet.
 func TestRunnerRefusesWithNotEntitled(t *testing.T) {
 	d, _ := freeDaemon(t)
-	err := jobs.NotEntitled{Err: d.jobAllowed(settings.Job{Source: "gdrive:", Dest: "/x"}, "manual")}
+	err := jobs.NotEntitled{Err: d.jobAllowed(settings.Job{Source: "gdrive:", Dest: "/x", Triggers: settings.Triggers{Every: "1h"}}, "schedule")}
 	if !errors.Is(err, jobs.ErrNotEntitled) {
 		t.Fatal("must unwrap to ErrNotEntitled")
 	}
 	var pw paywallError
-	if !errors.As(err, &pw) || pw.v.Feature != license.FeatureSync {
+	if !errors.As(err, &pw) || pw.v.Feature != license.FeatureAutomation {
 		t.Fatalf("paywall details lost: %v", err)
 	}
+}
+
+func validBackup() *settings.BackupOptions {
+	return &settings.BackupOptions{ID: "11111111-2222-3333-4444-555555555555", Namespace: "n", Template: "custom"}
 }

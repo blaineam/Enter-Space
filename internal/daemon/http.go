@@ -87,6 +87,7 @@ func (d *Daemon) routes() http.Handler {
 	d.registerPacks(api)
 
 	api.HandleFunc("PUT /api/prefs", d.putPrefs)
+	api.HandleFunc("PUT /api/free-remote", d.putFreeRemote)
 	api.HandleFunc("POST /api/autostart", d.setAutostart)
 
 	api.HandleFunc("GET /api/providers", d.providers)
@@ -439,7 +440,13 @@ func (d *Daemon) updateMount(w http.ResponseWriter, r *http.Request) {
 		for i := range s.Mounts {
 			if s.Mounts[i].ID == id {
 				if s.Mounts[i].Remote != m.Remote {
-					if err := d.claimInto(s, m.Remote); err != nil {
+					var err error
+					if s.Prefs.IsKept(id) {
+						err = keptEdit([]string{s.Mounts[i].Remote}, []string{m.Remote}, false, false)
+					} else {
+						err = d.claimInto(s, m.Remote)
+					}
+					if err != nil {
 						return err
 					}
 				}
@@ -528,16 +535,23 @@ func (d *Daemon) updateJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	j.ID = id
-	if v := entitle.Job(j, d.paid); !v.OK {
-		writePaywall(w, v)
-		return
-	}
 	if !d.update(w, func(s *settings.Settings) error {
-		if err := d.claimInto(s, j.Source, j.Dest); err != nil {
-			return err
-		}
 		for i := range s.Jobs {
 			if s.Jobs[i].ID == id {
+				if s.Prefs.IsKept(id) {
+					old := s.Jobs[i]
+					if err := keptEdit([]string{old.Source, old.Dest}, []string{j.Source, j.Dest},
+						entitle.IsAutomation(old.Triggers), entitle.IsAutomation(j.Triggers)); err != nil {
+						return err
+					}
+				} else {
+					if v := entitle.Job(j, d.paid); !v.OK {
+						return gateError{v}
+					}
+					if err := d.claimInto(s, j.Source, j.Dest); err != nil {
+						return err
+					}
+				}
 				d.fillBackup(&j, &s.Jobs[i])
 				s.Jobs[i] = j
 				return nil
@@ -637,7 +651,11 @@ func (d *Daemon) putPrefs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !d.update(w, func(s *settings.Settings) error { p.FreeRemote = s.Prefs.FreeRemote; s.Prefs = p; return nil }) {
+	if !d.update(w, func(s *settings.Settings) error {
+		p.FreeRemote, p.FreeRemoteSince, p.FreeTierSeen, p.Kept = s.Prefs.FreeRemote, s.Prefs.FreeRemoteSince, s.Prefs.FreeTierSeen, s.Prefs.Kept
+		s.Prefs = p
+		return nil
+	}) {
 		return
 	}
 	writeJSON(w, p)
