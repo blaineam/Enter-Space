@@ -1,6 +1,6 @@
 // Builds the Partner Center "Import listings" CSV from an "Export listings" CSV.
 //   Partner Center → draft submission → Store listings → Export listings (a .csv)
-//   node packaging/windows/store/make-import-csv.mjs ~/Downloads/listingData-*.csv --prices "$9.99 a month, $49.99 a year or $149.99 once" [--version 0.4.0]
+//   node packaging/windows/store/make-import-csv.mjs ~/Downloads/listingData-*.csv --prices "<monthly price>, <yearly price> or <lifetime price>" [--version 0.4.0]
 //   Partner Center → Import listings → the generated *.import.csv
 // The prices come from the command line only (they live in the Licensing service, never in this
 // public repo). The optional-support note is read from internal/ui/web/packs.js so the store

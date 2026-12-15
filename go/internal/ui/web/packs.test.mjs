@@ -54,14 +54,14 @@ test('plan prices: savings and lifetime maths come from the service prices', () 
   vm.createContext(c);
   vm.runInContext(src2.replace(/^'use strict';/, '') + '\nthis.__p = { planMoney, yearlySaving, lifetimeYears, priceRange };', c);
   const p = c.__p;
-  assert.equal(p.yearlySaving(999, 4999), 58);       // 12 x 9.99 = 119.88 vs 49.99
-  assert.equal(p.yearlySaving(0, 4999), 0);           // unknown price claims nothing
+  assert.equal(p.yearlySaving(1000, 5000), 58);      // 12 x 10.00 = 120.00 vs 50.00
+  assert.equal(p.yearlySaving(0, 5000), 0);           // unknown price claims nothing
   assert.equal(p.yearlySaving(100, 1300), 0);         // never a negative saving
-  assert.equal(p.lifetimeYears(14999, 4999), 3);
-  assert.equal(p.lifetimeYears(0, 4999), 0);
+  assert.equal(p.lifetimeYears(15000, 5000), 3);
+  assert.equal(p.lifetimeYears(0, 5000), 0);
   assert.equal(p.planMoney(0, 'USD', 'en-US'), '');
-  assert.equal(p.planMoney(4999, 'USD', 'en-US'), '$49.99');
-  const r = p.priceRange([{ price_cents: 999, currency: 'USD' }, { price_cents: 14999 }, { price_cents: null }]);
-  assert.deepEqual([r.lo, r.hi, r.currency], [999, 14999, 'USD']);
+  assert.equal(p.planMoney(5000, 'USD', 'en-US'), '$50.00');
+  const r = p.priceRange([{ price_cents: 1000, currency: 'USD' }, { price_cents: 15000 }, { price_cents: null }]);
+  assert.deepEqual([r.lo, r.hi, r.currency], [1000, 15000, 'USD']);
   assert.equal(p.priceRange([{}]), null);
 });
