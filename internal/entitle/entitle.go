@@ -222,6 +222,31 @@ func Job(j settings.Job, paid func(license.Feature) bool) Verdict {
 	return Verdict{OK: true}
 }
 
+// FreeJobLimit is how many saved manual jobs the free tier holds. More jobs
+// are the paid sync feature.
+const FreeJobLimit = 2
+
+// MoreJobs judges adding a job when n jobs already exist.
+func MoreJobs(n int, paid func(license.Feature) bool) Verdict {
+	if n < FreeJobLimit || paid(FeatureSync) {
+		return Verdict{OK: true}
+	}
+	return Verdict{Feature: FeatureSync, Reason: "The free app keeps up to two saved jobs. More are a paid feature."}
+}
+
+// ManualRunInterval is the shortest time between two runs of one saved job in
+// the free tier. Running more often is the paid automation feature.
+const ManualRunInterval = 24 * time.Hour
+
+// ManualRun judges a manual run of a job whose last run started at last
+// (zero if never). It also returns when the next free run is allowed.
+func ManualRun(last, now time.Time, paid func(license.Feature) bool) (Verdict, time.Time) {
+	if last.IsZero() || now.Sub(last) >= ManualRunInterval || paid(FeatureAutomation) {
+		return Verdict{OK: true}, time.Time{}
+	}
+	return Verdict{Feature: FeatureAutomation, Reason: "The free app runs each saved job once a day. Running it more often is a paid feature."}, last.Add(ManualRunInterval)
+}
+
 // FreeRemoteCooldown is how often the free account may be changed.
 const FreeRemoteCooldown = 24 * time.Hour
 

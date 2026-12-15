@@ -226,3 +226,36 @@ func TestSplitName(t *testing.T) {
 		}
 	}
 }
+
+func TestFreeKeepsTwoJobs(t *testing.T) {
+	none := func(license.Feature) bool { return false }
+	for n, want := range map[int]bool{0: true, 1: true, 2: false, 5: false} {
+		if got := MoreJobs(n, none).OK; got != want {
+			t.Errorf("with %d jobs: ok=%v want %v", n, got, want)
+		}
+	}
+	if v := MoreJobs(2, none); v.Feature != FeatureSync || v.Reason == "" {
+		t.Fatalf("%+v", v)
+	}
+	if !MoreJobs(9, func(f license.Feature) bool { return f == FeatureSync }).OK {
+		t.Fatal("paid has no limit")
+	}
+}
+
+func TestManualRunOncePerDay(t *testing.T) {
+	none := func(license.Feature) bool { return false }
+	t0 := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	if v, _ := ManualRun(time.Time{}, t0, none); !v.OK {
+		t.Fatal("the first run is free")
+	}
+	v, next := ManualRun(t0, t0.Add(23*time.Hour), none)
+	if v.OK || v.Feature != FeatureAutomation || !next.Equal(t0.Add(24*time.Hour)) {
+		t.Fatalf("within a day: %+v %v", v, next)
+	}
+	if v, _ := ManualRun(t0, t0.Add(24*time.Hour), none); !v.OK {
+		t.Fatal("after a day it runs")
+	}
+	if v, _ := ManualRun(t0, t0.Add(time.Minute), func(f license.Feature) bool { return f == FeatureAutomation }); !v.OK {
+		t.Fatal("paid runs as often as it likes")
+	}
+}

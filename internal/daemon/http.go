@@ -516,6 +516,9 @@ func (d *Daemon) createJob(w http.ResponseWriter, r *http.Request) {
 	}
 	d.fillBackup(&j, nil)
 	if !d.update(w, func(s *settings.Settings) error {
+		if v := entitle.MoreJobs(len(s.Jobs), d.paid); !v.OK {
+			return gateError{v}
+		}
 		if err := d.claimInto(s, j.Source, j.Dest); err != nil {
 			return err
 		}

@@ -311,3 +311,74 @@ func TestRunnerRefusesWithNotEntitled(t *testing.T) {
 func validBackup() *settings.BackupOptions {
 	return &settings.BackupOptions{ID: "11111111-2222-3333-4444-555555555555", Namespace: "n", Template: "custom"}
 }
+
+// The free app holds two saved jobs; the third is the paywall, and only the first two run when unpaid.
+func TestThirdJobIsPaidAndOnlyTwoRun(t *testing.T) {
+	d, priv := freeDaemon(t)
+	_, err := d.store.Update(func(s *settings.Settings) error {
+		s.Prefs.FreeTierSeen = true
+		for _, id := range []string{"a", "b"} {
+			s.Jobs = append(s.Jobs, settings.Job{ID: id, Name: id, Kind: settings.KindCopy, Source: "gdrive:x", Dest: "/tmp/" + id})
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, b := post(d.createJob, `{"name":"c","kind":"copy","source":"gdrive:x","dest":"/tmp/c"}`)
+	if code != 402 || b["feature"] != "sync" {
+		t.Fatalf("third job: %d %v", code, b)
+	}
+	_, _ = d.store.Update(func(s *settings.Settings) error {
+		s.Jobs = append(s.Jobs, settings.Job{ID: "c", Name: "c", Kind: settings.KindCopy, Source: "gdrive:x", Dest: "/tmp/c"})
+		return nil
+	}) // a third job from a lapsed licence
+	if err := d.jobAllowed(settings.Job{ID: "b", Source: "gdrive:x", Dest: "/tmp/b"}, "manual"); err != nil {
+		t.Fatalf("second job runs: %v", err)
+	}
+	if err := d.jobAllowed(settings.Job{ID: "c", Source: "gdrive:x", Dest: "/tmp/c"}, "manual"); err == nil {
+		t.Fatal("the third job does not run unpaid")
+	}
+	grant(t, d, priv, license.FeatureAll)
+	if err := d.jobAllowed(settings.Job{ID: "c", Source: "gdrive:x", Dest: "/tmp/c"}, "manual"); err != nil {
+		t.Fatalf("paid third job: %v", err)
+	}
+}
+
+// A saved job runs by hand once a day when unpaid; paid and kept jobs are not limited.
+func TestManualRunOncePerDayUnpaid(t *testing.T) {
+	d, priv := freeDaemon(t)
+	clock := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	old := now
+	now = func() time.Time { return clock }
+	t.Cleanup(func() { now = old })
+	last := map[string]time.Time{}
+	d.lastRunFn = func(id string) time.Time { return last[id] }
+	_, _ = d.store.Update(func(s *settings.Settings) error {
+		s.Prefs.FreeTierSeen, s.Prefs.Kept = true, []string{"old"}
+		return nil
+	})
+	j := settings.Job{ID: "a", Source: "gdrive:x", Dest: "/tmp/a"}
+	if err := d.jobAllowed(j, "manual"); err != nil {
+		t.Fatalf("first run: %v", err)
+	}
+	last["a"] = clock
+	clock = clock.Add(2 * time.Hour)
+	var pw paywallError
+	if err := d.jobAllowed(j, "manual"); !errors.As(err, &pw) || pw.v.Feature != license.FeatureAutomation {
+		t.Fatalf("second run within a day: %v", err)
+	}
+	clock = clock.Add(23 * time.Hour)
+	if err := d.jobAllowed(j, "manual"); err != nil {
+		t.Fatalf("a day later: %v", err)
+	}
+	last["old"] = clock
+	if err := d.jobAllowed(settings.Job{ID: "old", Source: "gdrive:x", Dest: "/tmp/o"}, "manual"); err != nil {
+		t.Fatalf("a kept job is not limited: %v", err)
+	}
+	last["a"] = clock
+	grant(t, d, priv, license.FeatureAll)
+	if err := d.jobAllowed(j, "manual"); err != nil {
+		t.Fatalf("paid: %v", err)
+	}
+}

@@ -59,16 +59,17 @@ type Handshake struct {
 
 // Daemon is the running process.
 type Daemon struct {
-	store  *settings.Store
-	mounts *mounts.Manager
-	runner *jobs.Runner
-	sched  *jobs.Scheduler
-	vols   *volumes.Watcher
-	engine *backup.Engine
-	portal portal
-	rc     rcl.Caller
-	hub    *hub
-	lic    *license.Manager
+	store     *settings.Store
+	mounts    *mounts.Manager
+	runner    *jobs.Runner
+	sched     *jobs.Scheduler
+	vols      *volumes.Watcher
+	engine    *backup.Engine
+	portal    portal
+	rc        rcl.Caller
+	hub       *hub
+	lic       *license.Manager
+	lastRunFn func(id string) time.Time // tests
 
 	plansMu    sync.Mutex
 	plansCache []license.Plan

@@ -2,7 +2,7 @@
 
 Owner decision, 2026-12-14. The same structure on Apple (iOS, macOS, tvOS, watchOS), Windows, Android and Linux.
 
-- **Free:** a single-remote cloud mount. ONE storage account ("remote"), with optional encryption (crypt layers and aliases on it do **not** count as more remotes), basic File Provider / drive integration for it, and **manual** copy/sync/move jobs between that account and local folders (the remote limit applies to them too: one source, one destination, and each is a local folder or the free account). Reading, downloading, browsing and restoring your own data is free, always. Encryption itself is never gated.
+- **Free:** a single-remote cloud mount. ONE storage account ("remote"), with optional encryption (crypt layers and aliases on it do **not** count as more remotes), basic File Provider / drive integration for it, and up to **two saved manual** copy/sync/move jobs between that account and local folders (more jobs are paid; each job can be run by hand **once a day**, running it more often is paid; the remote limit applies to them too: one source, one destination, and each is a local folder or the free account). Reading, downloading, browsing and restoring your own data is free, always. Encryption itself is never gated.
 - **Paid:** a second remote, every power tool (including the macOS FSKit Finder volume), versioned backups, and **all automation** (nothing that runs by itself is free: scheduled and background sync, Photos auto-backup, watched folders, run-at-start, run-when-a-drive-is-plugged-in, App Intents triggers).
 - **Changing the free account is limited to once a day**, so one account cannot be rotated through many.
 - Paid features are always labelled paid, described as optional, and the paywall carries the optional-support note (funds new features and the fixes each new device and OS needs; one person, 24+ apps, spare time; the free app stays free). No prices in the app text or this repo: prices come from the store (StoreKit) or Stripe at purchase.
@@ -41,7 +41,7 @@ The rule is in code twice, with the same cases in both test suites: `internal/en
 | Offline pins that keep themselves fresh | n/a | `OfflineMirrorEngine` auto refresh |
 | Watch sync (automatic phone to watch) | n/a | `WatchSyncEngine` (see gap table) |
 
-Not automation, stays free: opening a drive, **mounting automatically at login** (owner confirmed), manual upload/download/copy/move in the file manager, **manual copy/sync/move/bisync jobs** (owner confirmed; limited to the free account and local folders), Time Portal browsing and restoring.
+Not automation, stays free: opening a drive, **mounting automatically at login** (owner confirmed), manual upload/download/copy/move in the file manager, **up to two manual copy/sync/move/bisync jobs** (owner, 2026-12-14; limited to the free account and local folders; the third is paid, and when unpaid only the first two run; each runs by hand at most once every 24 hours, counted from when the last run started, and a refused run says when the next is allowed), Time Portal browsing and restoring.
 
 A job started by anything other than the Run button is automation, whatever the job lists; a versioned **backup** (history, Time Portal records) is the paid "backups" feature even when run by hand. (Not asked explicitly: I treated backups as a power tool. **OWNER** may say a manual backup is free.)
 
@@ -64,7 +64,7 @@ Today **there is no free tier**: `SubscriptionGateView` shows a paywall for ever
 | Photos **restore** to Photos | locked | **F** | |
 | Photos **backup** (manual or auto) | locked | **P** (auto = automation) | `PhotosBackupManager` |
 | Scheduled / background sync, BG tasks | locked | **P** automation | `ScheduledSyncManager` lines guarding BG tasks |
-| Manual copy/sync/move/bisync tasks (free account + local folders) | locked | **F** | `AddScheduledSyncView` without triggers |
+| Manual copy/sync/move/bisync tasks (up to 2 saved; free account + local folders) | locked | **F** | `AddScheduledSyncView` without triggers |
 | Backup wizard / versioned backups | locked | **P** `backups` | `BackupSetupWizard` |
 | Folder watching, App Intents triggers, run-on-launch | locked | **P** automation | |
 | Media gallery viewing (photos/audio/video of the free remote) | locked | **F** | reading |
@@ -91,7 +91,7 @@ Today (`windows-paid` branch): **free:** drives (Cloud Files on Windows, FUSE on
 | One drive/remote, browse, copy, download | F | **F** | |
 | Crypt/alias over the free remote | F | **F** | `entitle.Roots` |
 | 2nd+ storage account (drive, job, new remote) | F | **P** `remotes` | `claimInto`, `configGate`; read-only fallback `mounts.Config.ForceReadOnly` |
-| Manual copy/sync/move/bisync jobs | F | **F**, limited to the free account and local folders | `Runner.Allow` still applies the remote limit |
+| Manual copy/sync/move/bisync jobs | F | **F: up to 2 saved jobs**, free account and local folders only | `Runner.Allow` still applies the remote limit |
 | Backups with version history | F | **P** `sync` | `createJob`/`updateJob`, `Runner.Allow` |
 | Every, daily, at start, when a drive is plugged in | F | **P** `automation` | `Runner.Allow` (so the scheduler and volume watcher are covered), `createJob`/`updateJob` |
 | Time Portal browse and restore | F | **F** | untouched |

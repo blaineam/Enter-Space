@@ -124,6 +124,19 @@ func (d *Daemon) jobAllowed(j settings.Job, reason string) error {
 	if doc.Prefs.IsKept(j.ID) {
 		return nil
 	}
+	// Unpaid, only the first two saved jobs run (a lapsed licence with more).
+	if !d.paid(license.FeatureSync) {
+		for i, x := range doc.Jobs {
+			if x.ID == j.ID && i >= entitle.FreeJobLimit {
+				return jobsNE(entitle.MoreJobs(i, d.paid))
+			}
+		}
+	}
+	if reason == "manual" {
+		if v, _ := entitle.ManualRun(d.lastRun(j.ID), now(), d.paid); !v.OK {
+			return jobsNE(v)
+		}
+	}
 	judged := settings.Job{ID: j.ID, Backup: j.Backup, Triggers: manualTriggers(j.Triggers, reason)}
 	if reason != "manual" {
 		judged.Triggers = j.Triggers
@@ -241,4 +254,15 @@ func (d *Daemon) putFreeRemote(w http.ResponseWriter, r *http.Request) {
 	}
 	d.hub.notify()
 	writeJSON(w, d.licenseDoc())
+}
+
+// lastRun is when the job last started (zero if never).
+func (d *Daemon) lastRun(id string) time.Time {
+	if d.lastRunFn != nil {
+		return d.lastRunFn(id)
+	}
+	if d.runner == nil {
+		return time.Time{}
+	}
+	return d.runner.LastStart(id)
 }
