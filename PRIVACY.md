@@ -9,4 +9,4 @@ This program will not transfer any information to other networked systems unless
 - On Android, the app asks for network access, to run in the background and start with the phone, and to post notifications. "All files access" is optional and used only for backing up or syncing files on the phone and its USB drives. Connected drives are offered to other apps through Android's file picker: an app gets only what you pick there. A saved configuration password is encrypted with a key in the Android Keystore. App data is excluded from Android's cloud backup.
 - Backups write a record of each run (file names, sizes, dates and checksums) into the backup destination you chose.
 
-Questions: [open an issue](https://github.com/blaineam/enter-space-light/issues), without personal data.
+Questions: [open an issue](https://github.com/blaineam/enter-space/issues), without personal data.

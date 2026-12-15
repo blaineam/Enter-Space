@@ -16,7 +16,7 @@ updates:
           - "minor"
           - "patch"
   - package-ecosystem: "gomod"
-    directory: "/"
+    directory: "/go"
     schedule:
       interval: "weekly"
     cooldown:

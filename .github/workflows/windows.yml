@@ -1,0 +1,154 @@
+name: Windows
+
+# One workflow per platform area: it runs only when that area (or the shared Go
+# engine it is built from) changes, so Apple-only changes cost nothing here.
+on:
+  workflow_dispatch:   # also started by dependabot-automerge.yml after it merges
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - 'go/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - 'go/**'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-windows:
+    name: End-to-end, real drives (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+      - name: Structure layouts match the Windows SDK header
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo internal\cloudfiles\cfapi\testdata\layout.c /Fe:layout.exe || exit /b 1
+          layout.exe > layout.txt || exit /b 1
+          fc /w layout.txt internal\cloudfiles\cfapi\testdata\layout.txt
+      - name: Windows unit tests
+        run: go test -count=1 ./internal/cloudfiles/... ./internal/mounts/... ./internal/settings/...
+      # The paid tabs in a real Chrome (preinstalled on the runner): locked
+      # views, unlocking with a key, then each pack end to end over a seeded
+      # folder. Its own process, because it starts a second daemon.
+      - name: Paid tabs click-through (Chrome)
+        shell: pwsh
+        env:
+          ESL_E2E_UI: "1"
+          CGO_ENABLED: "0"
+          ESL_UI_SHOTS: ${{ github.workspace }}/ui-shots
+        run: |
+          npm install --no-save --prefix "$env:RUNNER_TEMP/pw" playwright-core
+          $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
+          go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: paid-tabs-screenshots
+          path: ui-shots
+          if-no-files-found: ignore
+      # The same click-through against a simulated cloud: latency, a bandwidth
+      # cap, rate limiting (429), 503s, a large archive, and a real video.
+      - name: Paid tabs click-through on a simulated cloud (Chrome)
+        shell: pwsh
+        env:
+          ESL_E2E_UI: "1"
+          ESL_UI_BACKEND: sim
+          CGO_ENABLED: "0"
+          ESL_UI_SHOTS: ${{ github.workspace }}/ui-shots-sim
+        run: |
+          $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
+          go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
+      - name: Keep the simulated-cloud screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: paid-tabs-screenshots-sim
+          path: ui-shots-sim
+          if-no-files-found: ignore
+
+      - name: The cloud drive (end to end)
+        shell: pwsh
+        env:
+          ESL_E2E_SHELL: "1"
+          ESL_E2E_CLOUD: "1"
+          CGO_ENABLED: "0"
+        run: go test -tags e2e -count=1 -timeout 15m -run TestE2E -v ./internal/daemon
+
+  # Real programs against the built-in drive (LibreOffice, Vim, the Recycle
+  # Bin, Defender…), on x64 and on Windows 11 on Arm.
+  windows-apps:
+    name: Real apps on the built-in drive (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go/go.mod
+      # The paid tabs on Windows 11 on Arm, in the Edge that ships with it
+      # (Chrome has no Arm build on the runner). Local folder first, then a
+      # simulated cloud with throttling, rate limits and a real video.
+      - name: Paid tabs click-through (Edge, Arm)
+        if: matrix.os == 'windows-11-arm'
+        shell: pwsh
+        env:
+          ESL_E2E_UI: "1"
+          CGO_ENABLED: "0"
+          ESL_BROWSER_CHANNEL: msedge
+          ESL_UI_SHOTS: ${{ github.workspace }}/ui-shots-arm
+        run: |
+          if (-not (Get-Command node -ErrorAction SilentlyContinue)) { choco install nodejs-lts -y --no-progress; $env:Path += ";C:\Program Files\nodejs" }
+          npm install --no-save --prefix "$env:RUNNER_TEMP/pw" playwright-core
+          $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
+          go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:ESL_UI_BACKEND = "sim"
+          $env:ESL_UI_SHOTS = "${{ github.workspace }}/ui-shots-arm-sim"
+          go test -tags e2e -count=1 -timeout 15m -run TestE2EPacksUI -v ./internal/daemon
+      - name: Keep the Arm screenshots
+        if: always() && matrix.os == 'windows-11-arm'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: paid-tabs-screenshots-arm
+          path: |
+            ui-shots-arm
+            ui-shots-arm-sim
+          if-no-files-found: ignore
+      - name: Install LibreOffice and Vim
+        shell: pwsh
+        run: choco install libreoffice-fresh vim -y --no-progress
+      - name: The built-in drive and real apps
+        shell: pwsh
+        env:
+          # x64 runs the drive's own suite in the job above; Arm runs it here.
+          ESL_E2E_SHELL: "1"
+          ESL_E2E_CLOUD: ${{ matrix.os == 'windows-11-arm' && '1' || '' }}
+          ESL_E2E_APPS: "1"
+          # On Arm a package may be missing: that is reported as skipped.
+          ESL_E2E_REQUIRE: ${{ matrix.os == 'windows-latest' && 'libreoffice,vim' || '' }}
+          CGO_ENABLED: "0"
+        run: go test -tags e2e -count=1 -timeout 40m -run TestE2E -v ./internal/daemon

@@ -1,0 +1,76 @@
+name: Linux
+
+# One workflow per platform area: it runs only when that area (or the shared Go
+# engine it is built from) changes, so Apple-only changes cost nothing here.
+on:
+  workflow_dispatch:   # also started by dependabot-automerge.yml after it merges
+  push:
+    branches: [main]
+    paths:
+      - 'linux/**'
+      - 'go/**'
+      - '.github/workflows/linux.yml'
+  pull_request:
+    paths:
+      - 'linux/**'
+      - 'go/**'
+      - '.github/workflows/linux.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Linux packages (.deb, .rpm, .tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+      - name: Build the Linux targets
+        run: OUT=dist go/scripts/build.sh 0.0.0-ci linux/amd64 linux/arm64
+      # The same script the release runs, so packaging breaks here, not on a tag.
+      - name: Package the Linux builds
+        run: linux/scripts/package-linux.sh 0.0.0-ci
+      - name: Install the .deb and run it
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y go/out/enter-space-light_*_amd64.deb
+          command -v esl
+          esl version | grep -F "0.0.0"
+          test -f /usr/share/applications/enter-space-light.desktop
+
+  e2e-linux:
+    name: End-to-end, real FUSE mount (Linux)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+      - name: Install FUSE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3
+          ls -l /dev/fuse
+      - name: End-to-end
+        env:
+          ESL_E2E_MOUNT: "1"
+        run: go test -tags e2e -count=1 -timeout 15m -run TestE2E -v ./internal/daemon
+      # Libraries of 20,000 photos, 5,000 songs and 400 movies listed through
+      # real rclone from a simulated cloud with latency, a bandwidth cap, 429
+      # rate limiting and 503s. Totals must match the storage exactly.
+      - name: Large libraries on a simulated cloud
+        env:
+          ESL_SIM_SCALE: large
+        run: go test -count=1 -timeout 25m -run 'TestLargeLibraries|TestDoppelOverASlowCloud|TestStreamingARealVideo' -v ./internal/packs
+      - name: A drive this process serves can be used by this process
+        run: go test -tags e2e -count=5 -timeout 5m ./internal/linuxmount

@@ -54,7 +54,7 @@ jobs:
           SETTLE_SECONDS: "240"     # let every workflow get as far as being listed
           POLL_SECONDS: "60"
           LIMIT_SECONDS: "10800"    # give up after 3 hours of waiting
-          AFTER_MERGE: "ci.yml"
+          AFTER_MERGE: "go.yml linux.yml windows.yml android.yml"
           AFTER_LIMIT_SECONDS: "5400"
         shell: bash
         run: |

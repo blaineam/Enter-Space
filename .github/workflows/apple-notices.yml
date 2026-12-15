@@ -1,0 +1,41 @@
+name: Apple legal texts and third-party notices
+
+# Fails when a dependency manifest changed but THIRD_PARTY_NOTICES.txt was not
+# regenerated (Scripts/legal/generate-notices.py). No Go toolchain or network
+# needed: the check compares a fingerprint of the manifests.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apple/EnterSpace.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+      - 'apple/EnterSpaceShared/rclone/go.mod'
+      - 'apple/EnterSpaceShared/rclone/go.sum'
+      - 'apple/EnterSpaceShared/rclone/scryptcache/go.mod'
+      - 'apple/Scripts/legal/**'
+      - 'apple/THIRD_PARTY_NOTICES.txt'
+      - 'apple/EnterSpaceShared/Legal/**'
+      - 'apple/EnterSpaceShared/LegalSupport.swift'
+      - 'apple/AppStore/privacy-policy-text.*.txt'
+  pull_request:
+    paths:
+      - 'apple/EnterSpace.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+      - 'apple/EnterSpaceShared/rclone/go.mod'
+      - 'apple/EnterSpaceShared/rclone/go.sum'
+      - 'apple/EnterSpaceShared/rclone/scryptcache/go.mod'
+      - 'apple/Scripts/legal/**'
+      - 'apple/THIRD_PARTY_NOTICES.txt'
+      - 'apple/EnterSpaceShared/Legal/**'
+      - 'apple/EnterSpaceShared/LegalSupport.swift'
+      - 'apple/AppStore/privacy-policy-text.*.txt'
+
+jobs:
+  notices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Notices match the dependency manifests
+        run: python3 apple/Scripts/legal/generate-notices.py --check
+      - name: Terms text and constants agree (no placeholders)
+        run: bash apple/Scripts/legal/check-placeholders.sh

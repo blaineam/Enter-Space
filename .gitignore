@@ -2,6 +2,9 @@
 /out/
 *.exe
 *.msi
-/esl
-packaging/windows/winfsp.msi
+/go/esl
+windows/packaging/winfsp.msi
 .DS_Store
+
+# a local clone of the rclone fork, sibling of apple/ in the build scripts (see apple/EnterSpaceShared/rclone)
+/rclone-fork/

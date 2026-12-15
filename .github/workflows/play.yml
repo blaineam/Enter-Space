@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: inputs.action == 'bundle'
         with:
-          go-version-file: go.mod
+          go-version-file: go/go.mod
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: inputs.action == 'bundle'
         with:
@@ -55,7 +55,7 @@ jobs:
           umask 077
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=esl\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/keystore.properties
-          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" ./scripts/build-android.sh "$(git describe --tags --abbrev=0)" play
+          ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" android/scripts/build-android.sh "$(git describe --tags --abbrev=0)" play
 
       - name: Google Play
         env:

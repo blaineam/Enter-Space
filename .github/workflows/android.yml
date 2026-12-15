@@ -1,0 +1,44 @@
+name: Android
+
+# One workflow per platform area: it runs only when that area (or the shared Go
+# engine it is built from) changes, so Apple-only changes cost nothing here.
+on:
+  workflow_dispatch:   # also started by dependabot-automerge.yml after it merges
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'go/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'go/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android app (build and lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The device tests need an emulator; Soren runs those (soren.config.mjs).
+      - name: Build the engine and the APK
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" android/scripts/build-android.sh 0.0.0-ci debug
+      - name: Lint, and compile the device tests
+        working-directory: android
+        run: ./gradlew --no-daemon -q lintDebug assembleDebugAndroidTest

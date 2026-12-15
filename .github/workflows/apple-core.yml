@@ -1,0 +1,172 @@
+name: Apple shared core (Rust)
+
+on:
+  workflow_dispatch:
+  push:
+    # cross-platform is where the port is developed — it must get CI, or the
+    # branch accumulates unverified work and only breaks at merge time.
+    branches: [main, cross-platform]
+    paths:
+      - 'apple/core/**'
+      - '.github/workflows/apple-core.yml'
+  pull_request:
+    paths:
+      - 'apple/core/**'
+      - '.github/workflows/apple-core.yml'
+
+concurrency:
+  group: apple-core-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  # scripts/env.sh redirects CARGO_TARGET_DIR out of iCloud on dev machines. On a
+  # runner that redirect points somewhere Swatinem/rust-cache does not look, so
+  # the cache would miss forever ("No cache found" on every run). env.sh honours
+  # an existing value, so pin it back to the workspace here.
+  CARGO_TARGET_DIR: ${{ github.workspace }}/apple/core/target
+
+jobs:
+  test:
+    name: Test and lint
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apple/core
+
+      - name: Format
+        working-directory: apple/core
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        working-directory: apple/core
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        working-directory: apple/core
+        run: cargo test --all
+
+  cross-check:
+    name: Cross-compile check
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      # The target lists live in apple/core/scripts/env.sh and are read from there
+      # rather than duplicated here. A hardcoded copy is what broke this job on
+      # its first run: env.sh declared the tvOS targets, the workflow did not
+      # install them, and check-targets.sh correctly refused to run. Deriving the
+      # list makes that drift impossible rather than merely detectable.
+      - name: Install Rust and targets
+        working-directory: apple/core
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          source scripts/env.sh
+          rustup target add \
+            "${APPLE_TARGETS[@]}" "${WINDOWS_TARGETS[@]}" "${ANDROID_TARGETS[@]}"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apple/core
+
+      # cargo check does not link, so MSVC and Android targets are checkable on
+      # macOS. Real Windows binaries are produced by the windows job below.
+      # Every Apple target including tvOS has prebuilt std on stable — nothing
+      # is skipped, so a green result here really means all 11 compile.
+      - name: Check all targets
+        working-directory: apple/core
+        run: ./scripts/check-targets.sh all
+
+  bindings:
+    name: Bindings are current
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apple/core
+
+      # Generated bindings are committed because Xcode Cloud has no Rust
+      # toolchain. This job is what keeps them honest.
+      - name: Staleness guard
+        working-directory: apple/core
+        run: ./scripts/check-staleness.sh
+
+      - name: Regeneration is idempotent
+        working-directory: apple/core
+        run: |
+          ./scripts/regen-bindings.sh
+          if ! git diff --exit-code -- generated/; then
+            echo "::error::regen-bindings.sh produced different output than what is committed."
+            echo "Run apple/core/scripts/regen-bindings.sh and commit the result."
+            exit 1
+          fi
+
+  windows:
+    name: Windows ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Both arches are first-class. arm64 is NOT a "check occasionally"
+          # target — running it on every commit is the only thing that keeps it
+          # from silently breaking.
+          - arch: amd64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - arch: arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apple/core
+          key: ${{ matrix.target }}
+
+      - name: Build
+        working-directory: apple/core
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Test
+        working-directory: apple/core
+        run: cargo test --target ${{ matrix.target }}
+
+      - name: Upload library
+        uses: actions/upload-artifact@v5
+        with:
+          name: enterspace-core-${{ matrix.arch }}
+          path: |
+            core/target/${{ matrix.target }}/release/enterspace_core.dll
+            core/target/${{ matrix.target }}/release/enterspace_core.lib
+          if-no-files-found: error
+          # Nothing downloads these; they count against the private repo's 2 GB Actions storage.
+          retention-days: 1

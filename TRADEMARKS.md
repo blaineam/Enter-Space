@@ -1,6 +1,6 @@
 # Trademarks
 
-The code is GPL-3.0: you may fork it, change it and redistribute it under that license.
+The code is AGPL-3.0: you may fork it, change it and redistribute it under that license.
 
 The names **"Enter Space"** and **"Enter Space Light"** and the Enter Space icon are not part of that license. They identify the official builds published by Blaine Miller.
 

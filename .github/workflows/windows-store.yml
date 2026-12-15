@@ -12,7 +12,7 @@ on:
         description: "X.Y.Z (default: the newest tag)"
         required: false
   pull_request:
-    paths: ["packaging/windows/msix/**", ".github/workflows/windows-store.yml"]
+    paths: ["windows/packaging/msix/**", ".github/workflows/windows-store.yml"]
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version-file: go/go.mod
 
       - name: Version
         id: v
@@ -40,7 +40,7 @@ jobs:
 
       - name: Build
         shell: bash
-        run: OUT=dist ./scripts/build.sh "${{ steps.v.outputs.version }}" windows/amd64 windows/arm64
+        run: OUT=dist go/scripts/build.sh "${{ steps.v.outputs.version }}" windows/amd64 windows/arm64
 
       - name: Pack
         shell: pwsh
@@ -51,8 +51,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $v = '${{ steps.v.outputs.version }}'
-          packaging/windows/msix/pack.ps1 -Arch x64 -BinDir "dist/esl-$v-windows-amd64" -OutDir msix-out -Version $v
-          packaging/windows/msix/pack.ps1 -Arch arm64 -BinDir "dist/esl-$v-windows-arm64" -OutDir msix-out -Version $v
+          windows/packaging/msix/pack.ps1 -Arch x64 -BinDir "dist/esl-$v-windows-amd64" -OutDir msix-out -Version $v
+          windows/packaging/msix/pack.ps1 -Arch arm64 -BinDir "dist/esl-$v-windows-arm64" -OutDir msix-out -Version $v
 
       # Registered as Windows would install it, so the manifest, the command-line alias and the
       # packaged behaviour are checked for real (the x64 layout runs on this x64 runner).

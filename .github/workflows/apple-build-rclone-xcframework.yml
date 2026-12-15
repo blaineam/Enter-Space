@@ -1,0 +1,117 @@
+name: Apple - build rclone.xcframework
+
+on:
+  # Manual trigger
+  workflow_dispatch:
+
+  # # Auto-trigger when build script or Go module files change
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - 'apple/EnterSpaceShared/rclone/build-rclone.sh'
+  #     - 'apple/EnterSpaceShared/rclone/rclone.go'
+  #     - 'apple/EnterSpaceShared/rclone/go.mod'
+  #     - 'apple/EnterSpaceShared/rclone/go.sum'
+  #     - '.github/workflows/build-rclone-xcframework.yml'
+
+  # # Daily check to catch rclone fork updates
+  # schedule:
+  #   - cron: '0 6 * * 1'  # 6 AM UTC every Monday
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout the monorepo
+        uses: actions/checkout@v5
+
+      - name: Clone rclone fork
+        run: |
+          # build-rclone.sh expects rclone-fork at $SCRIPT_DIR/../../../rclone-fork (the repo root here)
+          # SCRIPT_DIR = $GITHUB_WORKSPACE/apple/EnterSpaceShared/rclone
+          # So ../../../rclone-fork = $GITHUB_WORKSPACE/rclone-fork
+          git clone --depth=1 https://github.com/blaineam/rclone.git "$GITHUB_WORKSPACE/rclone-fork"
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache-dependency-path: apple/EnterSpaceShared/rclone/go.sum
+
+      - name: Compute cache key
+        id: cache-key
+        run: |
+          RCLONE_SHA=$(git -C "$GITHUB_WORKSPACE/rclone-fork" rev-parse HEAD)
+          BUILD_HASH=$(shasum apple/EnterSpaceShared/rclone/build-rclone.sh | awk '{print $1}' | cut -c1-8)
+          CACHE_KEY="${RCLONE_SHA}-${BUILD_HASH}"
+          CACHE_TAG="xcfw-$(echo "$CACHE_KEY" | cut -c1-48)"
+          echo "rclone_sha=$RCLONE_SHA" >> "$GITHUB_OUTPUT"
+          echo "build_hash=$BUILD_HASH" >> "$GITHUB_OUTPUT"
+          echo "cache_tag=$CACHE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Cache tag: $CACHE_TAG (rclone@${RCLONE_SHA:0:8}, build-script@${BUILD_HASH})"
+
+      - name: Check if already cached
+        id: check-cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.cache-key.outputs.cache_tag }}"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -q "rclone.xcframework.tar.gz"; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+            echo "✅ Cache already exists for $TAG — skipping build"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+            echo "Cache miss for $TAG — will build"
+          fi
+
+      - name: Build rclone.xcframework
+        if: steps.check-cache.outputs.hit != 'true'
+        run: |
+          cd apple/EnterSpaceShared/rclone
+          /bin/sh build-rclone.sh
+          echo "--- Build complete ---"
+          ls -lh rclone.xcframework/
+
+      - name: Upload to GitHub Releases
+        if: steps.check-cache.outputs.hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.cache-key.outputs.cache_tag }}"
+          RCLONE_SHA="${{ steps.cache-key.outputs.rclone_sha }}"
+          BUILD_HASH="${{ steps.cache-key.outputs.build_hash }}"
+
+          # Compress
+          tar -czf /tmp/rclone.xcframework.tar.gz \
+            -C apple/EnterSpaceShared/rclone rclone.xcframework
+          echo "Compressed size: $(du -sh /tmp/rclone.xcframework.tar.gz | cut -f1)"
+
+          # Create release + upload
+          gh release create "$TAG" \
+            --title "xcfw cache rclone@${RCLONE_SHA:0:8}" \
+            --notes "Automated xcframework cache — rclone: ${RCLONE_SHA:0:8}, build-script: ${BUILD_HASH}" \
+            --prerelease \
+            /tmp/rclone.xcframework.tar.gz
+
+          echo "✅ Uploaded rclone.xcframework to release $TAG"
+
+      - name: Clean up old cache releases
+        if: steps.check-cache.outputs.hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.cache-key.outputs.cache_tag }}"
+          # Delete all xcfw-* releases except the one we just created
+          gh release list --limit 50 --json tagName --jq '.[].tagName' \
+            | grep '^xcfw-' \
+            | grep -v "^${TAG}$" \
+            | while read -r old_tag; do
+                echo "Deleting old cache release: $old_tag"
+                gh release delete "$old_tag" --yes 2>/dev/null || true
+                git push origin ":refs/tags/$old_tag" 2>/dev/null || true
+              done

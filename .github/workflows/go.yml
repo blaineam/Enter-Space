@@ -1,0 +1,58 @@
+name: Go engine
+
+# One workflow per platform area: it runs only when that area (or the shared Go
+# engine it is built from) changes, so Apple-only changes cost nothing here.
+on:
+  workflow_dispatch:   # also started by dependabot-automerge.yml after it merges
+  push:
+    branches: [main]
+    paths:
+      - 'go/**'
+      - '.github/workflows/go.yml'
+  pull_request:
+    paths:
+      - 'go/**'
+      - '.github/workflows/go.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, unit tests, cross-compile (shared Go engine)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: UI script parses
+        run: |
+          node --check internal/ui/web/app.js
+          node --check internal/ui/web/packs.js
+          node --test internal/ui/web/packs.test.mjs
+      - name: Third-party notices are current
+        run: python3 scripts/gen-notices.py --check
+      - name: rclone command list is current
+        run: ./scripts/gen-rclonecli.sh && git diff --exit-code internal/rclonecli
+      - name: Unit tests (race)
+        run: go test -race -count=1 ./...
+      - name: Vet every target
+        run: |
+          set -e
+          for t in linux/amd64 linux/arm64 windows/amd64 windows/arm64; do
+            os="${t%/*}"; arch="${t#*/}"; tags=""
+                        echo "== $t"
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go vet $tags ./...
+          done
+      - name: Cross-compile release targets
+        run: OUT=dist ./scripts/build.sh 0.0.0-ci
