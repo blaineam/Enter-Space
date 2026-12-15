@@ -40,7 +40,7 @@ jobs:
       - name: Install the .deb and run it
         run: |
           sudo apt-get update
-          sudo apt-get install -y go/out/enter-space-light_*_amd64.deb
+          sudo apt-get install -y ./out/enter-space-light_*_amd64.deb
           command -v esl
           esl version | grep -F "0.0.0"
           test -f /usr/share/applications/enter-space-light.desktop
