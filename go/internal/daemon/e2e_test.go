@@ -173,7 +173,7 @@ func TestE2E(t *testing.T) {
 		must(t, err)
 		body, _ := io.ReadAll(resp.Body)
 		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "Enter Space Light") {
+		if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "<title>Enter Space</title>") {
 			t.Fatalf("login did not land on the UI: %d", resp.StatusCode)
 		}
 		if csp := resp.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self'") {
@@ -205,6 +205,17 @@ func TestE2E(t *testing.T) {
 			t.Fatalf("login code reused: %d", resp.StatusCode)
 		}
 	})
+
+	// The free tier does not allow scheduled jobs, backups or a second account,
+	// so the feature tests below run with an unlock minted for this sandbox. The
+	// "license" test removes it to prove a fresh install is locked, then restores it.
+	unlock := func(t *testing.T) {
+		t.Helper()
+		tok, err := license.Sign(licPriv, license.Claims{ID: "e2e-all", Features: []license.Feature{license.FeatureAll}})
+		must(t, err)
+		must(t, c.Do(http.MethodPut, "/api/license", map[string]string{"key": tok}, nil))
+	}
+	unlock(t)
 
 	t.Run("sync jobs", func(t *testing.T) {
 		src := filepath.Join(home, "src")
@@ -474,6 +485,7 @@ func TestE2E(t *testing.T) {
 			Features []string `json:"features"`
 			Problem  string   `json:"problem"`
 		}
+		must(t, c.Do(http.MethodDelete, "/api/license", nil, nil))
 		must(t, c.Do(http.MethodGet, "/api/license", nil, &doc))
 		if doc.Licensed || len(doc.Features) != 0 {
 			t.Fatalf("a fresh install must be unlicensed: %+v", doc)
@@ -497,6 +509,7 @@ func TestE2E(t *testing.T) {
 		if doc.Licensed {
 			t.Fatal("remove left the license in force")
 		}
+		unlock(t)
 	})
 
 	t.Run("bad input is rejected", func(t *testing.T) {
