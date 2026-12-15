@@ -164,8 +164,11 @@ type Prefs struct {
 	// drives and jobs exist at that moment are "kept": they keep working as
 	// they are (everyone who set up Enter Space Light before the free tier
 	// keeps everything they have set up). Kept holds their ids.
-	FreeTierSeen bool     `json:"freeTierSeen,omitempty"`
-	Kept         []string `json:"kept,omitempty"`
+	FreeTierSeen bool `json:"freeTierSeen,omitempty"`
+	// WasPaid is set once a paid licence was seen. When it later lapses the
+	// app picks one free account, hides the others and shows a banner.
+	WasPaid bool     `json:"wasPaid,omitempty"`
+	Kept    []string `json:"kept,omitempty"`
 	// LogLevel: "ERROR", "NOTICE" (default), "INFO", "DEBUG".
 	LogLevel string `json:"logLevel,omitempty"`
 }

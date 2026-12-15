@@ -102,8 +102,26 @@ async function refresh() {
   if ($('portal').classList.contains('on')) renderRestoreStatus();
 }
 
+// Shown when a subscription ended: the other storage accounts are remembered, one can be used.
+const LAPSED_NOTE = {
+  en: 'Enter Space remembers your other storage accounts, but without a subscription only one can be used, and you can switch it once a day. Choose it in Remotes; renewing brings the rest back.',
+  de: 'Enter Space merkt sich deine anderen Speicherkonten, aber ohne Abo kann nur eines genutzt werden, und du kannst es einmal am Tag wechseln. Wähle es unter Remotes; mit einem Abo sind alle wieder da.',
+  es: 'Enter Space recuerda tus otras cuentas de almacenamiento, pero sin suscripción solo se puede usar una, y puedes cambiarla una vez al día. Elígela en Remotes; al renovar vuelven las demás.',
+  fr: 'Enter Space se souvient de vos autres comptes de stockage, mais sans abonnement un seul est utilisable, et vous pouvez en changer une fois par jour. Choisissez-le dans Remotes ; le renouvellement rend les autres.',
+  it: 'Enter Space ricorda i tuoi altri account di archiviazione, ma senza abbonamento se ne può usare uno solo, che puoi cambiare una volta al giorno. Sceglilo in Remotes; rinnovando tornano gli altri.',
+  ja: 'Enter Space は他のストレージアカウントを記憶していますが、サブスクリプションがない間は 1 つだけ使え、切り替えは 1 日 1 回です。Remotes で選べます。更新すると残りも戻ります。',
+  ko: 'Enter Space는 다른 저장소 계정을 기억하지만, 구독이 없으면 하나만 사용할 수 있고 하루에 한 번만 바꿀 수 있습니다. Remotes에서 선택하세요. 갱신하면 나머지가 돌아옵니다.',
+  'pt-BR': 'O Enter Space lembra suas outras contas de armazenamento, mas sem assinatura só uma pode ser usada, e você pode trocá-la uma vez por dia. Escolha em Remotes; renovando, as outras voltam.',
+  'zh-Hans': 'Enter Space 会记住你的其他存储账户，但没有订阅时只能使用一个，并且每天只能切换一次。请在 Remotes 中选择；续订后其余账户会恢复。',
+};
+function lapsedNote() {
+  const l = navigator.language || 'en';
+  return LAPSED_NOTE[l] || LAPSED_NOTE[l.split('-')[0]] || LAPSED_NOTE.en;
+}
+
 function renderBanners() {
   const b = $('banners'); fill(b);
+  if (S.tier && S.tier.lapsed) b.append(h('div', { class: 'banner info' }, h('span', {}, lapsedNote())));
   if (S.notice) b.append(h('div', { class: 'banner info' }, h('span', {}, S.notice)));
   for (const p of (S.android && S.android.permissions) || []) {
     if (p.granted || !p.required) continue;

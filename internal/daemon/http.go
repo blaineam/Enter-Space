@@ -292,7 +292,14 @@ type Status struct {
 		Saved     bool         `json:"passwordSaved"`
 		Remotes   []remoteView `json:"remotes"`
 	} `json:"config"`
-	License license.Status   `json:"license"`
+	License license.Status `json:"license"`
+	// Tier is the free-tier state for the UI banner and the free-account picker.
+	Tier struct {
+		Lapsed       bool       `json:"lapsed,omitempty"`
+		Hidden       []string   `json:"hidden,omitempty"`
+		FreeRemote   string     `json:"freeRemote,omitempty"`
+		FreeChangeAt *time.Time `json:"freeChangeAt,omitempty"`
+	} `json:"tier"`
 	Prefs   settings.Prefs   `json:"prefs"`
 	Mounts  []mountView      `json:"mounts"`
 	Jobs    []jobView        `json:"jobs"`
@@ -324,8 +331,20 @@ func (d *Daemon) snapshot() Status {
 			return strings.ToLower(s.Config.Remotes[i].Name) < strings.ToLower(s.Config.Remotes[j].Name)
 		})
 	}
+	hidden := d.hiddenRemotes()
+	if len(hidden) > 0 {
+		keep := s.Config.Remotes[:0]
+		for _, r := range s.Config.Remotes {
+			if !hidden[r.Name] {
+				keep = append(keep, r)
+			}
+		}
+		s.Config.Remotes = keep
+	}
 	s.Prefs = doc.Prefs
 	s.License = d.lic.Status()
+	ld := d.licenseDoc()
+	s.Tier.Lapsed, s.Tier.Hidden, s.Tier.FreeRemote, s.Tier.FreeChangeAt = ld.Lapsed, ld.Hidden, ld.FreeRemote, ld.FreeChangeAt
 
 	ms := map[string]mounts.State{}
 	for _, st := range d.mounts.Snapshot() {

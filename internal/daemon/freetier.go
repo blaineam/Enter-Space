@@ -162,13 +162,49 @@ func manualTriggers(t settings.Triggers, reason string) settings.Triggers {
 	return t
 }
 
-func (d *Daemon) readOnlyMount(m settings.Mount) bool {
+// lapsed is true when a paid licence was seen before and is not in force now.
+func (d *Daemon) lapsed() bool {
+	return d.store.Get().Prefs.WasPaid && !d.paid(license.FeatureRemotes)
+}
+
+// reconcileTier keeps the lapsed-subscriber state right. It is idempotent and
+// cheap. While paid it remembers that fact; once lapsed with no free account
+// chosen it picks the first configured account (without starting the one-day
+// wait, so the person can still choose another right away).
+func (d *Daemon) reconcileTier() {
+	paid := d.paid(license.FeatureRemotes)
 	doc := d.store.Get()
-	if doc.Prefs.IsKept(m.ID) {
+	switch {
+	case paid && !doc.Prefs.WasPaid:
+		_, _ = d.store.Update(func(s *settings.Settings) error { s.Prefs.WasPaid = true; return nil })
+	case !paid && doc.Prefs.WasPaid && entitle.Effective(pinOf(doc), rcloneConf{}, now()) == "":
+		if first := entitle.FirstAccount(rcloneConf{}); first != "" {
+			_, _ = d.store.Update(func(s *settings.Settings) error {
+				s.Prefs.FreeRemote, s.Prefs.FreeRemoteSince = first, time.Time{}
+				return nil
+			})
+		}
+	}
+}
+
+// hiddenRemotes names the configured remotes a lapsed subscriber cannot use.
+func (d *Daemon) hiddenRemotes() map[string]bool {
+	if !d.lapsed() {
+		return nil
+	}
+	doc := d.store.Get()
+	return entitle.Hidden(rcloneConf{}, entitle.Effective(pinOf(doc), rcloneConf{}, now()))
+}
+
+// hideMount is the mounts manager's Hide hook: a lapsed subscriber's drives
+// on other accounts stay disconnected and out of sight. Kept drives (set up
+// before the free tier) are never hidden.
+func (d *Daemon) hideMount(m settings.Mount) bool {
+	if d.store.Get().Prefs.IsKept(m.ID) {
 		return false
 	}
-	free := entitle.Effective(pinOf(doc), rcloneConf{}, now())
-	return entitle.MountReadOnly(m, free, rcloneConf{}, d.paid(license.FeatureRemotes))
+	h := d.hiddenRemotes()
+	return len(h) > 0 && h[entitle.SplitName(m.Remote)]
 }
 
 // configGate refuses configuring a second storage account in the free app.

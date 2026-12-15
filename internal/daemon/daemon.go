@@ -224,11 +224,12 @@ func Start(o Options) (_ *Daemon, err error) {
 	cloudfiles.Register(cloudConfig(logf, d.hub.notify))
 
 	d.keepExisting()
+	d.reconcileTier()
 	d.mounts = mounts.New(mounts.Config{
 		RC: d.rc, Store: store, Platform: mounts.OSPlatform{}, GOOS: runtime.GOOS,
 		CacheDir: paths.CacheDir(), Resolve: rcl.Backend, Locked: rcl.ConfigLocked,
 		Logf: logf, OnChange: d.hub.notify,
-		ForceReadOnly: d.readOnlyMount,
+		Hide: d.hideMount,
 	})
 	d.portal = portal{indexes: map[string]portalIndex{}, alerted: map[string]string{}}
 	d.engine = d.newEngine()
@@ -361,6 +362,7 @@ func (d *Daemon) applyPrefs() {
 
 // afterSettings runs after any settings change.
 func (d *Daemon) afterSettings() {
+	d.reconcileTier()
 	doc := d.store.Get()
 	keep := map[string]bool{}
 	for _, j := range doc.Jobs {

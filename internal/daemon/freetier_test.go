@@ -94,14 +94,7 @@ func TestSecondRemoteMountIs402AndPaidUnlocks(t *testing.T) {
 	if code != http.StatusPaymentRequired || body["feature"] != "remotes" || body["paywall"] != true || body["buyUrl"] == "" {
 		t.Fatalf("second remote mount: %d %v", code, body)
 	}
-	// an existing drive on an uncovered account opens read-only, never disconnected
-	if !d.readOnlyMount(settings.Mount{Remote: "dbx:"}) || d.readOnlyMount(settings.Mount{Remote: "secret:"}) {
-		t.Fatal("read-only fallback wrong")
-	}
 	grant(t, d, priv, license.FeatureAll)
-	if d.readOnlyMount(settings.Mount{Remote: "dbx:"}) {
-		t.Fatal("paid drives write")
-	}
 	if v := d.configGate("dropbox", nil); !v.OK {
 		t.Fatalf("paid may configure more accounts: %+v", v)
 	}
@@ -218,8 +211,8 @@ func TestKeptItemsKeepWorking(t *testing.T) {
 	if err := d.jobAllowed(settings.Job{ID: "j1", Source: "dbx:", Dest: "/x", Triggers: settings.Triggers{Daily: "02:00"}, Backup: validBackup()}, "schedule"); err != nil {
 		t.Fatalf("a kept scheduled backup on a second account keeps running: %v", err)
 	}
-	if d.readOnlyMount(settings.Mount{ID: "m1", Remote: "dbx:"}) {
-		t.Fatal("a kept drive stays writable")
+	if d.hideMount(settings.Mount{ID: "m1", Remote: "dbx:"}) {
+		t.Fatal("a kept drive is never hidden")
 	}
 	if err := d.jobAllowed(settings.Job{ID: "new", Source: "dbx:", Dest: "/x"}, "manual"); err == nil {
 		t.Fatal("a new job on a second account is not kept")
@@ -380,5 +373,60 @@ func TestManualRunOncePerDayUnpaid(t *testing.T) {
 	grant(t, d, priv, license.FeatureAll)
 	if err := d.jobAllowed(j, "manual"); err != nil {
 		t.Fatalf("paid: %v", err)
+	}
+}
+
+// A subscription that is not renewed: one account is picked (the first, unless chosen),
+// the others are hidden and remembered, the banner data says so, and renewing brings them back.
+func TestLapsedSubscriberHidesOtherAccounts(t *testing.T) {
+	d, priv := freeDaemon(t)
+	_, _ = d.store.Update(func(s *settings.Settings) error {
+		s.Mounts = []settings.Mount{{ID: "g", Name: "g", Remote: "gdrive:"}, {ID: "d", Name: "d", Remote: "dbx:"}, {ID: "c", Name: "c", Remote: "secret:"}}
+		s.Prefs.FreeTierSeen = true
+		return nil
+	})
+	grant(t, d, priv, license.FeatureAll)
+	d.reconcileTier()
+	if !d.store.Get().Prefs.WasPaid || d.lapsed() {
+		t.Fatal("while paid: remembered, not lapsed")
+	}
+	if doc := d.licenseDoc(); doc.Lapsed || len(doc.Hidden) != 0 {
+		t.Fatalf("paid doc: %+v", doc)
+	}
+	if d.hideMount(settings.Mount{ID: "d", Remote: "dbx:"}) {
+		t.Fatal("nothing hidden while paid")
+	}
+	_ = d.lic.Remove() // the subscription ends
+	doc := d.licenseDoc()
+	if !doc.Lapsed || doc.FreeRemote == "" {
+		t.Fatalf("lapsed doc: %+v", doc)
+	}
+	pin := d.store.Get().Prefs
+	if pin.FreeRemote == "" || !pin.FreeRemoteSince.IsZero() {
+		t.Fatalf("a first account is picked without starting the one-day wait: %+v", pin)
+	}
+	if doc.FreeChangeAt != nil {
+		t.Fatal("the person may choose another account right away")
+	}
+	// whichever account was picked, the other real account is hidden and its crypt layer too
+	other := map[string]string{"gdrive": "dbx:", "dbx": "gdrive:"}[pin.FreeRemote]
+	if !d.hideMount(settings.Mount{ID: "x", Remote: other}) || d.hideMount(settings.Mount{ID: "x", Remote: pin.FreeRemote + ":"}) {
+		t.Fatalf("hiding wrong for pin %q", pin.FreeRemote)
+	}
+	if len(doc.Hidden) == 0 {
+		t.Fatal("banner needs the hidden names")
+	}
+	// choosing one is allowed at once and swaps what is hidden
+	rec := httptest.NewRecorder()
+	d.putFreeRemote(rec, httptest.NewRequest("PUT", "/api/free-remote", strings.NewReader(`{"name":"dbx"}`)))
+	if rec.Code != 200 || d.store.Get().Prefs.FreeRemote != "dbx" {
+		t.Fatalf("choose: %d %s", rec.Code, rec.Body)
+	}
+	if !d.hideMount(settings.Mount{ID: "x", Remote: "secret:"}) || d.hideMount(settings.Mount{ID: "x", Remote: "dbx:"}) {
+		t.Fatal("hiding did not follow the choice")
+	}
+	grant(t, d, priv, license.FeatureAll) // renewed
+	if d.hideMount(settings.Mount{ID: "x", Remote: "secret:"}) || d.licenseDoc().Lapsed {
+		t.Fatal("renewing brings everything back")
 	}
 }

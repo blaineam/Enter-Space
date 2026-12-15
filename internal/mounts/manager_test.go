@@ -314,22 +314,31 @@ func TestShutdownUnmountsAll(t *testing.T) {
 	}
 }
 
-// Free tier: a drive on an uncovered storage account still opens, read-only.
-func TestForceReadOnlyKeepsReadingAvailable(t *testing.T) {
-	mg, rc, _, _, _ := setup(t,
+// Free tier: after a subscription lapses, a drive on an uncovered storage
+// account is disconnected and hidden, and cannot be turned back on.
+func TestHiddenMountIsDisconnectedAndUnlisted(t *testing.T) {
+	mg, _, _, _, _ := setup(t,
 		settings.Mount{ID: "a", Name: "Free", Remote: "gdrive:", AutoMount: true},
 		settings.Mount{ID: "b", Name: "Extra", Remote: "dbx:", AutoMount: true})
-	mg.c.ForceReadOnly = func(m settings.Mount) bool { return m.Remote == "dbx:" }
 	step(mg)
-	if status(t, mg, "a").Status != StatusMounted || status(t, mg, "b").Status != StatusMounted {
-		t.Fatal("both drives must stay connected")
+	if status(t, mg, "b").Status != StatusMounted {
+		t.Fatal("setup: both mounted while paid")
 	}
-	ro := map[string]bool{}
-	for _, p := range rc.mounts {
-		v, _ := p["read_only"].(bool)
-		ro[p["fs"].(string)] = v
+	mg.c.Hide = func(m settings.Mount) bool { return m.Remote == "dbx:" }
+	step(mg)
+	for _, s := range mg.Snapshot() {
+		if s.ID == "b" {
+			t.Fatal("hidden drive is still listed")
+		}
 	}
-	if ro["gdrive:"] || !ro["dbx:"] {
-		t.Fatalf("read_only by remote: %v", ro)
+	if status(t, mg, "a").Status != StatusMounted {
+		t.Fatal("the free drive stays connected")
+	}
+	if err := mg.SetWant("b", true); err == nil {
+		t.Fatal("a hidden drive cannot be reconnected")
+	}
+	step(mg)
+	if rc := mg.c.RC.(*fakeRC); rc.count("unmount") == 0 {
+		t.Fatal("the hidden drive was not unmounted")
 	}
 }

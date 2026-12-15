@@ -5,6 +5,7 @@ import (
 	"github.com/blaineam/enter-space-light/internal/entitle"
 	"net/http"
 	"os"
+	"sort"
 	"time"
 
 	"github.com/blaineam/enter-space-light/internal/license"
@@ -43,9 +44,16 @@ type licenseDoc struct {
 	// when it may next be changed (omitted when it may be changed now).
 	FreeRemote   string     `json:"freeRemote,omitempty"`
 	FreeChangeAt *time.Time `json:"freeChangeAt,omitempty"`
+	// Lapsed is true when a paid licence ended: one account is usable, the
+	// others are remembered but hidden (Hidden names them).
+	Lapsed bool     `json:"lapsed,omitempty"`
+	Hidden []string `json:"hidden,omitempty"`
 }
 
 func (d *Daemon) licenseDoc() licenseDoc {
+	if d.store != nil {
+		d.reconcileTier()
+	}
 	doc := licenseDoc{Status: d.lic.Status(), BuyURL: license.BuyURL, Catalog: license.Catalog}
 	if license.NoPurchases() {
 		doc.Play, doc.BuyURL, doc.Catalog = true, "", nil
@@ -55,6 +63,11 @@ func (d *Daemon) licenseDoc() licenseDoc {
 	if d.store != nil {
 		p := pinOf(d.store.Get())
 		doc.FreeRemote = entitle.Effective(p, rcloneConf{}, now())
+		doc.Lapsed = d.lapsed()
+		for n := range d.hiddenRemotes() {
+			doc.Hidden = append(doc.Hidden, n)
+		}
+		sort.Strings(doc.Hidden)
 		if t := entitle.NextChange(p, now()); !t.IsZero() {
 			doc.FreeChangeAt = &t
 		}

@@ -346,3 +346,37 @@ func Accounts(conf Conf) []string {
 	sort.Strings(out)
 	return out
 }
+
+// Hidden returns the names of configured remotes that a lapsed subscriber
+// cannot use: every remote (of any type) whose path reaches an account other
+// than the free one. Their configuration is remembered, not deleted.
+func Hidden(conf Conf, free string) map[string]bool {
+	out := map[string]bool{}
+	l, ok := conf.(Lister)
+	if !ok {
+		return out
+	}
+	for _, n := range l.Names() {
+		for _, r := range Roots(n+":", conf) {
+			if r != free {
+				out[n] = true
+			}
+		}
+	}
+	return out
+}
+
+// FirstAccount is the account chosen for someone who lapsed and did not pick
+// one: the first in the configuration.
+func FirstAccount(conf Conf) string {
+	l, ok := conf.(Lister)
+	if !ok {
+		return ""
+	}
+	for _, n := range l.Names() {
+		if typ, ok := conf.Type(n); ok && typ != "local" && !wrappers[typ] && !merges[typ] {
+			return n
+		}
+	}
+	return ""
+}

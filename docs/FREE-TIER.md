@@ -26,7 +26,7 @@ The rule is in code twice, with the same cases in both test suites: `internal/en
    - Deleting the pinned account (or renaming it) does not free the pin: it stays enforced for 24 hours, then may be pinned again. Delete-and-recreate is not a free swap.
    - A crypt, alias, union or combine over a second account counts as that account; a typo or a missing name counts as a remote.
    - Honest limits: the app cannot tell that a `local` remote points at a mounted network share, or that two accounts have the same login. The settings file can be edited by hand. The goal is a fair free tier, not DRM (see the open-source section).
-4. Where it is enforced (Go): creating or retargeting a drive, creating or editing a job, running a job (a lapsed licence cannot keep syncing a second account), and creating a remote in the Remotes tab. A drive on an uncovered account **opens read-only** (reading stays free). Editing `rclone.conf` by hand is not blocked; the rule applies when the account is *used*.
+4. Where it is enforced (Go): creating or retargeting a drive, creating or editing a job, running a job (a lapsed licence cannot keep syncing a second account), and creating a remote in the Remotes tab. A drive on an uncovered account (a subscription that was not renewed) is **hidden**: disconnected, unlisted, remembered. Editing `rclone.conf` by hand is not blocked; the rule applies when the account is *used*.
 
 ## What counts as automation (all paid)
 
@@ -128,14 +128,13 @@ A licence key check in open-source code can always be removed by someone who com
 
 Enter Space was always paid, so until the free tier launches **every existing user keeps everything they have set up**.
 
-- **Apple:** purchasers before subscriptions (original version before 4.0.0), Lifetime owners, and current subscribers keep everything; Lifetime and early-supporter "honorary lifetime" owners keep it forever. A person who is not in one of those groups, or a subscriber who **unsubscribes**, falls to the free tier (one remote; extra remotes open read-only, nothing is deleted). Interpretation to confirm: a lapsed subscriber who set up several remotes while paid keeps read access to them, not write.
+- **Apple:** purchasers before subscriptions (original version before 4.0.0), Lifetime owners, and current subscribers keep everything; Lifetime and early-supporter "honorary lifetime" owners keep it forever. A subscriber who **does not renew** is forced to pick one free remote; if they do not, the first one is picked for them (they can still choose another straight away). The other remotes are **hidden** (remembered, never deleted) and a banner explains that Enter Space remembers them but only one can be used without a subscription, switchable once a day. Renewing brings them back. Built in the Go daemon (`reconcileTier`, `Hide`, banner in nine languages) and in the Swift rules; the Apple screens are not wired yet.
 - **Windows, Linux, Android (Light 0.1 to 0.3 had no limits):** *keep what you have*, built in this branch. On the first start of the new version the app records the drives and jobs that exist as **kept** (`Prefs.Kept`). Kept items run exactly as they do today, including schedules. They cannot be pointed at a new account or gain automation (so a kept item is not a way to add new paid things), and when someone deletes one it is gone. Anything created later follows the free tier. A fresh install keeps nothing.
 - **Never revoked:** a licence with `all` unlocks every feature including the new core ones, so purchases and Mac/iOS Lifetime redeem codes keep working. **Miller Suite and Ultimate include Enter Space** (owner, 2026-12-14): the Licensing catalog must list `enterspace-light` under Suite and Ultimate (and the Apple Suite entitlement must unlock the same features). That is a Licensing/Suite change, not part of this branch.
 
 ## Still open
 
-1. Manual **backup** (versioned): paid in this branch; say if it should be free.
-2. A lapsed Apple subscriber with several remotes: read-only access to the extras (assumed) or hidden?
+1. (Decided 2026-12-14) Versioned backups and the backup wizard are paid; extras of a lapsed subscriber are hidden.
 3. The free-account picker UI and the paywall sheets (Apple and Light) are not built yet; they need the Hank guest or CI to check.
 4. The monorepo/AGPL project (above) and the starting semver.
 5. Suite/Ultimate catalog entries for Enter Space (Licensing session).
