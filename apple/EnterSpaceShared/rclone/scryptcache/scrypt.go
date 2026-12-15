@@ -228,12 +228,12 @@ func getCacheFilePath(password, salt []byte, N, r, p, keyLen int) string {
 		return ""
 	}
 
-	// Create a unique identifier from all inputs
-	h := sha256.New()
-	h.Write(password)
-	h.Write(salt)
-	h.Write([]byte(fmt.Sprintf("%d:%d:%d:%d", N, r, p, keyLen)))
-	hash := hex.EncodeToString(h.Sum(nil))[:32]
+	// Create a unique identifier from all inputs. The password is run through
+	// PBKDF2 (a computationally expensive KDF) rather than a bare hash; the
+	// result is only a cache filename and is never used for authentication.
+	params := fmt.Sprintf("%d:%d:%d:%d", N, r, p, keyLen)
+	id := pbkdf2.Key(password, append(append([]byte{}, salt...), params...), 10000, 16, sha256.New)
+	hash := hex.EncodeToString(id)
 
 	return filepath.Join(cacheDir, "scrypt_cache", hash+".key")
 }

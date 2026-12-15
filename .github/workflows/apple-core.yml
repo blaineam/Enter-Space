@@ -14,6 +14,9 @@ on:
       - 'apple/core/**'
       - '.github/workflows/apple-core.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: apple-core-${{ github.ref }}
   cancel-in-progress: true

@@ -125,7 +125,12 @@ func (r *Remote) Call(ctx context.Context, method string, in rcl.Params) (rcl.Pa
 			return nil, errors.New("object not found")
 		}
 		dst, _ := in["dstFs"].(string)
-		return rcl.Params{}, os.WriteFile(filepath.Join(dst, str("dstRemote")), f.Data, 0o600)
+		root := filepath.Clean(dst)
+		target := filepath.Join(root, filepath.Clean(str("dstRemote")))
+		if rel, err := filepath.Rel(root, target); err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return nil, errors.New("destination escapes root")
+		}
+		return rcl.Params{}, os.WriteFile(target, f.Data, 0o600)
 	case "operations/deletefile":
 		p := str("remote")
 		if _, ok := r.Files[p]; !ok {

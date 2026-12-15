@@ -155,8 +155,15 @@ type JobStatus struct {
 	Output   Params
 }
 
+// maxStartAsyncParams caps the parameter count StartAsync will accept.
+const maxStartAsyncParams = 1 << 16
+
 // StartAsync starts method in the background, returning rclone's job id.
 func StartAsync(ctx context.Context, c Caller, method string, in Params, group string) (int64, error) {
+	// Bound the parameter count before sizing the copy.
+	if len(in) > maxStartAsyncParams {
+		return 0, fmt.Errorf("rcl: too many parameters for %s (%d)", method, len(in))
+	}
 	cp := make(Params, len(in)+2)
 	for k, v := range in {
 		cp[k] = v

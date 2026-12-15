@@ -287,7 +287,7 @@ async function main() {
           fs.writeFileSync(target, Buffer.concat(chunks));
           log(`backend   wrote ${relative} directly (${Buffer.concat(chunks).length} bytes)`);
           res.end('ok');
-        } catch (e) { res.statusCode = 500; res.end(String(e.message)); }
+        } catch (e) { res.statusCode = 500; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.end(String(e.message).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)); }
         return;
       }
       const control = /^\/backend\/(ping|stop|start)$/.exec(req.url || '');

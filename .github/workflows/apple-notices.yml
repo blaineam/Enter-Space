@@ -30,6 +30,9 @@ on:
       - 'apple/EnterSpaceShared/LegalSupport.swift'
       - 'apple/AppStore/privacy-policy-text.*.txt'
 
+permissions:
+  contents: read
+
 jobs:
   notices:
     runs-on: ubuntu-latest

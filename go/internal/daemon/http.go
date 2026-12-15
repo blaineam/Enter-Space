@@ -189,7 +189,14 @@ func (d *Daemon) login(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><title>Enter Space</title><body style="font:15px system-ui;padding:3em;max-width:34em">This link has expired. Open Enter Space again from its tray icon, or run <code>esl open</code>.`)
 		return
 	}
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: d.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	// The daemon listens on plain loopback http, where a Secure cookie would be
+	// dropped by some browsers; mark it Secure whenever the request arrived over
+	// TLS (directly or via a TLS-terminating proxy).
+	c := &http.Cookie{Name: cookieName, Value: d.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		c.Secure = true
+	}
+	http.SetCookie(w, c)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
