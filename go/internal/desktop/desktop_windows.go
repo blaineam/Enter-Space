@@ -74,7 +74,7 @@ func SetAutostart(on bool, _ bool) error {
 	if Packaged() {
 		// The Store build starts through its startup task, which only the user can turn on.
 		_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", "ms-settings:startupapps").Start()
-		return errors.New("Windows decides this for the Store version: turn Enter Space Light on or off in Settings > Apps > Startup")
+		return errors.New("Windows decides this for the Store version: turn Enter Space on or off in Settings > Apps > Startup")
 	}
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKey, registry.SET_VALUE|registry.QUERY_VALUE)
 	if err != nil {

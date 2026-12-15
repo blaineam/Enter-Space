@@ -164,7 +164,7 @@ func (d *Daemon) guard(next http.Handler) http.Handler {
 			return
 		}
 		if !viaBearer && !viaCookie {
-			httpErr(w, http.StatusUnauthorized, "not signed in — open Enter Space Light from the tray icon")
+			httpErr(w, http.StatusUnauthorized, "not signed in — open Enter Space from the tray icon")
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -186,7 +186,7 @@ func (d *Daemon) login(w http.ResponseWriter, r *http.Request) {
 	if !d.useCode(r.URL.Query().Get("code")) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><title>Enter Space Light</title><body style="font:15px system-ui;padding:3em;max-width:34em">This link has expired. Open Enter Space Light again from its tray icon, or run <code>esl open</code>.`)
+		_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><title>Enter Space</title><body style="font:15px system-ui;padding:3em;max-width:34em">This link has expired. Open Enter Space again from its tray icon, or run <code>esl open</code>.`)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: d.session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})

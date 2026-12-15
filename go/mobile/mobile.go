@@ -51,7 +51,7 @@ var (
 	stopped chan struct{} // closed when the running engine has shut down
 )
 
-var errNotRunning = errors.New("Enter Space Light isn't running")
+var errNotRunning = errors.New("Enter Space isn't running")
 
 func current() (*daemon.Daemon, error) {
 	mu.Lock()

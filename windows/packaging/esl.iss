@@ -1,4 +1,4 @@
-; Enter Space Light — Windows installer (Inno Setup 6+).
+; Enter Space — Windows installer (Inno Setup 6+).
 ;
 ; Per-user install: no administrator rights. Drives use the Cloud Files API
 ; built into Windows, so there is no driver to install.
@@ -18,9 +18,9 @@
 
 [Setup]
 AppId={{6B0E3C1E-5E8B-4F2B-9A64-0E5C7A1E5A11}
-AppName=Enter Space Light
+AppName=Enter Space
 AppVersion={#AppVersion}
-AppVerName=Enter Space Light {#AppVersion}
+AppVerName=Enter Space {#AppVersion}
 AppPublisher=Blaine Miller
 AppPublisherURL=https://wemiller.com/apps/enter-space/
 AppSupportURL=https://github.com/blaineam/enter-space/issues
@@ -60,7 +60,7 @@ Source: "..\..\go\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversi
 Name: "{group}\Enter Space Light"; Filename: "{app}\EnterSpaceLight.exe"; Parameters: "open"; AppUserModelID: "EnterSpaceLight"
 
 [Run]
-Filename: "{app}\EnterSpaceLight.exe"; Parameters: "run --open"; Description: "Start Enter Space Light"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\EnterSpaceLight.exe"; Parameters: "run --open"; Description: "Start Enter Space"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{app}\esl.exe"; Parameters: "quit"; Flags: runhidden waituntilterminated; RunOnceId: "Quit"

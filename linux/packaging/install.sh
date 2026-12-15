@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs Enter Space Light from the release tarball into ~/.local (no root).
+# Installs Enter Space from the release tarball into ~/.local (no root).
 # Packages (.deb/.rpm) are the better choice where they fit your distro.
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"

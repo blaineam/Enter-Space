@@ -104,7 +104,7 @@ class EngineService : Service() {
         )
         return Notification.Builder(this, App.CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Enter Space Light")
+            .setContentTitle("Enter Space")
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)

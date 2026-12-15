@@ -85,7 +85,7 @@ func shape(m Model) string {
 }
 
 func onReady(model func() Model, changes <-chan struct{}, a Actions, quit <-chan struct{}) {
-	systray.SetTitle("Enter Space Light")
+	systray.SetTitle("Enter Space")
 	systray.SetOnTapped(func() { // left click opens the window
 		if a.Seen != nil {
 			a.Seen()
@@ -96,7 +96,7 @@ func onReady(model func() Model, changes <-chan struct{}, a Actions, quit <-chan
 	refresh := func() {
 		m := model()
 		systray.SetIcon(icon(m.Alert))
-		systray.SetTooltip("Enter Space Light — " + m.Status)
+		systray.SetTooltip("Enter Space — " + m.Status)
 		if cur == nil || cur.shape != shape(m) {
 			systray.ResetMenu()
 			cur = build(m, a)
@@ -161,7 +161,7 @@ func build(m Model, a Actions) *built {
 	b := &built{shape: shape(m), mounts: map[string]*systray.MenuItem{}, jobs: map[string]*systray.MenuItem{}}
 	b.status = systray.AddMenuItem(m.Status, "")
 	b.status.Disable()
-	open := systray.AddMenuItem("Open Enter Space Light…", "Drives, syncs and settings")
+	open := systray.AddMenuItem("Open Enter Space…", "Drives, syncs and settings")
 	on(open, func() {
 		if a.Seen != nil {
 			a.Seen()

@@ -162,7 +162,7 @@ type Prefs struct {
 	FreeRemoteSince time.Time `json:"freeRemoteSince,omitzero"`
 	// FreeTierSeen is set the first time a free-tier version starts. Whatever
 	// drives and jobs exist at that moment are "kept": they keep working as
-	// they are (everyone who set up Enter Space Light before the free tier
+	// they are (everyone who set up Enter Space before the free tier
 	// keeps everything they have set up). Kept holds their ids.
 	FreeTierSeen bool `json:"freeTierSeen,omitempty"`
 	// WasPaid is set once a paid licence was seen. When it later lapses the
@@ -347,7 +347,7 @@ func Open(path string) (*Store, error) {
 		return nil, fmt.Errorf("%s is not valid JSON: %w", path, err)
 	}
 	if doc.Version > CurrentVersion {
-		return nil, fmt.Errorf("%s was written by a newer Enter Space Light (schema %d)", path, doc.Version)
+		return nil, fmt.Errorf("%s was written by a newer Enter Space (schema %d)", path, doc.Version)
 	}
 	doc.Version = CurrentVersion
 	if err := doc.Validate(); err != nil {

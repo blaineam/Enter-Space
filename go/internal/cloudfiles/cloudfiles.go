@@ -1,4 +1,4 @@
-// Package cloudfiles is Enter Space Light's own Windows drive: a folder of
+// Package cloudfiles is Enter Space's own Windows drive: a folder of
 // placeholders using the Cloud Files API built into Windows, optionally with
 // a drive letter. It needs no driver and no third-party software. It
 // registers as rclone's "cloudfiles" mount type, so mount/mount, health

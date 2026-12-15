@@ -1,5 +1,5 @@
 'use strict';
-// Enter Space Light settings window. Plain DOM, no framework, no build step.
+// Enter Space settings window. Plain DOM, no framework, no build step.
 // Every piece of text from the daemon is set with textContent, never HTML.
 
 let S = null;          // last /api/status
@@ -58,8 +58,8 @@ async function act(fn, ok) {
 
 function signedOut() {
   fill(document.body, h('main', {}, h('div', { class: 'empty' },
-    h('strong', {}, isDroid() ? 'Enter Space Light has stopped' : 'This window is no longer connected'),
-    isDroid() ? 'Close this app and open it again to start it.' : ['Open Enter Space Light again from its tray icon, or run ', h('code', {}, 'esl open'), '.'])));
+    h('strong', {}, isDroid() ? 'Enter Space has stopped' : 'This window is no longer connected'),
+    isDroid() ? 'Close this app and open it again to start it.' : ['Open Enter Space again from its tray icon, or run ', h('code', {}, 'esl open'), '.'])));
 }
 
 // ---------- formatting ----------
@@ -287,7 +287,7 @@ function renderSettings() {
   $('pref-cache').value = S.prefs.cacheMaxSize || '';
   $('pref-bw').value = S.prefs.bwLimit || '';
   $('pref-log').value = S.prefs.logLevel || '';
-  $('pref-autostart-label').textContent = isDroid() ? 'Start when the phone starts' : 'Start Enter Space Light when I sign in';
+  $('pref-autostart-label').textContent = isDroid() ? 'Start when the phone starts' : 'Start Enter Space when I sign in';
   $('pref-mobiledata').checked = !!S.prefs.syncOnMobileData;
   $('pref-charging').checked = !!S.prefs.syncOnlyCharging;
   $('quit').textContent = isDroid() ? 'Stop (disconnects drives and pauses syncs)' : 'Quit and disconnect drives';
@@ -303,7 +303,7 @@ function renderSettings() {
 
   const cc = $('conf-card');
   fill(cc, h('h2', {}, 'rclone.conf'), h('p', { class: 'sub' }, S.config.path),
-    S.config.encrypted ? h('p', {}, S.config.passwordSaved ? 'Encrypted. The password is saved on this device, so it unlocks when the app starts.' : 'Encrypted. You will be asked for the password each time Enter Space Light starts.')
+    S.config.encrypted ? h('p', {}, S.config.passwordSaved ? 'Encrypted. The password is saved on this device, so it unlocks when the app starts.' : 'Encrypted. You will be asked for the password each time Enter Space starts.')
       : isDroid() ? h('p', {}, 'Not encrypted. It is stored in this app’s private storage, which other apps can’t read.')
         : h('p', {}, 'Not encrypted. Use ', h('code', {}, 'esl rclone config'), ' and choose “Set configuration password” to encrypt it.'),
     S.config.encrypted && S.config.passwordSaved ? h('button', { onclick: () => act(() => api('POST', '/api/forget-password'), 'Password removed from keychain') }, 'Forget saved password') : null);
@@ -735,7 +735,7 @@ $('prefs').addEventListener('submit', async (e) => {
 });
 $('pref-autostart').addEventListener('change', (e) => act(() => api('POST', '/api/autostart', { on: e.target.checked }), e.target.checked ? (isDroid() ? 'Will start with the phone' : 'Will start at sign-in') : (isDroid() ? 'Will not start with the phone' : 'Will not start at sign-in')));
 $('quit').addEventListener('click', async () => {
-  if (!confirm('Quit Enter Space Light? Drives disconnect and scheduled syncs stop until it is opened again.')) return;
+  if (!confirm('Quit Enter Space? Drives disconnect and scheduled syncs stop until it is opened again.')) return;
   await api('POST', '/api/quit');
   signedOut();
 });

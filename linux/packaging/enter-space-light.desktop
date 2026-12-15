@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Enter Space Light
+Name=Enter Space
 GenericName=Cloud Drives
 Comment=Mount cloud storage as folders and keep folders in sync
 Exec=esl open

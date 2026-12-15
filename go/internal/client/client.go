@@ -16,7 +16,7 @@ import (
 )
 
 // ErrNotRunning means no daemon answered.
-var ErrNotRunning = errors.New("Enter Space Light is not running (start it with `esl run`)")
+var ErrNotRunning = errors.New("Enter Space is not running (start it with `esl run`)")
 
 // Client is a connection to the daemon.
 type Client struct {

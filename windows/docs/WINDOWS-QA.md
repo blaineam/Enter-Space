@@ -30,7 +30,7 @@ results."
   **FAIL** (with what happened and the log) or **NOT RUN** (with why).
 
 Logs: `%LOCALAPPDATA%\EnterSpaceLight\logs\esl.log`. The command line is
-`%LOCALAPPDATA%\Programs\Enter Space Light\esl.exe`.
+`%LOCALAPPDATA%\Programs\Enter Space\esl.exe`.
 
 ## 0. Machine
 

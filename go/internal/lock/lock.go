@@ -10,7 +10,7 @@ import (
 )
 
 // ErrHeld means another daemon owns the lock.
-var ErrHeld = errors.New("Enter Space Light is already running")
+var ErrHeld = errors.New("Enter Space is already running")
 
 // Lock is a held instance lock.
 type Lock struct{ f *flock.Flock }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-builds Enter Space Light. No cgo anywhere: the Windows drive is the built-in
+# Cross-builds Enter Space. No cgo anywhere: the Windows drive is the built-in
 # Cloud Files drive, Linux mounts use pure-Go FUSE.
 #
 #   go/scripts/build.sh [VERSION] [targets...]     default targets: all

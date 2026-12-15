@@ -20,7 +20,7 @@ func tellKept(paths []string) {
 		msg += "\n…and more in the same folders."
 	}
 	text, err1 := windows.UTF16PtrFromString(msg)
-	title, err2 := windows.UTF16PtrFromString("Enter Space Light")
+	title, err2 := windows.UTF16PtrFromString("Enter Space")
 	if err1 != nil || err2 != nil {
 		return
 	}

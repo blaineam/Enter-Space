@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Enter Space Light on Google Play, through the Android Publisher API. No dependencies.
+// Enter Space on Google Play, through the Android Publisher API. No dependencies.
 //
 //   node tools/play.mjs check                      read-only: can this account see the app?
 //   node tools/play.mjs listings [--commit]        the store text in play/listings/<language>/

@@ -19,7 +19,7 @@ go.mod/go.sum and the curated JSON files. `--check` fails when any of them
 changed but the notices were not regenerated. Changes inside the rclone fork
 repository are not visible here: after bumping the fork, regenerate by hand.
 
-Environment: RCLONE_FORK_DIR (default: ../rclone-fork next to the main checkout),
+Environment: RCLONE_FORK_DIR (default: rclone-fork at the repository root, next to apple/),
 GENERATE_NOTICES_OFFLINE=1 (default) keeps Go from touching the network.
 """
 import hashlib
@@ -235,12 +235,7 @@ LICENSE_NAMES = re.compile(r"^(licen[cs]e|copying|notice|patents|copyright)(\.|$
 def go_section(lines):
     problems, flags = [], []
     fork = os.environ.get("RCLONE_FORK_DIR") or os.path.abspath(
-        os.path.join(ROOT, "..", "..", "rclone-fork"))
-    if not os.path.isdir(fork):
-        # Worktree layout: ~/Worktrees/<name> next to the main checkout's parent.
-        alt = os.path.expanduser(
-            "~/Documents/mine/Personal/Apps/Enter Space/rclone-fork")
-        fork = alt if os.path.isdir(alt) else fork
+        os.path.join(ROOT, "..", "rclone-fork"))
     if not os.path.isdir(fork):
         raise SystemExit("rclone fork not found; set RCLONE_FORK_DIR")
     overrides = json.load(open(os.path.join(LEGAL, "go-module-overrides.json")))

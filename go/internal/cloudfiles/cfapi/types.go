@@ -1,5 +1,5 @@
 // Package cfapi is the part of the Windows Cloud Files API (cfapi.h) that
-// Enter Space Light uses. It ships with Windows 10 1709 and later: there is
+// Enter Space uses. It ships with Windows 10 1709 and later: there is
 // no driver to install and no third-party code.
 //
 // The structures here are for 64-bit Windows. testdata/layout.c prints their sizes

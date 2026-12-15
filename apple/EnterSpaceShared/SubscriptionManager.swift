@@ -56,9 +56,6 @@ enum SubscriptionRules {
     /// Product IDs that are part of the subscription system.
     static let subscriptionProductIDs = Set(SubscriptionProduct.allCases.map(\.rawValue))
 
-    /// Static HMAC key for signing the cached version to prevent forgery.
-    static let cacheHMACKey = SymmetricKey(data: Data("EnterSpace.AppTransaction.GF.2024".utf8))
-
     /// True when `originalAppVersion` predates subscriptions. A dotted value
     /// is a marketing version (macOS); a bare number is a build (iOS).
     static func isGrandfathered(originalAppVersion version: String) -> Bool {
@@ -82,21 +79,23 @@ enum SubscriptionRules {
     }
 
     /// "version:hex(HMAC-SHA256(version))" as stored in the Keychain.
-    static func signedCachePayload(version: String) -> String {
-        "\(version):\(hmacHex(version))"
+    /// `key` is a random per-install key (see `SubscriptionManager.cacheKey`),
+    /// so a payload copied from another device or written by hand fails.
+    static func signedCachePayload(version: String, key: SymmetricKey) -> String {
+        "\(version):\(hmacHex(version, key: key))"
     }
 
     /// The version in a cached payload, or nil when it is malformed or its
     /// HMAC doesn't match (tampered).
-    static func verifiedCachedVersion(_ payload: String) -> String? {
+    static func verifiedCachedVersion(_ payload: String, key: SymmetricKey) -> String? {
         guard let separatorIndex = payload.lastIndex(of: ":") else { return nil }
         let version = String(payload[payload.startIndex..<separatorIndex])
         let storedHMAC = String(payload[payload.index(after: separatorIndex)...])
-        return storedHMAC == hmacHex(version) ? version : nil
+        return storedHMAC == hmacHex(version, key: key) ? version : nil
     }
 
-    private static func hmacHex(_ version: String) -> String {
-        HMAC<SHA256>.authenticationCode(for: Data(version.utf8), using: cacheHMACKey)
+    private static func hmacHex(_ version: String, key: SymmetricKey) -> String {
+        HMAC<SHA256>.authenticationCode(for: Data(version.utf8), using: key)
             .map { String(format: "%02x", $0) }.joined()
     }
 }
@@ -139,6 +138,24 @@ class SubscriptionManager: ObservableObject {
 
     /// Keychain key for the cached grandfathered app version (HMAC-signed).
     private static let grandfatheredCacheKey = "enter-space-gf-appversion"
+    private static let cacheSecretKey = "enter-space-gf-cache-secret"
+
+    /// Random per-install secret for the cache signature, created on first use
+    /// and kept in the Keychain. The source is public, so nothing in it is a
+    /// secret; the cache is only a convenience for offline launches, and the
+    /// real check stays the verified App Store transaction. An older cache
+    /// signed with the previous fixed key no longer verifies, so it is simply
+    /// re-read from the App Store the next time the device is online.
+    static func cacheKey() -> SymmetricKey {
+        if let hex = KeychainManager.shared.getString(forKey: cacheSecretKey), hex.count == 64 {
+            let bytes = stride(from: 0, to: 64, by: 2).compactMap { UInt8(hex.dropFirst($0).prefix(2), radix: 16) }
+            if bytes.count == 32 { return SymmetricKey(data: Data(bytes)) }
+        }
+        let key = SymmetricKey(size: .bits256)
+        let hex = key.withUnsafeBytes { $0.map { String(format: "%02x", $0) }.joined() }
+        _ = KeychainManager.shared.setString(hex, forKey: cacheSecretKey)
+        return key
+    }
 
     private var transactionListener: Task<Void, Never>?
 
@@ -296,7 +313,7 @@ class SubscriptionManager: ObservableObject {
 
     /// Writes the verified originalAppVersion to the Keychain as "version:hmac".
     private func cacheGrandfatheredVersion(_ version: String) {
-        let payload = SubscriptionRules.signedCachePayload(version: version)
+        let payload = SubscriptionRules.signedCachePayload(version: version, key: Self.cacheKey())
         KeychainManager.shared.setString(payload, forKey: Self.grandfatheredCacheKey)
         print("🔐 Cached grandfathered version in Keychain")
     }
@@ -315,7 +332,7 @@ class SubscriptionManager: ObservableObject {
         }
 
         // Verify HMAC to detect tampering
-        guard let version = SubscriptionRules.verifiedCachedVersion(payload) else {
+        guard let version = SubscriptionRules.verifiedCachedVersion(payload, key: Self.cacheKey()) else {
             print("⚠️ Grandfathered cache HMAC mismatch — ignoring")
             clearGrandfatheredCache()
             return false

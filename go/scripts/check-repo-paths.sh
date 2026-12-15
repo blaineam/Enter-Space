@@ -12,7 +12,7 @@ check() { # file path
 while IFS= read -r f; do
   while IFS= read -r p; do check "$f" "$p"; done < <(
     grep -ohE "(^|[ '\"(=])((go|windows|linux|android|apple|docs)/[A-Za-z0-9_./-]+)" "$f" \
-    | sed -E "s/^[ '\"(=]//" | grep -vE '(/\.\.\.|^(linux|windows|android)/(amd64|arm64)$|keystore.properties|privacy-policy-text\.$|^go/(dist|out)|ui-shots|/build/|msix-out|\$)' | sort -u)
+    | sed -E "s/^[ '\"(=]//" | grep -vE '(/\.\.\.|^(linux|windows|android)/(amd64|arm64)$|keystore.properties|xcframework|privacy-policy-text\.$|^go/(dist|out)|ui-shots|/build/|msix-out|\$)' | sort -u)
 done < <(ls .github/workflows/*.yml .github/dependabot.yml go/scripts/*.sh android/scripts/*.sh linux/scripts/*.sh windows/scripts/*.sh)
 [ $bad -eq 0 ] && echo "repo paths ok"
 exit $bad

@@ -103,7 +103,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (login == null) {
-                    message.text = "Enter Space Light couldn’t start.\n\n$problem"
+                    message.text = "Enter Space couldn’t start.\n\n$problem"
                     message.visibility = View.VISIBLE
                     return@runOnUiThread
                 }

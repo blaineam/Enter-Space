@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Enter Space Light's icons from the Enter Space glyph.
+"""Render Enter Space's icons from the Enter Space glyph.
 
 Usage: python3 scripts/make-icons.py <path to the 1024px glyph PNG>
 

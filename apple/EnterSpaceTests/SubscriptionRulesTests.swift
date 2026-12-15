@@ -9,10 +9,13 @@
 //  out paying users or unlocks everyone.
 //
 
+import CryptoKit
 import XCTest
 @testable import EnterSpace
 
 final class SubscriptionRulesTests: XCTestCase {
+    private let testKey = SymmetricKey(data: Data(repeating: 7, count: 32))
+    private let otherKey = SymmetricKey(data: Data(repeating: 9, count: 32))
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -89,17 +92,19 @@ final class SubscriptionRulesTests: XCTestCase {
     }
 
     func testSignedCacheRoundTripAndTamperDetection() {
-        let payload = SubscriptionRules.signedCachePayload(version: "3.2.1")
+        let payload = SubscriptionRules.signedCachePayload(version: "3.2.1", key: testKey)
         XCTAssertTrue(payload.hasPrefix("3.2.1:"))
         XCTAssertEqual(payload.count, "3.2.1:".count + 64, "hex SHA-256 HMAC")
-        XCTAssertEqual(SubscriptionRules.verifiedCachedVersion(payload), "3.2.1")
+        XCTAssertEqual(SubscriptionRules.verifiedCachedVersion(payload, key: testKey), "3.2.1")
 
         // Upgrading the version in place (to forge grandfathering) breaks the HMAC.
         let forged = payload.replacingOccurrences(of: "3.2.1:", with: "1.0.0:")
-        XCTAssertNil(SubscriptionRules.verifiedCachedVersion(forged))
-        XCTAssertNil(SubscriptionRules.verifiedCachedVersion("3.2.1:deadbeef"))
-        XCTAssertNil(SubscriptionRules.verifiedCachedVersion("no-separator"))
-        XCTAssertNil(SubscriptionRules.verifiedCachedVersion(""))
+        XCTAssertNil(SubscriptionRules.verifiedCachedVersion(forged, key: testKey))
+        XCTAssertNil(SubscriptionRules.verifiedCachedVersion("3.2.1:deadbeef", key: testKey))
+        XCTAssertNil(SubscriptionRules.verifiedCachedVersion("no-separator", key: testKey))
+        XCTAssertNil(SubscriptionRules.verifiedCachedVersion("", key: testKey))
+        // A payload signed on another install (another key) is refused.
+        XCTAssertNil(SubscriptionRules.verifiedCachedVersion(payload, key: otherKey))
     }
 
     func testStatusUnlocking() {

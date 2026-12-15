@@ -118,7 +118,7 @@ func openSettings() (*settings.Store, string, error) {
 	if err2 != nil {
 		return nil, "", err2
 	}
-	return st, fmt.Sprintf("Your settings file could not be read (%v). It was moved to %s and Enter Space Light started fresh.", err, aside), nil
+	return st, fmt.Sprintf("Your settings file could not be read (%v). It was moved to %s and Enter Space started fresh.", err, aside), nil
 }
 
 func cloudConfig(logf func(string, ...any), changed func()) cloudfiles.Config {
@@ -194,7 +194,7 @@ func Start(o Options) (_ *Daemon, err error) {
 	if err := rcl.Init(rcl.Options{ConfigPath: paths.RcloneConfig(), CacheDir: paths.CacheDir(), LogFile: paths.LogFile(), LogLevel: level}); err != nil {
 		return nil, err
 	}
-	logf("Enter Space Light %s starting (rclone %s, %s/%s), config %s", version.Version, rcl.Version(), runtime.GOOS, runtime.GOARCH, rcl.ConfigPath())
+	logf("Enter Space %s starting (rclone %s, %s/%s), config %s", version.Version, rcl.Version(), runtime.GOOS, runtime.GOARCH, rcl.ConfigPath())
 
 	if rcl.ConfigEncrypted() {
 		if pw := secrets.ConfigPassword(); pw != "" {

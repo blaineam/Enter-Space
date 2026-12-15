@@ -19,8 +19,10 @@ echo "=== ci_post_clone: Starting ==="
 # Paths
 # ---------------------------------------------------------------------------
 REPO_DIR="${CI_PRIMARY_REPOSITORY_PATH:-/Volumes/workspace/repository}"
-RCLONE_FORK_DIR="/Volumes/workspace/rclone-fork"
-BUILD_SCRIPT_DIR="$REPO_DIR/EnterSpaceShared/rclone"
+# The repository root holds apple/, go/ and so on; go.mod expects the rclone fork
+# next to apple/ (apple/EnterSpaceShared/rclone/../../../rclone-fork).
+RCLONE_FORK_DIR="$REPO_DIR/rclone-fork"
+BUILD_SCRIPT_DIR="$REPO_DIR/apple/EnterSpaceShared/rclone"
 CACHE_REPO="blaineam/Enter-Space"
 
 # ---------------------------------------------------------------------------
@@ -35,7 +37,7 @@ CACHE_REPO="blaineam/Enter-Space"
 # Xcode Cloud upload needs this — local builds keep the committed version.
 if [ -n "$CI_BUILD_NUMBER" ]; then
   echo "==> Setting CFBundleVersion to CI_BUILD_NUMBER=$CI_BUILD_NUMBER"
-  cd "${CI_PRIMARY_REPOSITORY_PATH:-$REPO_DIR}"
+  cd "${CI_PRIMARY_REPOSITORY_PATH:-$REPO_DIR}/apple"
   xcrun agvtool new-version -all "$CI_BUILD_NUMBER" || echo "⚠️ agvtool new-version failed (continuing)"
 fi
 

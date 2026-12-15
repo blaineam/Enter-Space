@@ -40,7 +40,7 @@ for name, headline in headlines.items():
     shot = base64.b64encode((raw / f"{name}.png").read_bytes()).decode()
     project = {
         "version": 3,
-        # Enter Space Light's blue backdrop.
+        # Enter Space's blue backdrop.
         "background": {"type": "gradient", "solidColor": "#0b1230", "imageUrl": None, "gradientName": "Enter Space Blue",
                        "gradientCss": "linear-gradient(135deg, #0b1230 0%, #16286b 55%, #3767ff 100%)"},
         "canvasSize": {"width": 1440, "height": 2560, "presetName": "Custom"},

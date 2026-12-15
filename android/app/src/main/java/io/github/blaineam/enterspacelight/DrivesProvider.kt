@@ -65,7 +65,7 @@ class DrivesProvider : DocumentsProvider() {
 
     private fun connected(drive: String) {
         if (!ready() || !Mobile.waitConnected(drive, 20_000)) {
-            throw FileNotFoundException("This drive isn't connected yet. Open Enter Space Light to check it.")
+            throw FileNotFoundException("This drive isn't connected yet. Open Enter Space to check it.")
         }
     }
 
@@ -93,7 +93,7 @@ class DrivesProvider : DocumentsProvider() {
                 .add(Root.COLUMN_ROOT_ID, id)
                 .add(Root.COLUMN_DOCUMENT_ID, Id(id, "").toString())
                 .add(Root.COLUMN_TITLE, d.getString("name"))
-                .add(Root.COLUMN_SUMMARY, if (d.getBoolean("connected")) "Enter Space Light" else "Connecting…")
+                .add(Root.COLUMN_SUMMARY, if (d.getBoolean("connected")) "Enter Space" else "Connecting…")
                 .add(Root.COLUMN_FLAGS, flags)
                 .add(Root.COLUMN_ICON, R.mipmap.ic_launcher)
                 .add(Root.COLUMN_AVAILABLE_BYTES, free)

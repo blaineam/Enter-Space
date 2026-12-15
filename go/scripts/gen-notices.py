@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate THIRD_PARTY_NOTICES.txt for Enter Space Light from go.mod / go.sum.
+"""Generate THIRD_PARTY_NOTICES.txt for Enter Space from go.mod / go.sum.
 
 Lists every Go module linked into the Windows, Linux and Android builds (union of
 `go list -deps` for those targets) with its full licence text, read from the

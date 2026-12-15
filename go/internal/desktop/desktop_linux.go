@@ -78,7 +78,7 @@ func SetAutostart(on bool, headless bool) error {
 	}
 	if headless {
 		unit := fmt.Sprintf(`[Unit]
-Description=Enter Space Light (rclone mounts and scheduled syncs)
+Description=Enter Space (rclone mounts and scheduled syncs)
 Wants=network-online.target
 After=network-online.target
 
@@ -102,7 +102,7 @@ WantedBy=default.target
 	}
 	entry := fmt.Sprintf(`[Desktop Entry]
 Type=Application
-Name=Enter Space Light
+Name=Enter Space
 Comment=Keep cloud remotes mounted and synced
 Exec=%s run
 Icon=enter-space-light

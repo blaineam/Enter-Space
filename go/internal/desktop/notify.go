@@ -14,7 +14,7 @@ func Notify(title, body string) {
 		notifyAndroid(title, body)
 	case "linux", "freebsd":
 		if p, err := exec.LookPath("notify-send"); err == nil {
-			_ = detach(p, "--app-name=Enter Space Light", "--icon=enter-space-light", title, body)
+			_ = detach(p, "--app-name=Enter Space", "--icon=enter-space-light", title, body)
 		}
 	case "windows":
 		notifyWindows(title, body)

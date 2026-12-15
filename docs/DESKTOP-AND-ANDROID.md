@@ -1,16 +1,16 @@
 <p align="center"><img src="../go/assets/icon-128.png" width="96" alt=""></p>
 
-# Enter Space Light — Windows, Linux and Android
+# Enter Space — Windows, Linux and Android
 
 **Your cloud storage as ordinary drives on Windows, Linux and Android. Free and open source.**
 
-Enter Space Light mounts any [rclone](https://rclone.org) remote (Google Drive, OneDrive, Dropbox, S3, Backblaze B2, SFTP, SMB, WebDAV and about 70 more) as a normal drive. On Windows it is a drive letter (or a folder) in File Explorer, using the cloud files support built into Windows, with nothing extra to install. On Linux it is a folder. Every application, shell and script can use it.
+Enter Space mounts any [rclone](https://rclone.org) remote (Google Drive, OneDrive, Dropbox, S3, Backblaze B2, SFTP, SMB, WebDAV and about 70 more) as a normal drive. On Windows it is a drive letter (or a folder) in File Explorer, using the cloud files support built into Windows, with nothing extra to install. On Linux it is a folder. Every application, shell and script can use it.
 
 It also runs **backups and syncs**: every few hours, daily at a set time, at sign-in, or **whenever a particular USB drive is plugged in**. Backups keep earlier versions of changed and deleted files, and **Time Portal** lets you browse a backup as it was at any earlier moment and bring files back.
 
 It starts at sign-in, reconnects drives on its own, retries failed uploads and syncs, and tunes rclone for each provider so you don't have to. There is a tray icon and a small settings window. Everything else happens in the file manager you already use.
 
-> Looking for photo, video and music libraries, backups, and the Files app on iPhone, iPad, Mac and Apple TV? That's [Enter Space](https://wemiller.com/apps/enter-space/). Enter Space Light is the light, free sibling for Windows and Linux.
+> Looking for photo, video and music libraries, backups, and the Files app on iPhone, iPad, Mac and Apple TV? That's [Enter Space](https://wemiller.com/apps/enter-space/). Enter Space is the light, free sibling for Windows and Linux.
 
 ## Install
 
@@ -58,7 +58,7 @@ The built-in type is new. It is tested end to end on Windows in CI, but not yet 
 - **Fedora, RHEL, openSUSE:** `sudo dnf install ./enter-space-light-<version>.x86_64.rpm`
 - **Anything else:** unpack the `.tar.gz` and run `./install.sh` (installs to `~/.local`, no root). You also need FUSE 3 (`fuse3` on most distros).
 
-Then start **Enter Space Light** from your app menu.
+Then start **Enter Space** from your app menu.
 
 ### Android 8.0 and later (arm64)
 
@@ -77,7 +77,7 @@ Android doesn't let an app mount a filesystem, so drives work differently:
 ### Uninstall
 
 - **Android:** uninstall it like any app. This removes its drives, syncs and `rclone.conf`; files on your remotes aren't touched.
-- **Windows:** Settings → Apps → Installed apps → Enter Space Light → Uninstall. The portable zip: run `esl autostart off` and `esl quit`, then delete the folder.
+- **Windows:** Settings → Apps → Installed apps → Enter Space → Uninstall. The portable zip: run `esl autostart off` and `esl quit`, then delete the folder.
 - **Linux:** run `esl autostart off` and `esl quit`, then `sudo apt remove enter-space-light` or `sudo dnf remove enter-space-light`. For the tarball, delete `~/.local/bin/esl` and the `enter-space-light` desktop entry and icons under `~/.local/share`.
 - Your settings and `rclone.conf` are left in place; delete them by hand if you don't want them.
 
@@ -123,7 +123,7 @@ You never have to know these flags exist. Anything you set in a drive's or sync'
 - **Per-provider limits.** Google Drive, OneDrive, Dropbox and similar get request-rate limits so they don't throttle you. Object stores (S3, B2, GCS, Azure) get more parallel transfers and fast listing. Mega gets gentle settings. Encrypted (`crypt`) and `alias` remotes are tuned for the storage underneath them.
 - **Directory caching that matches the provider.** It is long where the provider reports changes, short where files change behind rclone's back (SFTP, SMB, S3).
 - **Windows drives are network drives.** Explorer doesn't write thumbnail caches into them, reports free space correctly and has no recycle bin there.
-- **Retries everywhere.** Connection-level retries, then rclone's own retries, then Enter Space Light retries failed syncs after 1, 5 and 15 minutes. Configuration mistakes (a remote that no longer exists) are reported instead of retried.
+- **Retries everywhere.** Connection-level retries, then rclone's own retries, then Enter Space retries failed syncs after 1, 5 and 15 minutes. Configuration mistakes (a remote that no longer exists) are reported instead of retried.
 
 ## Reliability
 
@@ -151,7 +151,7 @@ esl rclone <anything>    full rclone, same rclone.conf (e.g. esl rclone config)
 
 ## Your rclone.conf
 
-Enter Space Light uses rclone's standard `rclone.conf`, so it works side by side with the `rclone` command:
+Enter Space uses rclone's standard `rclone.conf`, so it works side by side with the `rclone` command:
 
 - Edit it in the window (**Remotes → Edit rclone.conf**). A backup is kept, and changes rclone can't read are refused.
 - Or run `esl rclone config` for rclone's full interactive editor.

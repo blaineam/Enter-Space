@@ -1,4 +1,4 @@
-// Command esl is Enter Space Light: rclone remotes as native drives, plus
+// Command esl is Enter Space: rclone remotes as native drives, plus
 // scheduled syncs, for Windows and Linux.
 package main
 
@@ -25,10 +25,10 @@ import (
 	"github.com/blaineam/enter-space/go/internal/version"
 )
 
-const usage = `Enter Space Light %s — rclone remotes as native drives, plus scheduled syncs.
+const usage = `Enter Space %s — rclone remotes as native drives, plus scheduled syncs.
 
 Usage:
-  esl                      open the window (starting Enter Space Light if needed)
+  esl                      open the window (starting Enter Space if needed)
   esl run [--no-tray] [--open]
                            run in the foreground (this is what starts at sign-in)
   esl open                 open the settings window
@@ -150,7 +150,7 @@ func cmdOpen() int {
 		return fail(err)
 	}
 	_ = cmd.Process.Release()
-	fmt.Println("Starting Enter Space Light…")
+	fmt.Println("Starting Enter Space…")
 	return 0
 }
 
@@ -159,7 +159,7 @@ func cmdOpen() int {
 func cmdRemoveDriveFolders() int {
 	lk, err := lock.Acquire(paths.LockFile())
 	if err != nil {
-		return fail(fmt.Errorf("quit Enter Space Light first: %w", err))
+		return fail(fmt.Errorf("quit Enter Space first: %w", err))
 	}
 	defer lk.Release()
 	kept, err := daemon.RemoveDriveFolders()
@@ -232,7 +232,7 @@ func cmdStatus(args []string) int {
 	if err := c.Do(http.MethodGet, "/api/status", nil, &s); err != nil {
 		return fail(err)
 	}
-	fmt.Printf("Enter Space Light %s (rclone %s)\nrclone.conf: %s", s.Version, s.Rclone, s.Config.Path)
+	fmt.Printf("Enter Space %s (rclone %s)\nrclone.conf: %s", s.Version, s.Rclone, s.Config.Path)
 	if s.Config.Locked {
 		fmt.Print("  [LOCKED — run `esl open` to unlock]")
 	}
