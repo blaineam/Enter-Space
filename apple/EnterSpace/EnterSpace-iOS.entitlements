@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- iOS variant of EnterSpace.entitlements (Ari precedent). This
+	     file ADDITIONALLY carries com.apple.developer.declared-age-range
+	     — an iOS-only entitlement no macOS provisioning profile can
+	     include (Declared Age Range verification is structurally
+	     unavailable on macOS, so the sensitive-content guard has no
+	     reveal/bypass there). Selected via
+	     CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]/[sdk=iphonesimulator*].
+	     Keep everything else in sync with EnterSpace.entitlements. -->
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
+	<!-- Sensitive Content Analysis client (Feature: sensitive-media
+	     guards). Required for SCSensitivityAnalyzer to report any policy
+	     other than .disabled; the matching capability must be enabled on
+	     the com.blainemiller.ReSpace App ID. -->
+	<key>com.apple.developer.sensitivecontentanalysis.client</key>
+	<array>
+		<string>analysis</string>
+	</array>
+	<!-- CarPlay audio: Music browse + now playing while driving, and Theater
+	     video while parked. Apple does not allow combining this with
+	     com.apple.developer.carplay-video (iOS 26.3+); the audio entitlement
+	     covers "audio-only content or video content with an audio component".
+	     The matching capability must be enabled on the
+	     com.blainemiller.ReSpace App ID. -->
+	<key>com.apple.developer.carplay-audio</key>
+	<true/>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.blainemiller.ReSpace</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+		<!-- CloudKit gives us CKContainer / CKDatabase / CKQuerySubscription
+		     for the Apple TV unlock-request push flow. APNs delivers a
+		     silent push the moment a TV writes an UnlockRequest record;
+		     the app wakes in background, posts a local notification with
+		     Approve / Deny actions. No server infrastructure required —
+		     Apple's CloudKit servers are the entire push pipeline. -->
+		<string>CloudKit</string>
+	</array>
+	<!-- APNs entitlement. Required for CloudKit silent-push delivery
+	     (CKQuerySubscription routes pushes via APNs). Auto-managed by
+	     Xcode signing — switches from "development" to "production"
+	     when the archive is built for App Store distribution. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace</string>
+	</array>
+	<!-- iCloud Keychain sync needs the keychain item in a team-prefixed
+	     access group, NOT the App Group. macOS sandboxed apps default
+	     new SecItemAdd entries to the App Group when application-groups
+	     is set; that group does not participate in iCloud Keychain
+	     replication, so SSH keys imported on Mac never appeared on
+	     iPhone. Listing the team-prefixed group first makes it the new
+	     default for items written without explicit kSecAttrAccessGroup. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.blainemiller.ReSpace</string>
+		<string>$(AppIdentifierPrefix)group.com.blainemiller.ReSpace</string>
+	</array>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.document-scope</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>

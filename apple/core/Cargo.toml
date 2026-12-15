@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["enterspace-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "Proprietary"
+publish = false
+
+[workspace.dependencies]
+uniffi = "0.32"
+thiserror = "2.0"
+
+# Release builds ship inside the Apple app, the Windows app, and an Android APK.
+# Size matters on all three; tvOS and Android most of all.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+# `panic = "abort"` is deliberately NOT set. uniffi wraps every exported call in
+# `catch_unwind` so a core bug surfaces as an error the host can report; with
+# abort it would instead kill the user's app. Unwinding stays on.

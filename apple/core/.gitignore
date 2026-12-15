@@ -1,0 +1,13 @@
+# Build output normally lives outside the repo via CARGO_TARGET_DIR (see
+# scripts/env.sh — the repo is inside iCloud). This is a backstop for anyone
+# who runs cargo directly without sourcing it.
+target/
+**/*.rs.bk
+
+# generated/swift and generated/kotlin ARE committed — Xcode Cloud has no Rust
+# toolchain, so bindings cannot be produced at Apple build time.
+# scripts/check-staleness.sh keeps them honest.
+#
+# generated/apple is NOT: the xcframework is ~254 MB of statically-linked std.
+# Build it locally with scripts/build-apple-xcframework.sh or pull it from CI.
+generated/apple/

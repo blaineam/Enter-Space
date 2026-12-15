@@ -1,0 +1,3456 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0D00EB552DFA64CF001D49CC /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 0D00EB542DFA64CF001D49CC /* Alamofire */; };
+		0D00EB572DFA64EE001D49CC /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 0D00EB562DFA64EE001D49CC /* Alamofire */; };
+		0D119D362F63743800002AD8 /* MediaStream in Frameworks */ = {isa = PBXBuildFile; productRef = 0D119D352F63743800002AD8 /* MediaStream */; };
+		0D2B4F172F636F3F00286696 /* MediaStream in Frameworks */ = {isa = PBXBuildFile; productRef = 0D2B4F162F636F3F00286696 /* MediaStream */; };
+		0D37FE462F4D566400DC0B4B /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 0D37FE452F4D566400DC0B4B /* Alamofire */; };
+		0D4DB5A82FEF67E800CF0E64 /* EnterSpaceFSKit.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 0D4DB59E2FEF67E800CF0E64 /* EnterSpaceFSKit.appex */; platformFilters = (macos, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0D5CCB842F1C412C00A9B14C /* EnterSpaceFilesUI.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0D5CCB7A2F1C412C00A9B14C /* EnterSpaceFilesUI.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0D5CD1242F1D0E7000A9B14C /* libresolv.9.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 0D9AD8562DDC422C00BEECC7 /* libresolv.9.tbd */; };
+		0D5CD1262F1D0E7B00A9B14C /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 0D5CD1252F1D0E7B00A9B14C /* Alamofire */; };
+		0D5CD1272F1D0E8E00A9B14C /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DFAD80A2DDD8F6100B34A40 /* UniformTypeIdentifiers.framework */; };
+		0D6E77A92F63451000B07B53 /* MediaStream in Frameworks */ = {isa = PBXBuildFile; productRef = 0D6E77A82F63451000B07B53 /* MediaStream */; };
+		0D6E77AC2F63453400B07B53 /* Keystone in Frameworks */ = {isa = PBXBuildFile; productRef = 0D6E77AB2F63453400B07B53 /* Keystone */; };
+		0D97CF442F63DE22004E0C9F /* MediaStream in Frameworks */ = {isa = PBXBuildFile; productRef = 0D97CF432F63DE22004E0C9F /* MediaStream */; };
+		0D9849082DDE87A50057A592 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DFAD80A2DDD8F6100B34A40 /* UniformTypeIdentifiers.framework */; };
+		0D98490E2DDE8E850057A592 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DFAD80A2DDD8F6100B34A40 /* UniformTypeIdentifiers.framework */; };
+		0D9849292DDE8E860057A592 /* EnterSpaceFiles.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0D98490D2DDE8E850057A592 /* EnterSpaceFiles.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0D9849452DDE8EC70057A592 /* libresolv.9.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 0D9AD8562DDC422C00BEECC7 /* libresolv.9.tbd */; };
+		0D9AD8572DDC423400BEECC7 /* libresolv.9.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 0D9AD8562DDC422C00BEECC7 /* libresolv.9.tbd */; };
+		0DCERT0000000000000B0001 /* CertificateGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCERT0000000000000A0001 /* CertificateGenerator.swift */; };
+		0DCERT0000000000000B0002 /* CertificateGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCERT0000000000000A0001 /* CertificateGenerator.swift */; };
+		0DCERT0000000000000C0001 /* X509CertificateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCERT0000000000000A0002 /* X509CertificateBuilder.swift */; };
+		0DCERT0000000000000C0002 /* X509CertificateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCERT0000000000000A0002 /* X509CertificateBuilder.swift */; };
+		0DCNFC00000000000000B002 /* RcloneConfCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCNFC00000000000000A001 /* RcloneConfCrypto.swift */; };
+		0DCNFC00000000000000B003 /* RcloneConfCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCNFC00000000000000A001 /* RcloneConfCrypto.swift */; };
+		0DCNFP00000000000000B002 /* RcloneConfPasswordManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCNFP00000000000000A001 /* RcloneConfPasswordManager.swift */; };
+		0DCNFP00000000000000B003 /* RcloneConfPasswordManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCNFP00000000000000A001 /* RcloneConfPasswordManager.swift */; };
+		0DD8EEA92F4EB2DD00C58F8F /* libresolv.9.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 0D37FE4B2F4D568400DC0B4B /* libresolv.9.tbd */; };
+		0DEMBED0012026001D49CC /* rclone.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 0DEMBED0032026001D49CC /* rclone.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		0DEMBED0022026001D49CC /* rclone.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 0DEMBED0032026001D49CC /* rclone.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		0DEMBED0062026001D49CC /* rclone.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DEMBED0032026001D49CC /* rclone.xcframework */; };
+		0DEMBED0072026001D49CC /* rclone.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DEMBED0032026001D49CC /* rclone.xcframework */; };
+		0DEMBED0082026001D49CC /* rclone.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DEMBED0032026001D49CC /* rclone.xcframework */; };
+		0DEMBED0092026001D49CC /* rclone.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0DEMBED0032026001D49CC /* rclone.xcframework */; };
+		30037019DAFA9DA6E554FBC2 /* PLzmaSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 198D6B1967E31F313C460E7A /* PLzmaSDK */; };
+		344305EAA616BA44F01DD6E1 /* UnrarKit in Frameworks */ = {isa = PBXBuildFile; productRef = 549B2B4220CBBD27EE86D930 /* UnrarKit */; };
+		63012E9D6CEA35291338BE75 /* SwiftGitX in Frameworks */ = {isa = PBXBuildFile; productRef = CD609E0CEC1DE5912EB0DD2C /* SwiftGitX */; };
+		65EBC52F9B6BFA84F6BF8C6D /* UnrarKit in Frameworks */ = {isa = PBXBuildFile; productRef = 3B3E48C9EAC56BF70CAB99F3 /* UnrarKit */; };
+		A868D75BE8EA441E921D11C1 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A2BE543F0805D2F6635E3D /* ShareViewController.swift */; };
+		AB12CD34EF56AB12CD34EF03 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = AB12CD34EF56AB12CD34EF02 /* WebRTC */; };
+		AC9B1F89BC49F447D27402AF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11B34DF12C20DD812807356E /* Foundation.framework */; };
+		B1744E0D45C2FB3984F49972 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = BB9B7FD6B04EAD868D99FA8A /* MillerKit */; };
+		7A7C0A12A1B2C3D4E5F60718 /* LatheMeta in Frameworks */ = {isa = PBXBuildFile; productRef = 7A7C0A11A1B2C3D4E5F60718 /* LatheMeta */; };
+		BDF802EAA1F2CEBF3EEF99F4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 11B34DF12C20DD812807356E /* Foundation.framework */; };
+		DD1CF1ED081FF56A47EED87B /* PLzmaSDK in Frameworks */ = {isa = PBXBuildFile; productRef = A2231A16A97D5F6B2F8859D4 /* PLzmaSDK */; };
+		EA8CF4C002B8457251D244E8 /* SwiftGitX in Frameworks */ = {isa = PBXBuildFile; productRef = A800B458B439A34910A65A0D /* SwiftGitX */; };
+		ESHARE_EMBED_001 /* EnterSpaceShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A942D467231C492A68FA78D0 /* EnterSpaceShare.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ESHARE_SI_BF_001 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = ESHARE_SI_REF_001 /* ShareInbox.swift */; };
+		ESMAC_BF_SI /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = ESHARE_SI_REF_001 /* ShareInbox.swift */; };
+		ESMAC_BF_VC /* MacShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ESMAC_FILE_VC /* MacShareViewController.swift */; };
+		ESMAC_BF_LOC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = ESMAC_FILE_LOC /* Localizable.xcstrings */; };
+		ESMAC_EMBED /* EnterSpaceShareMac.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ESMAC_FILE_APPEX /* EnterSpaceShareMac.appex */; platformFilters = (macos, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ESWATCH_EMBED_BF /* EnterSpaceWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = ESWATCH_FILE_APP /* EnterSpaceWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ESWCOMP_EMBED_BF /* EnterSpaceWatchComplication.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ESWCOMP_FILE_APPEX /* EnterSpaceWatchComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		ESWGT_EMBED_BF /* EnterSpaceWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = ESWGT_FILE_APPEX /* EnterSpaceWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		ESWUIT_PROXY /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ESWATCH_TARGET;
+			remoteInfo = EnterSpaceWatch;
+		};
+		0D4DB5A62FEF67E800CF0E64 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D4DB59D2FEF67E800CF0E64;
+			remoteInfo = EnterSpaceFSKit;
+		};
+		0D5CCB822F1C412C00A9B14C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D5CCB792F1C412C00A9B14C;
+			remoteInfo = EnterSpaceFilesUI;
+		};
+		0D9849272DDE8E860057A592 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D98490C2DDE8E850057A592;
+			remoteInfo = ReSpaceFiles;
+		};
+		0DD047832F4D53C900309130 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0DD047732F4D53C800309130;
+			remoteInfo = EnterSpaceTV;
+		};
+		0DD0478D2F4D53CA00309130 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0DD047732F4D53C800309130;
+			remoteInfo = EnterSpaceTV;
+		};
+		0DDC135B2F02710F0066727E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D9AD8392DDC3FC100BEECC7;
+			remoteInfo = EnterSpace;
+		};
+		7B02DC73B2A6D113DFBC7652 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D9AD8392DDC3FC100BEECC7;
+			remoteInfo = EnterSpace;
+		};
+		ESHARE_PROXY_001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DAB4DF377D5F90F1D392605D;
+			remoteInfo = EnterSpaceShare;
+		};
+		ESMAC_PROXY /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ESMAC_TARGET;
+			remoteInfo = EnterSpaceShareMac;
+		};
+		ESWATCH_PROXY /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ESWATCH_TARGET;
+			remoteInfo = EnterSpaceWatch;
+		};
+		ESWCOMP_DEP_PROXY /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ESWCOMP_TARGET;
+			remoteInfo = EnterSpaceWatchComplication;
+		};
+		ESWGT_DEP_PROXY /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ESWGT_TARGET;
+			remoteInfo = EnterSpaceWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		0D4DB5A92FEF67E800CF0E64 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				0D4DB5A82FEF67E800CF0E64 /* EnterSpaceFSKit.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DEMBED0042026001D49CC /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				0DEMBED0012026001D49CC /* rclone.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DEMBED0052026001D49CC /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				0DEMBED0022026001D49CC /* rclone.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DFAD82F2DDD8F6100B34A40 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0D5CCB842F1C412C00A9B14C /* EnterSpaceFilesUI.appex in Embed Foundation Extensions */,
+				0D9849292DDE8E860057A592 /* EnterSpaceFiles.appex in Embed Foundation Extensions */,
+				ESHARE_EMBED_001 /* EnterSpaceShare.appex in Embed Foundation Extensions */,
+				ESMAC_EMBED /* EnterSpaceShareMac.appex in Embed Foundation Extensions */,
+				ESWGT_EMBED_BF /* EnterSpaceWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWATCH_EMBED_APPEX_PH /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				ESWCOMP_EMBED_BF /* EnterSpaceWatchComplication.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWATCH_EMBED_PHASE /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				ESWATCH_EMBED_BF /* EnterSpaceWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		ESWUIT_FILE_XCTEST /* EnterSpaceWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnterSpaceWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D37FE4B2F4D568400DC0B4B /* libresolv.9.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libresolv.9.tbd; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS26.2.sdk/usr/lib/libresolv.9.tbd; sourceTree = DEVELOPER_DIR; };
+		0D4DB59E2FEF67E800CF0E64 /* EnterSpaceFSKit.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = EnterSpaceFSKit.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D5CCB7A2F1C412C00A9B14C /* EnterSpaceFilesUI.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnterSpaceFilesUI.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D98490D2DDE8E850057A592 /* EnterSpaceFiles.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnterSpaceFiles.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D9AD83A2DDC3FC100BEECC7 /* EnterSpace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EnterSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D9AD8562DDC422C00BEECC7 /* libresolv.9.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libresolv.9.tbd; path = usr/lib/libresolv.9.tbd; sourceTree = SDKROOT; };
+		0DCERT0000000000000A0001 /* CertificateGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CertificateGenerator.swift; path = EnterSpaceShared/CertificateGenerator.swift; sourceTree = "<group>"; };
+		0DCERT0000000000000A0002 /* X509CertificateBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = X509CertificateBuilder.swift; path = EnterSpaceShared/X509CertificateBuilder.swift; sourceTree = "<group>"; };
+		0DCNFC00000000000000A001 /* RcloneConfCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RcloneConfCrypto.swift; path = EnterSpaceShared/RcloneConfCrypto.swift; sourceTree = "<group>"; };
+		0DCNFP00000000000000A001 /* RcloneConfPasswordManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RcloneConfPasswordManager.swift; path = EnterSpaceShared/RcloneConfPasswordManager.swift; sourceTree = "<group>"; };
+		0DD047742F4D53C800309130 /* EnterSpaceTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EnterSpaceTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DD047822F4D53C900309130 /* EnterSpaceTVTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnterSpaceTVTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DD0478C2F4D53CA00309130 /* EnterSpaceTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnterSpaceTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DDC13572F02710F0066727E /* EnterSpaceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnterSpaceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DEMBED0032026001D49CC /* rclone.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = rclone.xcframework; path = EnterSpaceShared/rclone/rclone.xcframework; sourceTree = "<group>"; };
+		0DFAD80A2DDD8F6100B34A40 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
+		11B34DF12C20DD812807356E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		40A2BE543F0805D2F6635E3D /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShareViewController.swift; path = EnterSpaceShare/ShareViewController.swift; sourceTree = "<group>"; };
+		A942D467231C492A68FA78D0 /* EnterSpaceShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnterSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C6ECE2730A43AE9F7ABA45D4 /* EnterSpaceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnterSpaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ESHARE_SI_REF_001 /* ShareInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ShareInbox.swift; path = EnterSpaceShare/ShareInbox.swift; sourceTree = "<group>"; };
+		ESMAC_FILE_APPEX /* EnterSpaceShareMac.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnterSpaceShareMac.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ESMAC_FILE_VC /* MacShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MacShareViewController.swift; path = EnterSpaceShareMac/MacShareViewController.swift; sourceTree = "<group>"; };
+		ESMAC_FILE_LOC /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; name = Localizable.xcstrings; path = EnterSpaceShareMac/Localizable.xcstrings; sourceTree = "<group>"; };
+		ESWATCH_FILE_APP /* EnterSpaceWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EnterSpaceWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ESWCOMP_FILE_APPEX /* EnterSpaceWatchComplication.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnterSpaceWatchComplication.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		ESWGT_FILE_APPEX /* EnterSpaceWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = EnterSpaceWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		0D2EC4BC2DF40B1400173F33 /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceFiles" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				LockTimeoutPolicy.swift,
+				RemoteLockdown.swift,
+				LogRedaction.swift,
+				ESAppGroup.swift,
+				Base64FileNameHelper.swift,
+				DeviceIdentifier.swift,
+				DirectRcloneInterface.swift,
+				StableLocalDBKEK.swift,
+				EncryptedSQLiteStore.swift,
+				DoppelDownloadCache.swift,
+				DoppelExactGroupStore.swift,
+				DoppelMediaProbe.swift,
+				DoppelModels.swift,
+				DoppelPerceptual.swift,
+				DoppelRulesEngine.swift,
+				DoppelScanner.swift,
+				DoppelWatermark.swift,
+				EncryptedCacheManager.swift,
+				Extensions.swift,
+				FavoritesManager.swift,
+				File.swift,
+				FileProviderLogic.swift,
+				FileProviderVersioning.swift,
+				FolderChangeLogic.swift,
+				FolderChangeStore.swift,
+				FileLockManager.swift,
+				GitMirror.swift,
+				Htpasswd.swift,
+				ICloudKVSGate.swift,
+				IPAddressType.swift,
+				json2ini.swift,
+				KeychainManager.swift,
+				ESKeychain.swift,
+				LocalFile.swift,
+				MediaSidecarResolver.swift,
+				NetworkStatus.swift,
+				OfflineChangeJournal.swift,
+				OfflineMirrorReader.swift,
+				PlaybackPositionStore.swift,
+				ProgressTrackingDelegate.swift,
+				Providers.swift,
+				Rclone.swift,
+				RcloneManager.swift,
+				Remote.swift,
+				RemoteFile.swift,
+				RemoteFiles.swift,
+				RemoteList.swift,
+				RestoreService.swift,
+				SecureDropManager.swift,
+				SharedData.swift,
+				"swift-bcrypt/Base64.swift",
+				"swift-bcrypt/Bcrypt.swift",
+				"swift-bcrypt/BcryptError.swift",
+				"swift-bcrypt/BcryptVersion.swift",
+				"swift-bcrypt/Blowfish+InitialState.swift",
+				"swift-bcrypt/EksBlowfish.swift",
+				"swift-bcrypt/Hasher.swift",
+				"swift-bcrypt/Verifier.swift",
+				TimePortalModels.swift,
+				UploadLedger.swift,
+				VersionDiscoveryService.swift,
+				VRFilenameDetector.swift,
+				WriteRoutingConfig.swift,
+			);
+			target = 0D98490C2DDE8E850057A592 /* EnterSpaceFiles */;
+		};
+		0D4BEE102ED3CE1300966750 /* Exceptions for "EnterSpaceShared" folder in "EnterSpace" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"rclone/build-rclone.sh",
+				rclone/deletefile_test.go,
+				rclone/go.mod,
+				rclone/go.sum,
+				"rclone/gomobile-tvos",
+				rclone/rclone.go,
+				rclone/renamefile_test.go,
+				rclone/writestream_test.go,
+			);
+			target = 0D9AD8392DDC3FC100BEECC7 /* EnterSpace */;
+		};
+		0D4DB5AD2FEF67E800CF0E64 /* Exceptions for "EnterSpaceFSKit" folder in "EnterSpaceFSKit" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 0D4DB59D2FEF67E800CF0E64 /* EnterSpaceFSKit */;
+		};
+		0D4DB5AE2FEF67E800CF0E64 /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceFSKit" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				LogRedaction.swift,
+				RemoteDisplayNames.swift,
+			);
+			target = 0D4DB59D2FEF67E800CF0E64 /* EnterSpaceFSKit */;
+		};
+		0D5747182EB9E81D00D745DB /* Exceptions for "EnterSpace" folder in "EnterSpaceTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Music/MusicIndexStore.swift,
+				Music/MusicLibrary.swift,
+				Music/MusicPlayHistory.swift,
+				Music/MusicPlayer.swift,
+				Music/MusicPlaylists.swift,
+				Music/MusicRemoteCache.swift,
+				Music/MusicScanner.swift,
+				PhotosLibrary/Pano360Viewer.swift,
+				PhotosLibrary/PhotosAlbumsView.swift,
+				PhotosLibrary/PhotosIndexAdapters.swift,
+				PhotosLibrary/PhotosItemViewer.swift,
+				PhotosLibrary/PhotosLibraryContract.swift,
+				PhotosLibrary/PhotosLibraryCoordinator.swift,
+				PhotosLibrary/PhotosLibraryDemo.swift,
+				PhotosLibrary/PhotosLibraryHostView.swift,
+				PhotosLibrary/PhotosLibraryMock.swift,
+				PhotosLibrary/PhotosLibraryRootView.swift,
+				PhotosLibrary/PhotosMapView.swift,
+				PhotosLibrary/PhotosSelectionActions.swift,
+				PhotosLibrary/PhotosSelectionModel.swift,
+				PhotosLibrary/PhotosSidebar.swift,
+				PhotosLibrary/PhotosTimelineView.swift,
+				PhotosLibrary/PhotosVideoPlayerView.swift,
+				Theater/RcloneTheaterListing.swift,
+				Theater/TheaterArtworkView.swift,
+				Theater/TheaterDetailView.swift,
+				Theater/TheaterDiscLayout.swift,
+				Theater/TheaterFileEpisodesSheet.swift,
+				Theater/TheaterLibrary.swift,
+				Theater/TheaterOfflineMedia.swift,
+				Theater/TheaterPlayItem.swift,
+				Theater/TheaterPlaybackSelection.swift,
+				Theater/TheaterPlayerView.swift,
+				Theater/TheaterRemoteCache.swift,
+				Theater/TheaterRootView.swift,
+				Theater/TheaterSearch.swift,
+				Theater/TheaterSubtitleRenderer.swift,
+				Theater/TheaterWatchStore.swift,
+			);
+			target = 0DD047732F4D53C800309130 /* EnterSpaceTV */;
+		};
+		0D5747192EB9E81D00D745DC /* Exceptions for "EnterSpace" folder in "EnterSpace" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 0D9AD8392DDC3FC100BEECC7 /* EnterSpace */;
+		};
+		0D5CC76C2F1BA64500A9B14C /* Exceptions for "EnterSpaceFiles" folder in "EnterSpaceFiles" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Info-iOS.plist",
+				Info.plist,
+			);
+			target = 0D98490C2DDE8E850057A592 /* EnterSpaceFiles */;
+		};
+		0D5CCB882F1C412C00A9B14C /* Exceptions for "EnterSpaceFilesUI" folder in "EnterSpaceFilesUI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 0D5CCB792F1C412C00A9B14C /* EnterSpaceFilesUI */;
+		};
+		0D5CD1222F1D0E6400A9B14C /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceFilesUI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				LockTimeoutPolicy.swift,
+				RemoteLockdown.swift,
+				LogRedaction.swift,
+				ESAppGroup.swift,
+				Base64FileNameHelper.swift,
+				DeviceIdentifier.swift,
+				DirectRcloneInterface.swift,
+				StableLocalDBKEK.swift,
+				EncryptedSQLiteStore.swift,
+				DoppelDownloadCache.swift,
+				DoppelExactGroupStore.swift,
+				DoppelMediaProbe.swift,
+				DoppelModels.swift,
+				DoppelPerceptual.swift,
+				DoppelRulesEngine.swift,
+				DoppelScanner.swift,
+				DoppelWatermark.swift,
+				Extensions.swift,
+				FavoritesManager.swift,
+				File.swift,
+				FileProviderVersioning.swift,
+				GitMirror.swift,
+				Htpasswd.swift,
+				ICloudKVSGate.swift,
+				IPAddressType.swift,
+				KeychainManager.swift,
+				ESKeychain.swift,
+				MediaSidecarResolver.swift,
+				PlaybackPositionStore.swift,
+				Providers.swift,
+				PublicLinkShared.swift,
+				Rclone.swift,
+				RcloneValuePicker.swift,
+				Remote.swift,
+				RemoteFile.swift,
+				RemoteFiles.swift,
+				RemotePathSelector.swift,
+				RestoreService.swift,
+				SecureDropManager.swift,
+				SharedData.swift,
+				"swift-bcrypt/Base64.swift",
+				"swift-bcrypt/Bcrypt.swift",
+				"swift-bcrypt/BcryptError.swift",
+				"swift-bcrypt/BcryptVersion.swift",
+				"swift-bcrypt/Blowfish+InitialState.swift",
+				"swift-bcrypt/EksBlowfish.swift",
+				"swift-bcrypt/Hasher.swift",
+				"swift-bcrypt/Verifier.swift",
+				TimePortalModels.swift,
+				VersionDiscoveryService.swift,
+				VRFilenameDetector.swift,
+				VRProjectionStore.swift,
+				WriteRoutingConfig.swift,
+			);
+			target = 0D5CCB792F1C412C00A9B14C /* EnterSpaceFilesUI */;
+		};
+		0D9EC7242F1DA63C000BD2C5 /* Exceptions for "EnterSpace" folder in "EnterSpaceFilesUI" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+				FileManager/DoppelView.swift,
+				FileManager/FileVersionTimelineView.swift,
+				FileManager/RemoteThumbnailView.swift,
+				FileManager/RestoreConfirmationView.swift,
+				FileManager/SensitiveQuickLookGate.swift,
+				FileManager/SpaceInspectorView.swift,
+				FileManager/TimelineScrubber.swift,
+				FileManager/TimePortalLogic.swift,
+				FileManager/TimePortalView.swift,
+				FileManager/VirtualFolderLogic.swift,
+				FileManager/VirtualFolderView.swift,
+				Models/ExecutionStorage.swift,
+				Models/ExternalVolume.swift,
+				Models/PhotosBackupDatabase.swift,
+				Models/PhotosBackupLock.swift,
+				Models/PhotosBackupSQLiteStore.swift,
+				Models/ScheduledSync.swift,
+				Models/SensitiveMediaGuard.swift,
+				Models/SyncFailureClassifier.swift,
+				Models/SyncFailureStreak.swift,
+				Models/SyncLogWriter.swift,
+				Resources/decrypt.html,
+				Views/GitMirrorPanelView.swift,
+				Views/GitMirrorSheet.swift,
+				Views/LocationPathPicker.swift,
+				Views/ProviderIcon.swift,
+				Views/RemoteVersioningView.swift,
+				Views/SecureDropView.swift,
+			);
+			target = 0D5CCB792F1C412C00A9B14C /* EnterSpaceFilesUI */;
+		};
+		0DC7A97B2DE3F1930044543D /* Exceptions for "EnterSpace" folder in "EnterSpaceFiles" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+				EnterSpace.icon,
+				FileManager/DoppelView.swift,
+				FileManager/RemoteThumbnailView.swift,
+				FileManager/SensitiveQuickLookGate.swift,
+				FileManager/SpaceInspectorView.swift,
+				Models/OfflineMirrorStore.swift,
+				Models/OfflinePin.swift,
+				Models/PhotosBackupDatabase.swift,
+				Models/PhotosBackupLock.swift,
+				Models/PhotosBackupSQLiteStore.swift,
+				Models/ScheduledSync.swift,
+				Models/SensitiveMediaGuard.swift,
+				Models/SyncFailureClassifier.swift,
+				Models/SyncFailureStreak.swift,
+				Models/SyncLogWriter.swift,
+				Resources/decrypt.html,
+				Views/GitMirrorPanelView.swift,
+				Views/GitMirrorSheet.swift,
+				Views/SecureDropView.swift,
+			);
+			target = 0D98490C2DDE8E850057A592 /* EnterSpaceFiles */;
+		};
+		0DD0A7C12F5E000100C0FFEE /* Exceptions for "WatchSyncKit" folder in "EnterSpaceTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				MusicLibraryModel.swift,
+			);
+			target = 0DD047732F4D53C800309130 /* EnterSpaceTV */;
+		};
+		0DD047BA2F4D552200309130 /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AppStoreRatingManager.swift,
+				BiometricAuth.swift,
+				BookmarkManager.swift,
+				ClipboardManager.swift,
+				DisplayAwakeManager.swift,
+				DoppelDownloadCache.swift,
+				DoppelExactGroupStore.swift,
+				DoppelMediaProbe.swift,
+				DoppelModels.swift,
+				DoppelPerceptual.swift,
+				DoppelRulesEngine.swift,
+				DoppelScanner.swift,
+				DoppelWatermark.swift,
+				FileLockManager.swift,
+				FileProviderLogic.swift,
+				FileProviderVersioning.swift,
+				FolderChangeStore.swift,
+				GitMirror.swift,
+				InputComponents.swift,
+				NetworkTrafficMonitor.swift,
+				PublicLinkShared.swift,
+				"rclone/build-rclone.sh",
+				rclone/cpu_ios_stub.go,
+				rclone/deletefile_test.go,
+				rclone/go.mod,
+				rclone/go.sum,
+				"rclone/gomobile-tvos",
+				rclone/OAUTH_HTTPS_PLAN.md,
+				rclone/rclone.go,
+				rclone/renamefile_test.go,
+				rclone/writestream_test.go,
+				RcloneValuePicker.swift,
+				RestoreService.swift,
+				S3ServerManager.swift,
+				SecureDropManager.swift,
+				VersionDiscoveryService.swift,
+				VersioningMaintenanceManager.swift,
+				OfflineChangeJournal.swift,
+				OfflineMirrorReader.swift,
+			);
+			target = 0DD047732F4D53C800309130 /* EnterSpaceTV */;
+		};
+		0DD8D9122F4D7D1100C58F8F /* Exceptions for "EnterSpaceTV" folder in "EnterSpaceTV" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 0DD047732F4D53C800309130 /* EnterSpaceTV */;
+		};
+		ESWATCH_EXC_INFO /* Exceptions for "EnterSpaceWatch" folder in "EnterSpaceWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = ESWATCH_TARGET /* EnterSpaceWatch */;
+		};
+		ESWCOMP_EXC_INFO /* Exceptions for "EnterSpaceWatchComplication" folder in "EnterSpaceWatchComplication" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = ESWCOMP_TARGET /* EnterSpaceWatchComplication */;
+		};
+		ESWGT_EXC_INFO /* Exceptions for "EnterSpaceWidgets" folder in "EnterSpaceWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = ESWGT_TARGET /* EnterSpaceWidgets */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		ESWUIT_GROUP /* EnterSpaceWatchUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = EnterSpaceWatchUITests;
+			sourceTree = "<group>";
+		};
+		0D4DB59F2FEF67E800CF0E64 /* EnterSpaceFSKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0D4DB5AD2FEF67E800CF0E64 /* Exceptions for "EnterSpaceFSKit" folder in "EnterSpaceFSKit" target */,
+			);
+			path = EnterSpaceFSKit;
+			sourceTree = "<group>";
+		};
+		0D5CCB7B2F1C412C00A9B14C /* EnterSpaceFilesUI */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0D5CCB882F1C412C00A9B14C /* Exceptions for "EnterSpaceFilesUI" folder in "EnterSpaceFilesUI" target */,
+			);
+			path = EnterSpaceFilesUI;
+			sourceTree = "<group>";
+		};
+		0D98490F2DDE8E850057A592 /* EnterSpaceFiles */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0D5CC76C2F1BA64500A9B14C /* Exceptions for "EnterSpaceFiles" folder in "EnterSpaceFiles" target */,
+			);
+			path = EnterSpaceFiles;
+			sourceTree = "<group>";
+		};
+		0D9AD83C2DDC3FC100BEECC7 /* EnterSpace */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0D5747192EB9E81D00D745DC /* Exceptions for "EnterSpace" folder in "EnterSpace" target */,
+				0DC7A97B2DE3F1930044543D /* Exceptions for "EnterSpace" folder in "EnterSpaceFiles" target */,
+				0D9EC7242F1DA63C000BD2C5 /* Exceptions for "EnterSpace" folder in "EnterSpaceFilesUI" target */,
+				0D5747182EB9E81D00D745DB /* Exceptions for "EnterSpace" folder in "EnterSpaceTV" target */,
+			);
+			path = EnterSpace;
+			sourceTree = "<group>";
+		};
+		0DD047752F4D53C800309130 /* EnterSpaceTV */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0DD8D9122F4D7D1100C58F8F /* Exceptions for "EnterSpaceTV" folder in "EnterSpaceTV" target */,
+			);
+			path = EnterSpaceTV;
+			sourceTree = "<group>";
+		};
+		0DD047852F4D53C900309130 /* EnterSpaceTVTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = EnterSpaceTVTests;
+			sourceTree = "<group>";
+		};
+		0DD0478F2F4D53CA00309130 /* EnterSpaceTVUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = EnterSpaceTVUITests;
+			sourceTree = "<group>";
+		};
+		0DDC13582F02710F0066727E /* EnterSpaceTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = EnterSpaceTests;
+			sourceTree = "<group>";
+		};
+		0DFAD85D2DDD98BF00B34A40 /* EnterSpaceShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0D4BEE102ED3CE1300966750 /* Exceptions for "EnterSpaceShared" folder in "EnterSpace" target */,
+				0D2EC4BC2DF40B1400173F33 /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceFiles" target */,
+				0D5CD1222F1D0E6400A9B14C /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceFilesUI" target */,
+				0DD047BA2F4D552200309130 /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceTV" target */,
+				0D4DB5AE2FEF67E800CF0E64 /* Exceptions for "EnterSpaceShared" folder in "EnterSpaceFSKit" target */,
+			);
+			path = EnterSpaceShared;
+			sourceTree = "<group>";
+		};
+		EE4774AB41EB455198950AF3 /* EnterSpaceUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = EnterSpaceUITests;
+			sourceTree = "<group>";
+		};
+		ESWATCH_GROUP /* EnterSpaceWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				ESWATCH_EXC_INFO /* Exceptions for "EnterSpaceWatch" folder in "EnterSpaceWatch" target */,
+			);
+			path = EnterSpaceWatch;
+			sourceTree = "<group>";
+		};
+		ESWCOMP_GROUP /* EnterSpaceWatchComplication */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				ESWCOMP_EXC_INFO /* Exceptions for "EnterSpaceWatchComplication" folder in "EnterSpaceWatchComplication" target */,
+			);
+			path = EnterSpaceWatchComplication;
+			sourceTree = "<group>";
+		};
+		ESWGT_GROUP /* EnterSpaceWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				ESWGT_EXC_INFO /* Exceptions for "EnterSpaceWidgets" folder in "EnterSpaceWidgets" target */,
+			);
+			path = EnterSpaceWidgets;
+			sourceTree = "<group>";
+		};
+		ESWGT_SHARED_GROUP /* EnterSpaceWidgetsShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = EnterSpaceWidgetsShared;
+			sourceTree = "<group>";
+		};
+		ESWKIT_GROUP /* WatchSyncKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0DD0A7C12F5E000100C0FFEE /* Exceptions for "WatchSyncKit" folder in "EnterSpaceTV" target */,
+			);
+			path = WatchSyncKit;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		ESWUIT_FRAMEWORKS_PH /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D4DB59B2FEF67E800CF0E64 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D5CCB772F1C412C00A9B14C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0DEMBED0082026001D49CC /* rclone.xcframework in Frameworks */,
+				0D5CD1272F1D0E8E00A9B14C /* UniformTypeIdentifiers.framework in Frameworks */,
+				0D5CD1262F1D0E7B00A9B14C /* Alamofire in Frameworks */,
+				0D5CD1242F1D0E7000A9B14C /* libresolv.9.tbd in Frameworks */,
+				0D119D362F63743800002AD8 /* MediaStream in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D98490A2DDE8E850057A592 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0DEMBED0092026001D49CC /* rclone.xcframework in Frameworks */,
+				0D9849452DDE8EC70057A592 /* libresolv.9.tbd in Frameworks */,
+				0D00EB572DFA64EE001D49CC /* Alamofire in Frameworks */,
+				0D98490E2DDE8E850057A592 /* UniformTypeIdentifiers.framework in Frameworks */,
+				0D97CF442F63DE22004E0C9F /* MediaStream in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D9AD8372DDC3FC100BEECC7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AB12CD34EF56AB12CD34EF03 /* WebRTC in Frameworks */,
+				0DEMBED0062026001D49CC /* rclone.xcframework in Frameworks */,
+				0D6E77AC2F63453400B07B53 /* Keystone in Frameworks */,
+				0D9849082DDE87A50057A592 /* UniformTypeIdentifiers.framework in Frameworks */,
+				0D00EB552DFA64CF001D49CC /* Alamofire in Frameworks */,
+				0D9AD8572DDC423400BEECC7 /* libresolv.9.tbd in Frameworks */,
+				0D6E77A92F63451000B07B53 /* MediaStream in Frameworks */,
+				EA8CF4C002B8457251D244E8 /* SwiftGitX in Frameworks */,
+				30037019DAFA9DA6E554FBC2 /* PLzmaSDK in Frameworks */,
+				344305EAA616BA44F01DD6E1 /* UnrarKit in Frameworks */,
+				B1744E0D45C2FB3984F49972 /* MillerKit in Frameworks */,
+				7A7C0A12A1B2C3D4E5F60718 /* LatheMeta in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD047712F4D53C800309130 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0DEMBED0072026001D49CC /* rclone.xcframework in Frameworks */,
+				0DD8EEA92F4EB2DD00C58F8F /* libresolv.9.tbd in Frameworks */,
+				0D37FE462F4D566400DC0B4B /* Alamofire in Frameworks */,
+				0D2B4F172F636F3F00286696 /* MediaStream in Frameworks */,
+				63012E9D6CEA35291338BE75 /* SwiftGitX in Frameworks */,
+				DD1CF1ED081FF56A47EED87B /* PLzmaSDK in Frameworks */,
+				65EBC52F9B6BFA84F6BF8C6D /* UnrarKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD0477F2F4D53C900309130 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD047892F4D53CA00309130 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DDC13542F02710F0066727E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESMAC_FRAMEWORKS_PH /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWATCH_FRAMEWORKS_PH /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWCOMP_FRAMEWORKS_PH /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWGT_FRAMEWORKS_PH /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FDE1866F15A52BF186C1444C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AC9B1F89BC49F447D27402AF /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FE17B3CF8744B3D0CBB09FF5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BDF802EAA1F2CEBF3EEF99F4 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D0824292FA5539A00A46198 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				ESHARE_SI_REF_001 /* ShareInbox.swift */,
+				ESMAC_FILE_VC /* MacShareViewController.swift */,
+				ESMAC_FILE_LOC /* Localizable.xcstrings */,
+				0DCERT0000000000000A0001 /* CertificateGenerator.swift */,
+				0DCERT0000000000000A0002 /* X509CertificateBuilder.swift */,
+				0DCNFP00000000000000A001 /* RcloneConfPasswordManager.swift */,
+				0DCNFC00000000000000A001 /* RcloneConfCrypto.swift */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
+		0D9AD8312DDC3FC100BEECC7 = {
+			isa = PBXGroup;
+			children = (
+				0DFAD85D2DDD98BF00B34A40 /* EnterSpaceShared */,
+				ESWKIT_GROUP /* WatchSyncKit */,
+				0D9AD83C2DDC3FC100BEECC7 /* EnterSpace */,
+				ESWATCH_GROUP /* EnterSpaceWatch */,
+				ESWCOMP_GROUP /* EnterSpaceWatchComplication */,
+				ESWGT_GROUP /* EnterSpaceWidgets */,
+				ESWGT_SHARED_GROUP /* EnterSpaceWidgetsShared */,
+				0D98490F2DDE8E850057A592 /* EnterSpaceFiles */,
+				0DDC13582F02710F0066727E /* EnterSpaceTests */,
+				0D5CCB7B2F1C412C00A9B14C /* EnterSpaceFilesUI */,
+				0DD047752F4D53C800309130 /* EnterSpaceTV */,
+				0DD047852F4D53C900309130 /* EnterSpaceTVTests */,
+				0DD0478F2F4D53CA00309130 /* EnterSpaceTVUITests */,
+				0D4DB59F2FEF67E800CF0E64 /* EnterSpaceFSKit */,
+				ESWUIT_GROUP /* EnterSpaceWatchUITests */,
+				0D9AD8552DDC422C00BEECC7 /* Frameworks */,
+				0D9AD83B2DDC3FC100BEECC7 /* Products */,
+				40A2BE543F0805D2F6635E3D /* ShareViewController.swift */,
+				0D0824292FA5539A00A46198 /* Recovered References */,
+				D3A5B708E72E0A81BDA35A12 /* EnterSpaceUITests */,
+				EE4774AB41EB455198950AF3 /* EnterSpaceUITests */,
+			);
+			sourceTree = "<group>";
+		};
+		0D9AD83B2DDC3FC100BEECC7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0D9AD83A2DDC3FC100BEECC7 /* EnterSpace.app */,
+				0D98490D2DDE8E850057A592 /* EnterSpaceFiles.appex */,
+				0DDC13572F02710F0066727E /* EnterSpaceTests.xctest */,
+				0D5CCB7A2F1C412C00A9B14C /* EnterSpaceFilesUI.appex */,
+				0DD047742F4D53C800309130 /* EnterSpaceTV.app */,
+				0DD047822F4D53C900309130 /* EnterSpaceTVTests.xctest */,
+				0DD0478C2F4D53CA00309130 /* EnterSpaceTVUITests.xctest */,
+				A942D467231C492A68FA78D0 /* EnterSpaceShare.appex */,
+				ESMAC_FILE_APPEX /* EnterSpaceShareMac.appex */,
+				ESWATCH_FILE_APP /* EnterSpaceWatch.app */,
+				ESWCOMP_FILE_APPEX /* EnterSpaceWatchComplication.appex */,
+				ESWGT_FILE_APPEX /* EnterSpaceWidgets.appex */,
+				C6ECE2730A43AE9F7ABA45D4 /* EnterSpaceUITests.xctest */,
+				0D4DB59E2FEF67E800CF0E64 /* EnterSpaceFSKit.appex */,
+				ESWUIT_FILE_XCTEST /* EnterSpaceWatchUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		0D9AD8552DDC422C00BEECC7 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				0DEMBED0032026001D49CC /* rclone.xcframework */,
+				0D9AD8562DDC422C00BEECC7 /* libresolv.9.tbd */,
+				0D37FE4B2F4D568400DC0B4B /* libresolv.9.tbd */,
+				0DFAD80A2DDD8F6100B34A40 /* UniformTypeIdentifiers.framework */,
+				65C97ED4532541470EC903BB /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		65C97ED4532541470EC903BB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				11B34DF12C20DD812807356E /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		D3A5B708E72E0A81BDA35A12 /* EnterSpaceUITests */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = EnterSpaceUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		ESWUIT_TARGET /* EnterSpaceWatchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ESWUIT_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWatchUITests" */;
+			buildPhases = (
+				ESWUIT_SOURCES_PH /* Sources */,
+				ESWUIT_FRAMEWORKS_PH /* Frameworks */,
+				ESWUIT_RESOURCES_PH /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ESWUIT_DEP /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				ESWUIT_GROUP /* EnterSpaceWatchUITests */,
+			);
+			name = EnterSpaceWatchUITests;
+			productName = EnterSpaceWatchUITests;
+			productReference = ESWUIT_FILE_XCTEST /* EnterSpaceWatchUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		0D4DB59D2FEF67E800CF0E64 /* EnterSpaceFSKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D4DB5AC2FEF67E800CF0E64 /* Build configuration list for PBXNativeTarget "EnterSpaceFSKit" */;
+			buildPhases = (
+				0D4DB59A2FEF67E800CF0E64 /* Sources */,
+				0D4DB59B2FEF67E800CF0E64 /* Frameworks */,
+				0D4DB59C2FEF67E800CF0E64 /* Resources */,
+				0DEAEA010000000000000008 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0D4DB59F2FEF67E800CF0E64 /* EnterSpaceFSKit */,
+			);
+			name = EnterSpaceFSKit;
+			productName = EnterSpaceFSKit;
+			productReference = 0D4DB59E2FEF67E800CF0E64 /* EnterSpaceFSKit.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		0D5CCB792F1C412C00A9B14C /* EnterSpaceFilesUI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D5CCB872F1C412C00A9B14C /* Build configuration list for PBXNativeTarget "EnterSpaceFilesUI" */;
+			buildPhases = (
+				0D5CCB762F1C412C00A9B14C /* Sources */,
+				0D5CCB772F1C412C00A9B14C /* Frameworks */,
+				0D5CCB782F1C412C00A9B14C /* Resources */,
+				0DEAEA010000000000000004 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0D5CCB7B2F1C412C00A9B14C /* EnterSpaceFilesUI */,
+			);
+			name = EnterSpaceFilesUI;
+			packageProductDependencies = (
+				0D5CD1252F1D0E7B00A9B14C /* Alamofire */,
+				0D119D352F63743800002AD8 /* MediaStream */,
+			);
+			productName = EnterSpaceFilesUI;
+			productReference = 0D5CCB7A2F1C412C00A9B14C /* EnterSpaceFilesUI.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		0D98490C2DDE8E850057A592 /* EnterSpaceFiles */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D98492E2DDE8E860057A592 /* Build configuration list for PBXNativeTarget "EnterSpaceFiles" */;
+			buildPhases = (
+				0D9849092DDE8E850057A592 /* Sources */,
+				0D98490A2DDE8E850057A592 /* Frameworks */,
+				0D98490B2DDE8E850057A592 /* Resources */,
+				0DEAEA010000000000000003 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0D98490F2DDE8E850057A592 /* EnterSpaceFiles */,
+			);
+			name = EnterSpaceFiles;
+			packageProductDependencies = (
+				0D00EB562DFA64EE001D49CC /* Alamofire */,
+				0D97CF432F63DE22004E0C9F /* MediaStream */,
+			);
+			productName = ReSpaceFiles;
+			productReference = 0D98490D2DDE8E850057A592 /* EnterSpaceFiles.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		0D9AD8392DDC3FC100BEECC7 /* EnterSpace */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D9AD8452DDC3FC100BEECC7 /* Build configuration list for PBXNativeTarget "EnterSpace" */;
+			buildPhases = (
+				0D9AD8362DDC3FC100BEECC7 /* Sources */,
+				0D9AD8372DDC3FC100BEECC7 /* Frameworks */,
+				0D9AD8382DDC3FC100BEECC7 /* Resources */,
+				0DFAD82F2DDD8F6100B34A40 /* Embed Foundation Extensions */,
+				0DEMBED0042026001D49CC /* Embed Frameworks */,
+				ESWATCH_EMBED_PHASE /* Embed Watch Content */,
+				0DEAEA010000000000000001 /* Strip Extended Attributes */,
+				0D4DB5A92FEF67E800CF0E64 /* Embed ExtensionKit Extensions */,
+				0DEAEA020000000000000001 /* Thin Embedded Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0D9849282DDE8E860057A592 /* PBXTargetDependency */,
+				0D5CCB832F1C412C00A9B14C /* PBXTargetDependency */,
+				ESHARE_DEP_001 /* PBXTargetDependency */,
+				ESMAC_DEP /* PBXTargetDependency */,
+				ESWATCH_DEP /* PBXTargetDependency */,
+				ESWGT_DEP /* PBXTargetDependency */,
+				0D4DB5A72FEF67E800CF0E64 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				0D9AD83C2DDC3FC100BEECC7 /* EnterSpace */,
+				0DFAD85D2DDD98BF00B34A40 /* EnterSpaceShared */,
+				ESWGT_SHARED_GROUP /* EnterSpaceWidgetsShared */,
+				ESWKIT_GROUP /* WatchSyncKit */,
+			);
+			name = EnterSpace;
+			packageProductDependencies = (
+				0D00EB542DFA64CF001D49CC /* Alamofire */,
+				0D6E77A82F63451000B07B53 /* MediaStream */,
+				0D6E77AB2F63453400B07B53 /* Keystone */,
+				A800B458B439A34910A65A0D /* SwiftGitX */,
+				198D6B1967E31F313C460E7A /* PLzmaSDK */,
+				549B2B4220CBBD27EE86D930 /* UnrarKit */,
+				AB12CD34EF56AB12CD34EF02 /* WebRTC */,
+				BB9B7FD6B04EAD868D99FA8A /* MillerKit */,
+				7A7C0A11A1B2C3D4E5F60718 /* LatheMeta */,
+			);
+			productName = Ether.Space;
+			productReference = 0D9AD83A2DDC3FC100BEECC7 /* EnterSpace.app */;
+			productType = "com.apple.product-type.application";
+		};
+		0DD047732F4D53C800309130 /* EnterSpaceTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0DD0479A2F4D53CA00309130 /* Build configuration list for PBXNativeTarget "EnterSpaceTV" */;
+			buildPhases = (
+				0DD047702F4D53C800309130 /* Sources */,
+				0DD047712F4D53C800309130 /* Frameworks */,
+				0DD047722F4D53C800309130 /* Resources */,
+				0DEMBED0052026001D49CC /* Embed Frameworks */,
+				0DEAEA010000000000000002 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0DD047752F4D53C800309130 /* EnterSpaceTV */,
+				0DFAD85D2DDD98BF00B34A40 /* EnterSpaceShared */,
+			);
+			name = EnterSpaceTV;
+			packageProductDependencies = (
+				0D37FE452F4D566400DC0B4B /* Alamofire */,
+				0D2B4F162F636F3F00286696 /* MediaStream */,
+				CD609E0CEC1DE5912EB0DD2C /* SwiftGitX */,
+				A2231A16A97D5F6B2F8859D4 /* PLzmaSDK */,
+				3B3E48C9EAC56BF70CAB99F3 /* UnrarKit */,
+			);
+			productName = EnterSpaceTV;
+			productReference = 0DD047742F4D53C800309130 /* EnterSpaceTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+		0DD047812F4D53C900309130 /* EnterSpaceTVTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0DD0479B2F4D53CA00309130 /* Build configuration list for PBXNativeTarget "EnterSpaceTVTests" */;
+			buildPhases = (
+				0DD0477E2F4D53C900309130 /* Sources */,
+				0DD0477F2F4D53C900309130 /* Frameworks */,
+				0DD047802F4D53C900309130 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0DD047842F4D53C900309130 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				0DD047852F4D53C900309130 /* EnterSpaceTVTests */,
+			);
+			name = EnterSpaceTVTests;
+			productName = EnterSpaceTVTests;
+			productReference = 0DD047822F4D53C900309130 /* EnterSpaceTVTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		0DD0478B2F4D53CA00309130 /* EnterSpaceTVUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0DD0479C2F4D53CA00309130 /* Build configuration list for PBXNativeTarget "EnterSpaceTVUITests" */;
+			buildPhases = (
+				0DD047882F4D53CA00309130 /* Sources */,
+				0DD047892F4D53CA00309130 /* Frameworks */,
+				0DD0478A2F4D53CA00309130 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0DD0478E2F4D53CA00309130 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				0DD0478F2F4D53CA00309130 /* EnterSpaceTVUITests */,
+			);
+			name = EnterSpaceTVUITests;
+			productName = EnterSpaceTVUITests;
+			productReference = 0DD0478C2F4D53CA00309130 /* EnterSpaceTVUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		0DDC13562F02710F0066727E /* EnterSpaceTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0DDC135F2F02710F0066727E /* Build configuration list for PBXNativeTarget "EnterSpaceTests" */;
+			buildPhases = (
+				0DDC13532F02710F0066727E /* Sources */,
+				0DDC13542F02710F0066727E /* Frameworks */,
+				0DDC13552F02710F0066727E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0DDC135C2F02710F0066727E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				0DDC13582F02710F0066727E /* EnterSpaceTests */,
+			);
+			name = EnterSpaceTests;
+			productName = EnterSpaceTests;
+			productReference = 0DDC13572F02710F0066727E /* EnterSpaceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		2FC6FAEC7516EED53BD99A0C /* EnterSpaceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EF68C322E54C14746765DD39 /* Build configuration list for PBXNativeTarget "EnterSpaceUITests" */;
+			buildPhases = (
+				0DB2DE9335A01A7CA70162BB /* Sources */,
+				FDE1866F15A52BF186C1444C /* Frameworks */,
+				493FAF673EEE59B0CFA2B553 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1C147149C3ED50D10B27009D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				EE4774AB41EB455198950AF3 /* EnterSpaceUITests */,
+			);
+			name = EnterSpaceUITests;
+			productName = EnterSpaceUITests;
+			productReference = C6ECE2730A43AE9F7ABA45D4 /* EnterSpaceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		DAB4DF377D5F90F1D392605D /* EnterSpaceShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 12F8A006C95C9C929A7B5AC8 /* Build configuration list for PBXNativeTarget "EnterSpaceShare" */;
+			buildPhases = (
+				9B738FFA2747D1807C2B1548 /* Sources */,
+				FE17B3CF8744B3D0CBB09FF5 /* Frameworks */,
+				D30746F5D94D462CE5D9317C /* Resources */,
+				0DEAEA010000000000000005 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EnterSpaceShare;
+			productName = EnterSpaceShare;
+			productReference = A942D467231C492A68FA78D0 /* EnterSpaceShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		ESMAC_TARGET /* EnterSpaceShareMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ESMAC_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceShareMac" */;
+			buildPhases = (
+				ESMAC_SOURCES_PH /* Sources */,
+				ESMAC_FRAMEWORKS_PH /* Frameworks */,
+				ESMAC_RESOURCES_PH /* Resources */,
+				0DEAEA010000000000000006 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EnterSpaceShareMac;
+			productName = EnterSpaceShareMac;
+			productReference = ESMAC_FILE_APPEX /* EnterSpaceShareMac.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		ESWATCH_TARGET /* EnterSpaceWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ESWATCH_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWatch" */;
+			buildPhases = (
+				ESWATCH_SOURCES_PH /* Sources */,
+				ESWATCH_FRAMEWORKS_PH /* Frameworks */,
+				ESWATCH_RESOURCES_PH /* Resources */,
+				ESWATCH_EMBED_APPEX_PH /* Embed Foundation Extensions */,
+				0DEAEA010000000000000007 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				ESWCOMP_DEP /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				ESWATCH_GROUP /* EnterSpaceWatch */,
+				ESWKIT_GROUP /* WatchSyncKit */,
+			);
+			name = EnterSpaceWatch;
+			productName = EnterSpaceWatch;
+			productReference = ESWATCH_FILE_APP /* EnterSpaceWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		ESWCOMP_TARGET /* EnterSpaceWatchComplication */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ESWCOMP_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWatchComplication" */;
+			buildPhases = (
+				ESWCOMP_SOURCES_PH /* Sources */,
+				ESWCOMP_FRAMEWORKS_PH /* Frameworks */,
+				ESWCOMP_RESOURCES_PH /* Resources */,
+				0DEAEA01000000000000000A /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				ESWCOMP_GROUP /* EnterSpaceWatchComplication */,
+				ESWKIT_GROUP /* WatchSyncKit */,
+			);
+			name = EnterSpaceWatchComplication;
+			productName = EnterSpaceWatchComplication;
+			productReference = ESWCOMP_FILE_APPEX /* EnterSpaceWatchComplication.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		ESWGT_TARGET /* EnterSpaceWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ESWGT_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWidgets" */;
+			buildPhases = (
+				ESWGT_SOURCES_PH /* Sources */,
+				ESWGT_FRAMEWORKS_PH /* Frameworks */,
+				ESWGT_RESOURCES_PH /* Resources */,
+				0DEAEA010000000000000009 /* Strip Extended Attributes */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				ESWGT_GROUP /* EnterSpaceWidgets */,
+				ESWGT_SHARED_GROUP /* EnterSpaceWidgetsShared */,
+			);
+			name = EnterSpaceWidgets;
+			productName = EnterSpaceWidgets;
+			productReference = ESWGT_FILE_APPEX /* EnterSpaceWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0D9AD8322DDC3FC100BEECC7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2650;
+				TargetAttributes = {
+					0D4DB59D2FEF67E800CF0E64 = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					0D5CCB792F1C412C00A9B14C = {
+						CreatedOnToolsVersion = 26.2;
+					};
+					0D98490C2DDE8E850057A592 = {
+						CreatedOnToolsVersion = 16.3;
+						LastSwiftMigration = 1640;
+					};
+					0D9AD8392DDC3FC100BEECC7 = {
+						CreatedOnToolsVersion = 16.3;
+						LastSwiftMigration = 1640;
+					};
+					0DD047732F4D53C800309130 = {
+						CreatedOnToolsVersion = 26.2;
+					};
+					0DD047812F4D53C900309130 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 0DD047732F4D53C800309130;
+					};
+					0DD0478B2F4D53CA00309130 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 0DD047732F4D53C800309130;
+					};
+					ESWUIT_TARGET = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = ESWATCH_TARGET;
+					};
+					0DDC13562F02710F0066727E = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = 0D9AD8392DDC3FC100BEECC7;
+					};
+					ESWGT_TARGET = {
+						CreatedOnToolsVersion = 26.2;
+					};
+				};
+			};
+			buildConfigurationList = 0D9AD8352DDC3FC100BEECC7 /* Build configuration list for PBXProject "EnterSpace" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+				ja,
+				de,
+				fr,
+				es,
+				ko,
+				"pt-BR",
+				it,
+			);
+			mainGroup = 0D9AD8312DDC3FC100BEECC7;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0D00EB532DFA64CF001D49CC /* XCRemoteSwiftPackageReference "Alamofire" */,
+				0D6E77A72F63451000B07B53 /* XCRemoteSwiftPackageReference "MediaStream" */,
+				0D6E77AA2F63453400B07B53 /* XCRemoteSwiftPackageReference "KeyStone" */,
+				E72803E552010AACA3155F9C /* XCRemoteSwiftPackageReference "SwiftGitX" */,
+				AB12CD34EF56AB12CD34EF01 /* XCRemoteSwiftPackageReference "WebRTC" */,
+				0E17DD3B90750581A4ECE9A5 /* XCRemoteSwiftPackageReference "PLzmaSDK" */,
+				3852C72FB0BA792689A3C31C /* XCLocalSwiftPackageReference "UnrarKit" */,
+				5DB25A6E2A054257D8E229D2 /* XCRemoteSwiftPackageReference "MillerKit" */,
+				7A7C0A10A1B2C3D4E5F60718 /* XCRemoteSwiftPackageReference "Lathe" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0D9AD83B2DDC3FC100BEECC7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0D9AD8392DDC3FC100BEECC7 /* EnterSpace */,
+				0D98490C2DDE8E850057A592 /* EnterSpaceFiles */,
+				0D5CCB792F1C412C00A9B14C /* EnterSpaceFilesUI */,
+				0DD047732F4D53C800309130 /* EnterSpaceTV */,
+				0DDC13562F02710F0066727E /* EnterSpaceTests */,
+				0DD047812F4D53C900309130 /* EnterSpaceTVTests */,
+				0DD0478B2F4D53CA00309130 /* EnterSpaceTVUITests */,
+				DAB4DF377D5F90F1D392605D /* EnterSpaceShare */,
+				ESMAC_TARGET /* EnterSpaceShareMac */,
+				ESWATCH_TARGET /* EnterSpaceWatch */,
+				ESWUIT_TARGET /* EnterSpaceWatchUITests */,
+				ESWCOMP_TARGET /* EnterSpaceWatchComplication */,
+				ESWGT_TARGET /* EnterSpaceWidgets */,
+				2FC6FAEC7516EED53BD99A0C /* EnterSpaceUITests */,
+				0D4DB59D2FEF67E800CF0E64 /* EnterSpaceFSKit */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		ESWUIT_RESOURCES_PH /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D4DB59C2FEF67E800CF0E64 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D5CCB782F1C412C00A9B14C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D98490B2DDE8E850057A592 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D9AD8382DDC3FC100BEECC7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD047722F4D53C800309130 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD047802F4D53C900309130 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD0478A2F4D53CA00309130 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DDC13552F02710F0066727E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		493FAF673EEE59B0CFA2B553 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D30746F5D94D462CE5D9317C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESMAC_RESOURCES_PH /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ESMAC_BF_LOC /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWATCH_RESOURCES_PH /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWCOMP_RESOURCES_PH /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWGT_RESOURCES_PH /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		0DEAEA010000000000000001 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000002 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000003 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000004 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000005 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000006 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000007 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000008 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA010000000000000009 /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA01000000000000000A /* Strip Extended Attributes */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Strip Extended Attributes";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Strip extended attributes that codesign rejects with\n# \"resource fork, Finder information, or similar detritus not allowed\".\n# Source frameworks (vendored UnrarKit, generated rclone.xcframework) can\n# carry com.apple.FinderInfo / com.apple.fileprovider.fpfs#P xattrs which\n# propagate into the .app bundle and break the final CodeSign step.\n#\n# `xattr -c` does NOT remove FinderInfo / fpfs#P from directories — only\n# explicit `xattr -d <name>` works. Strip both known offenders by name.\nif [ -n \"${CODESIGNING_FOLDER_PATH}\" ] && [ -d \"${CODESIGNING_FOLDER_PATH}\" ]; then\n    find \"${CODESIGNING_FOLDER_PATH}\" \\\n        -exec xattr -d com.apple.FinderInfo {} \\; \\\n        -exec xattr -d 'com.apple.fileprovider.fpfs#P' {} \\; \\\n        2>/dev/null || true\nfi\n";
+		};
+		0DEAEA020000000000000001 /* Thin Embedded Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/Rclone.framework/Versions/A/Rclone",
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/WebRTC.framework/Versions/A/WebRTC",
+			);
+			name = "Thin Embedded Frameworks";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# macOS only: drop the architectures the app is not built for from the\n# embedded frameworks (rclone.xcframework and WebRTC ship fat slices).\n# Why and how: Scripts/thin-embedded-frameworks.sh\n\"${SRCROOT}/Scripts/thin-embedded-frameworks.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		ESWUIT_SOURCES_PH /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D4DB59A2FEF67E800CF0E64 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D5CCB762F1C412C00A9B14C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0DCERT0000000000000B0002 /* CertificateGenerator.swift in Sources */,
+				0DCERT0000000000000C0002 /* X509CertificateBuilder.swift in Sources */,
+				0DCNFP00000000000000B003 /* RcloneConfPasswordManager.swift in Sources */,
+				0DCNFC00000000000000B003 /* RcloneConfCrypto.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D9849092DDE8E850057A592 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0DCERT0000000000000B0001 /* CertificateGenerator.swift in Sources */,
+				0DCERT0000000000000C0001 /* X509CertificateBuilder.swift in Sources */,
+				0DCNFP00000000000000B002 /* RcloneConfPasswordManager.swift in Sources */,
+				0DCNFC00000000000000B002 /* RcloneConfCrypto.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D9AD8362DDC3FC100BEECC7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DB2DE9335A01A7CA70162BB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD047702F4D53C800309130 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD0477E2F4D53C900309130 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DD047882F4D53CA00309130 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0DDC13532F02710F0066727E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B738FFA2747D1807C2B1548 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A868D75BE8EA441E921D11C1 /* ShareViewController.swift in Sources */,
+				ESHARE_SI_BF_001 /* ShareInbox.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESMAC_SOURCES_PH /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ESMAC_BF_VC /* MacShareViewController.swift in Sources */,
+				ESMAC_BF_SI /* ShareInbox.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWATCH_SOURCES_PH /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWCOMP_SOURCES_PH /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ESWGT_SOURCES_PH /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		ESWUIT_DEP /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ESWATCH_TARGET /* EnterSpaceWatch */;
+			targetProxy = ESWUIT_PROXY /* PBXContainerItemProxy */;
+		};
+		0D4DB5A72FEF67E800CF0E64 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilters = (
+				macos,
+			);
+			target = 0D4DB59D2FEF67E800CF0E64 /* EnterSpaceFSKit */;
+			targetProxy = 0D4DB5A62FEF67E800CF0E64 /* PBXContainerItemProxy */;
+		};
+		0D5CCB832F1C412C00A9B14C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = 0D5CCB792F1C412C00A9B14C /* EnterSpaceFilesUI */;
+			targetProxy = 0D5CCB822F1C412C00A9B14C /* PBXContainerItemProxy */;
+		};
+		0D9849282DDE8E860057A592 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0D98490C2DDE8E850057A592 /* EnterSpaceFiles */;
+			targetProxy = 0D9849272DDE8E860057A592 /* PBXContainerItemProxy */;
+		};
+		0DD047842F4D53C900309130 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0DD047732F4D53C800309130 /* EnterSpaceTV */;
+			targetProxy = 0DD047832F4D53C900309130 /* PBXContainerItemProxy */;
+		};
+		0DD0478E2F4D53CA00309130 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0DD047732F4D53C800309130 /* EnterSpaceTV */;
+			targetProxy = 0DD0478D2F4D53CA00309130 /* PBXContainerItemProxy */;
+		};
+		0DDC135C2F02710F0066727E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0D9AD8392DDC3FC100BEECC7 /* EnterSpace */;
+			targetProxy = 0DDC135B2F02710F0066727E /* PBXContainerItemProxy */;
+		};
+		1C147149C3ED50D10B27009D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = EnterSpace;
+			target = 0D9AD8392DDC3FC100BEECC7 /* EnterSpace */;
+			targetProxy = 7B02DC73B2A6D113DFBC7652 /* PBXContainerItemProxy */;
+		};
+		ESHARE_DEP_001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = DAB4DF377D5F90F1D392605D /* EnterSpaceShare */;
+			targetProxy = ESHARE_PROXY_001 /* PBXContainerItemProxy */;
+		};
+		ESMAC_DEP /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilters = (
+				macos,
+			);
+			target = ESMAC_TARGET /* EnterSpaceShareMac */;
+			targetProxy = ESMAC_PROXY /* PBXContainerItemProxy */;
+		};
+		ESWATCH_DEP /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = ESWATCH_TARGET /* EnterSpaceWatch */;
+			targetProxy = ESWATCH_PROXY /* PBXContainerItemProxy */;
+		};
+		ESWCOMP_DEP /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ESWCOMP_TARGET /* EnterSpaceWatchComplication */;
+			targetProxy = ESWCOMP_DEP_PROXY /* PBXContainerItemProxy */;
+		};
+		ESWGT_DEP /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = ESWGT_TARGET /* EnterSpaceWidgets */;
+			targetProxy = ESWGT_DEP_PROXY /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		ESWUIT_BC_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 7.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceWatchUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = EnterSpaceWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		ESWUIT_BC_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 7.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceWatchUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = EnterSpaceWatch;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		0D4DB5AA2FEF67E800CF0E64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceFSKit/EnterSpaceFSKit.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceFSKit/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceFSKit;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.FSKit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		0D4DB5AB2FEF67E800CF0E64 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceFSKit/EnterSpaceFSKit.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceFSKit/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceFSKit;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.FSKit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		0D5CCB852F1C412C00A9B14C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceFilesUI/EnterSpaceFilesUI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceFilesUI/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceFilesUI;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.EnterSpaceFilesUI;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "FILE_PROVIDER_EXTENSION DEBUG";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0D5CCB862F1C412C00A9B14C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceFilesUI/EnterSpaceFilesUI.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceFilesUI/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceFilesUI;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.EnterSpaceFilesUI;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRIP_INSTALLED_PRODUCT = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = FILE_PROVIDER_EXTENSION;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0D98492F2DDE8E860057A592 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceFiles/EnterSpaceFiles.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = EnterSpaceFiles/Info.plist;
+				"INFOPLIST_FILE[sdk=iphoneos*]" = "EnterSpaceFiles/Info-iOS.plist";
+				"INFOPLIST_FILE[sdk=iphonesimulator*]" = "EnterSpaceFiles/Info-iOS.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceFiles;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.ReSpaceFiles;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = YES;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited) FILE_PROVIDER_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INSTALL_OBJC_HEADER = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0D9849302DDE8E860057A592 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceFiles/EnterSpaceFiles.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = EnterSpaceFiles/Info.plist;
+				"INFOPLIST_FILE[sdk=iphoneos*]" = "EnterSpaceFiles/Info-iOS.plist";
+				"INFOPLIST_FILE[sdk=iphonesimulator*]" = "EnterSpaceFiles/Info-iOS.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceFiles;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.ReSpaceFiles;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = YES;
+				SKIP_INSTALL = YES;
+				STRIP_INSTALLED_PRODUCT = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FILE_PROVIDER_EXTENSION";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_INSTALL_OBJC_HEADER = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0D9AD8432DDC3FC100BEECC7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				"ARCHS[sdk=macosx*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=macosx*]" = x86_64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				"EXCLUDED_ARCHS[sdk=appletvsimulator*]" = x86_64;
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+			};
+			name = Debug;
+		};
+		0D9AD8442DDC3FC100BEECC7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				"ARCHS[sdk=macosx*]" = arm64;
+				"EXCLUDED_ARCHS[sdk=macosx*]" = x86_64;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				"EXCLUDED_ARCHS[sdk=appletvsimulator*]" = x86_64;
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LLVM_LTO = YES_THIN;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				OTHER_LDFLAGS = "-dead_strip";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		0D9AD8462DDC3FC100BEECC7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = EnterSpace;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				AUTOMATION_APPLE_EVENTS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = EnterSpace/EnterSpace.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "EnterSpace/EnterSpace-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "EnterSpace/EnterSpace-iOS.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = YES;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpace/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_CFBundleName = "Enter Space";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Enter Space does not use the camera. This description is required because the WebRTC component used for direct peer-to-peer file transfers references camera APIs.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Enter Space uses Face ID to secure your cloud storage access when app lock is enabled.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Enter Space uses your Local Network to enable full features on the iOS version of Enter Space by leveraging your own Mac running Enter Space";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Enter Space needs your location to automatically trigger syncs when you enter or leave specific locations";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Enter Space needs your location to set up location-based sync triggers";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Enter Space does not use the microphone. This description is required because the WebRTC component used for direct peer-to-peer file transfers references microphone APIs.";
+				INFOPLIST_KEY_NSNetworkVolumesUsageDescription = "Enter Space can sync data with Network Volumes.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Enter Space needs access to your Photos library to back up your photos and videos to your cloud storage, and to restore them from a backup.";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "Enter Space can sync data with Removable Volumes.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				"PRODUCT_NAME[sdk=macosx*]" = "Enter Space";
+				PRODUCT_MODULE_NAME = EnterSpace;
+				"EXECUTABLE_NAME[sdk=macosx*]" = EnterSpace;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
+				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
+				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
+				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
+				RUNTIME_EXCEPTION_DEBUGGING_TOOL = NO;
+				RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION = NO;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0D9AD8472DDC3FC100BEECC7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = EnterSpace;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				AUTOMATION_APPLE_EVENTS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = EnterSpace/EnterSpace.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "EnterSpace/EnterSpace-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "EnterSpace/EnterSpace-iOS.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = YES;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpace/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_CFBundleName = "Enter Space";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Enter Space does not use the camera. This description is required because the WebRTC component used for direct peer-to-peer file transfers references camera APIs.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Enter Space uses Face ID to secure your cloud storage access when app lock is enabled.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Enter Space uses your Local Network to enable full features on the iOS version of Enter Space by leveraging your own Mac running Enter Space";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Enter Space needs your location to automatically trigger syncs when you enter or leave specific locations";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Enter Space needs your location to set up location-based sync triggers";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Enter Space does not use the microphone. This description is required because the WebRTC component used for direct peer-to-peer file transfers references microphone APIs.";
+				INFOPLIST_KEY_NSNetworkVolumesUsageDescription = "Enter Space can sync data with Network Volumes.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Enter Space needs access to your Photos library to back up your photos and videos to your cloud storage, and to restore them from a backup.";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "Enter Space can sync data with Removable Volumes.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportsDocumentBrowser = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				"PRODUCT_NAME[sdk=macosx*]" = "Enter Space";
+				PRODUCT_MODULE_NAME = EnterSpace;
+				"EXECUTABLE_NAME[sdk=macosx*]" = EnterSpace;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
+				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
+				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
+				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
+				RUNTIME_EXCEPTION_DEBUGGING_TOOL = NO;
+				RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION = NO;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = YES;
+				STRIP_INSTALLED_PRODUCT = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0DD047942F4D53CA00309130 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceTV/EnterSpaceTV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceTV/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Enter Space uses your Local Network to enable full features on the tvOS version of Enter Space by leveraging your own Mac running Enter Space";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		0DD047952F4D53CA00309130 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceTV/EnterSpaceTV.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceTV/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Enter Space uses your Local Network to enable full features on the tvOS version of Enter Space by leveraging your own Mac running Enter Space";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Automatic;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		0DD047962F4D53CA00309130 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceTVTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EnterSpaceTV.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EnterSpaceTV";
+				TVOS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Debug;
+		};
+		0DD047972F4D53CA00309130 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceTVTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EnterSpaceTV.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EnterSpaceTV";
+				TVOS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Release;
+		};
+		0DD047982F4D53CA00309130 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceTVUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = EnterSpaceTV;
+				TVOS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Debug;
+		};
+		0DD047992F4D53CA00309130 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceTVUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_TARGET_NAME = EnterSpaceTV;
+				TVOS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Release;
+		};
+		0DDC135D2F02710F0066727E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EnterSpace.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EnterSpace";
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/Enter Space.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EnterSpace";
+			};
+			name = Debug;
+		};
+		0DDC135E2F02710F0066727E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EnterSpace.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EnterSpace";
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/Enter Space.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EnterSpace";
+			};
+			name = Release;
+		};
+		22051AA845D194CFED673756 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceUITests;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceUITests;
+				PRODUCT_MODULE_NAME = EnterSpaceUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = EnterSpace;
+			};
+			name = Debug;
+		};
+		6A66A500B67550BAEF8D9BC9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceShare/EnterSpaceShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				INFOPLIST_FILE = EnterSpaceShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D95AA18ACCF918867C217D77 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceShare/EnterSpaceShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				INFOPLIST_FILE = EnterSpaceShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E8C99722B47F304040028A4C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1155;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GCC_TREAT_WARNINGS_AS_ERRORS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = EnterSpaceUITests;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.EnterSpaceUITests;
+				PRODUCT_MODULE_NAME = EnterSpaceUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = EnterSpace;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		ESMAC_BC_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceShareMac/EnterSpaceShareMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = EnterSpaceShareMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.sharemac;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		ESMAC_BC_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceShareMac/EnterSpaceShareMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = EnterSpaceShareMac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.sharemac;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		ESWATCH_BC_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = EnterSpace;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatch/EnterSpaceWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.blainemiller.ReSpace;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		ESWATCH_BC_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = EnterSpace;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatch/EnterSpaceWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.blainemiller.ReSpace;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		ESWCOMP_BC_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatchComplication/EnterSpaceWatchComplication.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceWatchComplication/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Synced Photos";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp.PhotoComplication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		ESWCOMP_BC_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatchComplication/EnterSpaceWatchComplication.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceWatchComplication/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Synced Photos";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp.PhotoComplication;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		ESWGT_BC_DEBUG /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceWidgets/EnterSpaceWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		ESWGT_BC_RELEASE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = EnterSpaceWidgets/EnterSpaceWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1276;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = EnterSpaceWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Enter Space";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 7.11.4;
+				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		ESWUIT_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWatchUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ESWUIT_BC_DEBUG /* Debug */,
+				ESWUIT_BC_RELEASE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D4DB5AC2FEF67E800CF0E64 /* Build configuration list for PBXNativeTarget "EnterSpaceFSKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D4DB5AA2FEF67E800CF0E64 /* Debug */,
+				0D4DB5AB2FEF67E800CF0E64 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D5CCB872F1C412C00A9B14C /* Build configuration list for PBXNativeTarget "EnterSpaceFilesUI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D5CCB852F1C412C00A9B14C /* Debug */,
+				0D5CCB862F1C412C00A9B14C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D98492E2DDE8E860057A592 /* Build configuration list for PBXNativeTarget "EnterSpaceFiles" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D98492F2DDE8E860057A592 /* Debug */,
+				0D9849302DDE8E860057A592 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D9AD8352DDC3FC100BEECC7 /* Build configuration list for PBXProject "EnterSpace" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D9AD8432DDC3FC100BEECC7 /* Debug */,
+				0D9AD8442DDC3FC100BEECC7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0D9AD8452DDC3FC100BEECC7 /* Build configuration list for PBXNativeTarget "EnterSpace" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D9AD8462DDC3FC100BEECC7 /* Debug */,
+				0D9AD8472DDC3FC100BEECC7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0DD0479A2F4D53CA00309130 /* Build configuration list for PBXNativeTarget "EnterSpaceTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0DD047942F4D53CA00309130 /* Debug */,
+				0DD047952F4D53CA00309130 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0DD0479B2F4D53CA00309130 /* Build configuration list for PBXNativeTarget "EnterSpaceTVTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0DD047962F4D53CA00309130 /* Debug */,
+				0DD047972F4D53CA00309130 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0DD0479C2F4D53CA00309130 /* Build configuration list for PBXNativeTarget "EnterSpaceTVUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0DD047982F4D53CA00309130 /* Debug */,
+				0DD047992F4D53CA00309130 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0DDC135F2F02710F0066727E /* Build configuration list for PBXNativeTarget "EnterSpaceTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0DDC135D2F02710F0066727E /* Debug */,
+				0DDC135E2F02710F0066727E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		12F8A006C95C9C929A7B5AC8 /* Build configuration list for PBXNativeTarget "EnterSpaceShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A66A500B67550BAEF8D9BC9 /* Release */,
+				D95AA18ACCF918867C217D77 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EF68C322E54C14746765DD39 /* Build configuration list for PBXNativeTarget "EnterSpaceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E8C99722B47F304040028A4C /* Release */,
+				22051AA845D194CFED673756 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ESMAC_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceShareMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ESMAC_BC_DEBUG /* Debug */,
+				ESMAC_BC_RELEASE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ESWATCH_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ESWATCH_BC_DEBUG /* Debug */,
+				ESWATCH_BC_RELEASE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ESWCOMP_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWatchComplication" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ESWCOMP_BC_DEBUG /* Debug */,
+				ESWCOMP_BC_RELEASE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ESWGT_BC_LIST /* Build configuration list for PBXNativeTarget "EnterSpaceWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ESWGT_BC_DEBUG /* Debug */,
+				ESWGT_BC_RELEASE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		3852C72FB0BA792689A3C31C /* XCLocalSwiftPackageReference "UnrarKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = EnterSpaceShared/Vendored/UnrarKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A7C0A10A1B2C3D4E5F60718 /* XCRemoteSwiftPackageReference "Lathe" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/blaineam/Lathe.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.4.4;
+			};
+		};
+		5DB25A6E2A054257D8E229D2 /* XCRemoteSwiftPackageReference "MillerKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/blaineam/MillerKit";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
+		};
+		0D00EB532DFA64CF001D49CC /* XCRemoteSwiftPackageReference "Alamofire" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.10.2;
+			};
+		};
+		0D6E77A72F63451000B07B53 /* XCRemoteSwiftPackageReference "MediaStream" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/blaineam/MediaStream";
+			requirement = {
+				kind = revision;
+				revision = 4f3ffc4bc79505b60c1e03a94e6b5cb839aa886d;
+			};
+		};
+		0D6E77AA2F63453400B07B53 /* XCRemoteSwiftPackageReference "KeyStone" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/blaineam/KeyStone";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
+		0E17DD3B90750581A4ECE9A5 /* XCRemoteSwiftPackageReference "PLzmaSDK" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/OlehKulykov/PLzmaSDK.git";
+			requirement = {
+				kind = revision;
+				revision = f449bc3e13204b68a7e05fca80ce8c31642085ec;
+			};
+		};
+		AB12CD34EF56AB12CD34EF01 /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 138.0.0;
+			};
+		};
+		E72803E552010AACA3155F9C /* XCRemoteSwiftPackageReference "SwiftGitX" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ibrahimcetin/SwiftGitX.git";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.4.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0D00EB542DFA64CF001D49CC /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D00EB532DFA64CF001D49CC /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
+		};
+		0D00EB562DFA64EE001D49CC /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D00EB532DFA64CF001D49CC /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
+		};
+		0D119D352F63743800002AD8 /* MediaStream */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D6E77A72F63451000B07B53 /* XCRemoteSwiftPackageReference "MediaStream" */;
+			productName = MediaStream;
+		};
+		0D2B4F162F636F3F00286696 /* MediaStream */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D6E77A72F63451000B07B53 /* XCRemoteSwiftPackageReference "MediaStream" */;
+			productName = MediaStream;
+		};
+		0D37FE452F4D566400DC0B4B /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D00EB532DFA64CF001D49CC /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
+		};
+		0D5CD1252F1D0E7B00A9B14C /* Alamofire */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D00EB532DFA64CF001D49CC /* XCRemoteSwiftPackageReference "Alamofire" */;
+			productName = Alamofire;
+		};
+		0D6E77A82F63451000B07B53 /* MediaStream */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D6E77A72F63451000B07B53 /* XCRemoteSwiftPackageReference "MediaStream" */;
+			productName = MediaStream;
+		};
+		0D6E77AB2F63453400B07B53 /* Keystone */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D6E77AA2F63453400B07B53 /* XCRemoteSwiftPackageReference "KeyStone" */;
+			productName = Keystone;
+		};
+		0D97CF432F63DE22004E0C9F /* MediaStream */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D6E77A72F63451000B07B53 /* XCRemoteSwiftPackageReference "MediaStream" */;
+			productName = MediaStream;
+		};
+		198D6B1967E31F313C460E7A /* PLzmaSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0E17DD3B90750581A4ECE9A5 /* XCRemoteSwiftPackageReference "PLzmaSDK" */;
+			productName = PLzmaSDK;
+		};
+		3B3E48C9EAC56BF70CAB99F3 /* UnrarKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3852C72FB0BA792689A3C31C /* XCLocalSwiftPackageReference "UnrarKit" */;
+			productName = UnrarKit;
+		};
+		549B2B4220CBBD27EE86D930 /* UnrarKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3852C72FB0BA792689A3C31C /* XCLocalSwiftPackageReference "UnrarKit" */;
+			productName = UnrarKit;
+		};
+		A2231A16A97D5F6B2F8859D4 /* PLzmaSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0E17DD3B90750581A4ECE9A5 /* XCRemoteSwiftPackageReference "PLzmaSDK" */;
+			productName = PLzmaSDK;
+		};
+		A800B458B439A34910A65A0D /* SwiftGitX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E72803E552010AACA3155F9C /* XCRemoteSwiftPackageReference "SwiftGitX" */;
+			productName = SwiftGitX;
+		};
+		AB12CD34EF56AB12CD34EF02 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB12CD34EF56AB12CD34EF01 /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
+		};
+		7A7C0A11A1B2C3D4E5F60718 /* LatheMeta */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A7C0A10A1B2C3D4E5F60718 /* XCRemoteSwiftPackageReference "Lathe" */;
+			productName = LatheMeta;
+		};
+		BB9B7FD6B04EAD868D99FA8A /* MillerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5DB25A6E2A054257D8E229D2 /* XCRemoteSwiftPackageReference "MillerKit" */;
+			productName = MillerKit;
+		};
+		CD609E0CEC1DE5912EB0DD2C /* SwiftGitX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E72803E552010AACA3155F9C /* XCRemoteSwiftPackageReference "SwiftGitX" */;
+			productName = SwiftGitX;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 0D9AD8322DDC3FC100BEECC7 /* Project object */;
+}

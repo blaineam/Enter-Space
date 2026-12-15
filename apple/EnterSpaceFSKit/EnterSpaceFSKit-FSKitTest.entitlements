@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- FSKit module entitlements for the DISPOSABLE test variant.
+	     Portal capability: FSKIT_MODULE (must be enabled by hand on the
+	     App ID com.blainemiller.ReSpace.fskittest.FSKit — Xcode cannot
+	     request it automatically; DVTPortalCachedPortalCapabilities.json
+	     marks it canRequestFromPortal = false).
+
+	     `com.apple.developer.fskit.mount` does NOT belong here — that key
+	     authorises a mount *client*, not a module, and is not portal-
+	     provisionable at all. See docs/FSKIT.md §2.3. -->
+	<key>com.apple.developer.fskit.fsmodule</key>
+	<true/>
+	<!-- Test variant's own App Group. This is where the main app publishes
+	     the vfsbridge address under key `fskitBridgeAddr`; BridgeClient
+	     reads it back. Must match ESAppGroup.id and BridgeClient.appGroup. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace.fskittest</string>
+	</array>
+	<!-- An ExtensionKit extension runs sandboxed. BridgeClient opens a TCP
+	     socket to the in-app bridge on loopback, which the sandbox blocks
+	     unless network.client is granted. The production entitlements file
+	     omits both keys; that has never been exercised, because no mount
+	     had ever reached the module's operations before this variant. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The photo complication ONLY reads the watch-face image snapshot the
+	     watch app writes into this App Group. It does not use CloudKit or
+	     Push, so it carries no iCloud / aps-environment entitlements — that
+	     keeps its App Store provisioning profile to just the App Group. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace</string>
+	</array>
+</dict>
+</plist>

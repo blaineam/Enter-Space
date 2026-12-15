@@ -1,0 +1,949 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter Space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "EnterSpace"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EnterSpace"
+          }
+        }
+      }
+    },
+    "Enter Space Remote Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space Remote-Dateien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos remotos de Enter Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers distants Enter Space"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space File remoti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space リモートファイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 원격 파일"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos Remotos do Enter Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 远程文件"
+          }
+        }
+      }
+    },
+    "NSAppleMusicUsageDescription" : {
+      "comment" : "Privacy - Media Library Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sichert die von dir gewählten Ordner in deinem eigenen Cloud-Speicher. Erlaube den Zugriff, um deine Musikmediathek in ein Backup aufzunehmen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your music library in a backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space hace copias de seguridad de las carpetas que elijas en tu propio almacenamiento en la nube. Concede acceso para incluir tu biblioteca de música en una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sauvegarde les dossiers de votre choix sur votre propre stockage cloud. Autorisez l’accès pour inclure votre bibliothèque musicale dans une sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space esegue il backup delle cartelle che scegli sul tuo spazio cloud. Consenti l'accesso per includere la libreria musicale in un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は選択したフォルダをお使いのクラウドストレージにバックアップします。ミュージックライブラリをバックアップに含めるにはアクセスを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 선택한 폴더를 사용자의 클라우드 저장소에 백업합니다. 음악 보관함을 백업에 포함하려면 접근을 허용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space faz backup das pastas que você escolhe no seu próprio armazenamento em nuvem. Conceda acesso para incluir sua biblioteca de músicas em um backup."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 会将你选择的文件夹备份到你自己的云存储。授予访问权限后,可将你的音乐资料库纳入备份。"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription" : {
+      "comment" : "Privacy - Camera Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space verwendet die Kamera nicht. Diese Beschreibung ist erforderlich, weil die WebRTC-Komponente für direkte Peer-to-Peer-Dateiübertragungen auf Kamera-APIs verweist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space does not use the camera. This description is required because the WebRTC component used for direct peer-to-peer file transfers references camera APIs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space no usa la cámara. Esta descripción es obligatoria porque el componente WebRTC utilizado para las transferencias de archivos directas entre pares hace referencia a las APIs de la cámara."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space n'utilise pas la caméra. Cette description est requise car le composant WebRTC utilisé pour les transferts de fichiers directs de pair à pair fait référence aux API de la caméra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space non utilizza la fotocamera. Questa descrizione è necessaria perché il componente WebRTC usato per i trasferimenti di file diretti peer-to-peer fa riferimento alle API della fotocamera."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space はカメラを使用しません。ファイルを直接ピアツーピアで転送するために使用している WebRTC コンポーネントがカメラの API を参照しているため、この説明が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 카메라를 사용하지 않습니다. 직접 P2P 파일 전송에 사용되는 WebRTC 구성 요소가 카메라 API를 참조하기 때문에 이 설명이 필요합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space não usa a câmera. Esta descrição é obrigatória porque o componente WebRTC usado para transferências de arquivos ponto a ponto diretas faz referência às APIs da câmera."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 不使用相机。由于用于点对点直接文件传输的 WebRTC 组件引用了相机 API，因此必须提供此说明。"
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription" : {
+      "comment" : "Privacy - Desktop Folder Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sichert die von dir gewählten Ordner in deinem eigenen Cloud-Speicher. Erlaube den Zugriff, um deinen Schreibtisch in ein Backup oder eine Synchronisierung aufzunehmen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your Desktop in a backup or sync."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space hace copias de seguridad de las carpetas que elijas en tu propio almacenamiento en la nube. Concede acceso para incluir tu Escritorio en una copia de seguridad o sincronización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sauvegarde les dossiers de votre choix sur votre propre stockage cloud. Autorisez l’accès pour inclure votre Bureau dans une sauvegarde ou une synchronisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space esegue il backup delle cartelle che scegli sul tuo spazio cloud. Consenti l'accesso per includere la Scrivania in un backup o in una sincronizzazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は選択したフォルダをお使いのクラウドストレージにバックアップします。デスクトップをバックアップや同期に含めるにはアクセスを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 선택한 폴더를 사용자의 클라우드 저장소에 백업합니다. 데스크탑을 백업 또는 동기화에 포함하려면 접근을 허용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space faz backup das pastas que você escolhe no seu próprio armazenamento em nuvem. Conceda acesso para incluir sua Mesa em um backup ou sincronização."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 会将你选择的文件夹备份到你自己的云存储。授予访问权限后,可将你的桌面纳入备份或同步。"
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription" : {
+      "comment" : "Privacy - Documents Folder Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sichert die von dir gewählten Ordner in deinem eigenen Cloud-Speicher. Erlaube den Zugriff, um deinen Ordner „Dokumente“ in ein Backup oder eine Synchronisierung aufzunehmen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your Documents folder in a backup or sync."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space hace copias de seguridad de las carpetas que elijas en tu propio almacenamiento en la nube. Concede acceso para incluir tu carpeta Documentos en una copia de seguridad o sincronización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sauvegarde les dossiers de votre choix sur votre propre stockage cloud. Autorisez l’accès pour inclure votre dossier Documents dans une sauvegarde ou une synchronisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space esegue il backup delle cartelle che scegli sul tuo spazio cloud. Consenti l'accesso per includere la cartella Documenti in un backup o in una sincronizzazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は選択したフォルダをお使いのクラウドストレージにバックアップします。書類フォルダをバックアップや同期に含めるにはアクセスを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 선택한 폴더를 사용자의 클라우드 저장소에 백업합니다. 문서 폴더를 백업 또는 동기화에 포함하려면 접근을 허용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space faz backup das pastas que você escolhe no seu próprio armazenamento em nuvem. Conceda acesso para incluir sua pasta Documentos em um backup ou sincronização."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 会将你选择的文件夹备份到你自己的云存储。授予访问权限后,可将你的“文稿”文件夹纳入备份或同步。"
+          }
+        }
+      }
+    },
+    "NSDownloadsFolderUsageDescription" : {
+      "comment" : "Privacy - Downloads Folder Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sichert die von dir gewählten Ordner in deinem eigenen Cloud-Speicher. Erlaube den Zugriff, um deinen Ordner „Downloads“ in ein Backup oder eine Synchronisierung aufzunehmen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your Downloads folder in a backup or sync."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space hace copias de seguridad de las carpetas que elijas en tu propio almacenamiento en la nube. Concede acceso para incluir tu carpeta Descargas en una copia de seguridad o sincronización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sauvegarde les dossiers de votre choix sur votre propre stockage cloud. Autorisez l’accès pour inclure votre dossier Téléchargements dans une sauvegarde ou une synchronisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space esegue il backup delle cartelle che scegli sul tuo spazio cloud. Consenti l'accesso per includere la cartella Download in un backup o in una sincronizzazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は選択したフォルダをお使いのクラウドストレージにバックアップします。ダウンロードフォルダをバックアップや同期に含めるにはアクセスを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 선택한 폴더를 사용자의 클라우드 저장소에 백업합니다. 다운로드 폴더를 백업 또는 동기화에 포함하려면 접근을 허용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space faz backup das pastas que você escolhe no seu próprio armazenamento em nuvem. Conceda acesso para incluir sua pasta Downloads em um backup ou sincronização."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 会将你选择的文件夹备份到你自己的云存储。授予访问权限后,可将你的“下载”文件夹纳入备份或同步。"
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "comment" : "Privacy - Face ID Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space verwendet Face ID, um den Zugriff auf deinen Cloud-Speicher zu schützen, wenn die App-Sperre aktiviert ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space uses Face ID to secure your cloud storage access when app lock is enabled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space usa Face ID para proteger el acceso a tu almacenamiento en la nube cuando el bloqueo de la app está activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space utilise Face ID pour protéger l'accès à votre stockage cloud lorsque le verrouillage de l'app est activé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space usa Face ID per proteggere l'accesso al tuo archivio cloud quando il blocco dell'app è attivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は、App ロックが有効なときに Face ID を使ってクラウドストレージへのアクセスを保護します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 앱 잠금이 켜져 있을 때 Face ID를 사용하여 클라우드 저장소 접근을 보호합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space usa o Face ID para proteger o acesso ao seu armazenamento na nuvem quando o bloqueio do app está ativado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 在启用应用锁定时，使用 Face ID 来保护你的云存储访问。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space verwendet dein lokales Netzwerk, um mit deinem eigenen Mac, auf dem Enter Space läuft, den vollen Funktionsumfang in der iOS-Version von Enter Space bereitzustellen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space uses your Local Network to enable full features on the iOS version of Enter Space by leveraging your own Mac running Enter Space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space usa tu red local para habilitar todas las funciones en la versión para iOS de Enter Space aprovechando tu propio Mac con Enter Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space utilise votre réseau local pour offrir toutes les fonctionnalités dans la version iOS d'Enter Space en s'appuyant sur votre propre Mac exécutant Enter Space"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space usa la rete locale per abilitare tutte le funzionalità nella versione iOS di Enter Space sfruttando il tuo Mac su cui è in esecuzione Enter Space"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は、Enter Space を実行しているご自身の Mac を利用して iOS 版 Enter Space のすべての機能を使えるようにするために、ローカルネットワークを使用します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 로컬 네트워크를 사용하여, Enter Space가 실행 중인 사용자의 Mac을 활용해 iOS 버전 Enter Space의 모든 기능을 사용할 수 있도록 합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space usa sua Rede Local para ativar todos os recursos na versão iOS do Enter Space aproveitando o seu próprio Mac com o Enter Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 使用本地网络，通过你自己运行 Enter Space 的 Mac，为 iOS 版 Enter Space 提供完整功能"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location Always and When In Use Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space benötigt deinen Standort, um Synchronisierungen automatisch auszulösen, wenn du bestimmte Orte betrittst oder verlässt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space needs your location to automatically trigger syncs when you enter or leave specific locations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space necesita tu ubicación para iniciar sincronizaciones automáticamente cuando entras o sales de determinados lugares"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space a besoin de votre position pour déclencher automatiquement des synchronisations lorsque vous arrivez à certains endroits ou que vous les quittez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space ha bisogno della tua posizione per avviare automaticamente le sincronizzazioni quando entri o esci da luoghi specifici"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は、特定の場所に出入りしたときに自動的に同期を開始するために位置情報を使用します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 특정 위치에 도착하거나 벗어날 때 동기화를 자동으로 실행하기 위해 위치 정보가 필요합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space precisa da sua localização para acionar sincronizações automaticamente quando você entra ou sai de locais específicos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 需要获取你的位置，以便在你进入或离开特定位置时自动触发同步"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location When In Use Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space benötigt deinen Standort, um standortbasierte Sync-Auslöser einzurichten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space needs your location to set up location-based sync triggers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space necesita tu ubicación para configurar activadores de sincronización basados en la ubicación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space a besoin de votre position pour configurer des déclencheurs de synchronisation basés sur la localisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space ha bisogno della tua posizione per configurare attivazioni di sincronizzazione basate sul luogo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は、場所にもとづく同期トリガーを設定するために位置情報を使用します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 위치 기반 동기화 트리거를 설정하기 위해 위치 정보가 필요합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space precisa da sua localização para configurar acionadores de sincronização por localização"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 需要获取你的位置，以便设置基于位置的同步触发条件"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space verwendet das Mikrofon nicht. Diese Beschreibung ist erforderlich, weil die WebRTC-Komponente für direkte Peer-to-Peer-Dateiübertragungen auf Mikrofon-APIs verweist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space does not use the microphone. This description is required because the WebRTC component used for direct peer-to-peer file transfers references microphone APIs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space no usa el micrófono. Esta descripción es obligatoria porque el componente WebRTC utilizado para las transferencias de archivos directas entre pares hace referencia a las APIs del micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space n'utilise pas le micro. Cette description est requise car le composant WebRTC utilisé pour les transferts de fichiers directs de pair à pair fait référence aux API du micro."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space non utilizza il microfono. Questa descrizione è necessaria perché il componente WebRTC usato per i trasferimenti di file diretti peer-to-peer fa riferimento alle API del microfono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space はマイクを使用しません。ファイルを直接ピアツーピアで転送するために使用している WebRTC コンポーネントがマイクの API を参照しているため、この説明が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 마이크를 사용하지 않습니다. 직접 P2P 파일 전송에 사용되는 WebRTC 구성 요소가 마이크 API를 참조하기 때문에 이 설명이 필요합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space não usa o microfone. Esta descrição é obrigatória porque o componente WebRTC usado para transferências de arquivos ponto a ponto diretas faz referência às APIs do microfone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 不使用麦克风。由于用于点对点直接文件传输的 WebRTC 组件引用了麦克风 API，因此必须提供此说明。"
+          }
+        }
+      }
+    },
+    "NSNetworkVolumesUsageDescription" : {
+      "comment" : "Privacy - Network Volumes Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space kann Daten mit Netzwerkvolumes synchronisieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space can sync data with Network Volumes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space puede sincronizar datos con volúmenes de red."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space peut synchroniser des données avec les volumes réseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space può sincronizzare i dati con i volumi di rete."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space はネットワークボリュームとデータを同期できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 네트워크 볼륨과 데이터를 동기화할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space pode sincronizar dados com Volumes de Rede."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 可以与网络宗卷同步数据。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "Privacy - Photo Library Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space benötigt Zugriff auf deine Fotomediathek, um deine Fotos und Videos in deinem Cloud-Speicher zu sichern und sie aus einem Backup wiederherzustellen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space needs access to your Photos library to back up your photos and videos to your cloud storage, and to restore them from a backup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space necesita acceder a tu fototeca para respaldar tus fotos y vídeos en tu almacenamiento en la nube y para restaurarlos desde una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space a besoin d'accéder à votre photothèque pour sauvegarder vos photos et vidéos sur votre stockage cloud, et pour les restaurer depuis une sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space ha bisogno di accedere alla tua libreria Foto per eseguire il backup di foto e video nel tuo archivio cloud e per ripristinarli da un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space は、写真やビデオをクラウドストレージにバックアップしたり、バックアップから復元したりするために写真ライブラリへのアクセスを必要とします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 사진과 비디오를 클라우드 저장소에 백업하고 백업에서 복원하기 위해 사진 라이브러리 접근 권한이 필요합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space precisa de acesso à sua fototeca para fazer backup das suas fotos e vídeos no seu armazenamento na nuvem e para restaurá-los a partir de um backup."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 需要访问你的“照片”图库，以便将照片和视频备份到你的云存储，并从备份中恢复它们。"
+          }
+        }
+      }
+    },
+    "NSRemovableVolumesUsageDescription" : {
+      "comment" : "Privacy - Removable Volumes Usage Description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space kann Daten mit Wechselvolumes synchronisieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space can sync data with Removable Volumes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space puede sincronizar datos con volúmenes extraíbles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space peut synchroniser des données avec les volumes amovibles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space può sincronizzare i dati con i volumi rimovibili."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space はリムーバブルボリュームとデータを同期できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space는 이동식 볼륨과 데이터를 동기화할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space pode sincronizar dados com Volumes Removíveis."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 可以与可移除宗卷同步数据。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

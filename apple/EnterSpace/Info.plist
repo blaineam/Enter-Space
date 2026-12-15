@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.blainemiller.ReSpace.sync</string>
+		<string>com.blainemiller.ReSpace.refresh</string>
+		<string>com.blainemiller.ReSpace.watchOptimize</string>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>All Files</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.item</string>
+				<string>public.data</string>
+				<string>public.content</string>
+				<string>public.file-url</string>
+				<string>public.url</string>
+				<string>public.image</string>
+				<string>public.jpeg</string>
+				<string>public.png</string>
+				<string>public.heic</string>
+				<string>public.heif</string>
+				<string>public.tiff</string>
+				<string>public.gif</string>
+				<string>com.compuserve.gif</string>
+				<string>public.movie</string>
+				<string>public.video</string>
+				<string>public.audio</string>
+				<string>public.mp3</string>
+				<string>com.adobe.pdf</string>
+				<string>public.plain-text</string>
+				<string>public.rtf</string>
+				<string>public.html</string>
+				<string>public.xml</string>
+				<string>public.json</string>
+				<string>public.archive</string>
+				<string>public.zip-archive</string>
+				<string>com.pkware.zip-archive</string>
+				<string>public.disk-image</string>
+				<string>public.composite-content</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Folder</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.folder</string>
+				<string>public.directory</string>
+			</array>
+			<key>LSSupportsOpeningDocumentsInPlace</key>
+			<true/>
+		</dict>
+	</array>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconName</key>
+			<string>EnterSpace</string>
+			<key>CFBundleSymbolName</key>
+			<string>EnterSpaceSideBarSymbol</string>
+		</dict>
+	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>enterspace</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>enterspace</string>
+			</array>
+		</dict>
+		<dict/>
+	</array>
+	<key>INIntentsSupported</key>
+	<array>
+		<string>RunScheduledSyncIntent</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>ts.net</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Enter Space needs access to your Photos library to backup your photos and videos to your cloud storage.</string>
+	<!-- macOS purpose strings for the locations a backup legitimately reaches.
+
+	     These do NOT request or grant access, and they do not widen what Enter Space can read: a
+	     folder is only ever walked after you choose it as a sync source, and macOS still asks
+	     before any of these is touched. What they change is the DIALOG — without them the system
+	     has nothing to say on the app's behalf and shows generic text, which is what got a sibling
+	     app rejected on review after the reviewer picked the Home folder and the scan recursed into
+	     Desktop, Documents and the music library in turn.
+
+	     Note a user-selected folder grant does NOT satisfy these: the open panel gives a sandbox
+	     extension for the chosen folder, while Desktop/Documents/Downloads and the media library
+	     are a separate privacy layer with their own prompts. Declining any of them leaves that
+	     subtree unread and the rest of the sync unaffected (SyncPreScan's enumerator errorHandler). -->
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your Desktop in a backup or sync.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your Documents folder in a backup or sync.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your Downloads folder in a backup or sync.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Enter Space backs up the folders you choose to your own cloud storage. Grant access to back up files stored on an external drive.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Enter Space backs up the folders you choose to your own cloud storage. Grant access to back up files stored on a network share.</string>
+	<!-- Unlike a media optimizer, a BACKUP tool genuinely wants the music library — those files are
+	     part of what you asked to be backed up. Enter Space reads it; it never rewrites it. -->
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Enter Space backs up the folders you choose to your own cloud storage. Grant access to include your music library in a backup.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open in Enter Space — Code Editor</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openInCodeEditor</string>
+			<key>NSPortName</key>
+			<string>Enter Space</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>NSFilenamesPboardType</string>
+				<string>public.file-url</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open in Enter Space — Media Gallery</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openInMediaGallery</string>
+			<key>NSPortName</key>
+			<string>Enter Space</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>NSFilenamesPboardType</string>
+				<string>public.file-url</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Add to Enter Space (Folder Bookmark)</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>addFolderBookmark</string>
+			<key>NSPortName</key>
+			<string>Enter Space</string>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.folder</string>
+			</array>
+			<key>NSSendTypes</key>
+			<array>
+				<string>NSFilenamesPboardType</string>
+				<string>public.file-url</string>
+			</array>
+		</dict>
+	</array>
+	<!-- CarPlay template scene (iOS only; macOS ignores UIApplicationSceneManifest).
+	     Only the CarPlay role is declared — SwiftUI keeps owning the phone scene. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<true/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>CPTemplateApplicationSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>CPTemplateApplicationScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>CarPlay</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>processing</string>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>UISupportsDocumentBrowser</key>
+	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Enter Space Remote Files</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.blainemiller.enterspace.remote-files-drag</string>
+			<key>UTTypeTagSpecification</key>
+			<dict/>
+		</dict>
+	</array>
+</dict>
+</plist>

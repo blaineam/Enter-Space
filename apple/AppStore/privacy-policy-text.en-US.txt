@@ -1,0 +1,29 @@
+Enter Space — Privacy Policy
+
+Last updated: December 8, 2026
+
+Enter Space has no accounts, no advertising, no analytics, no tracking and no crash-reporting service. The developer does not receive your files, your storage credentials or information about how you use the app.
+
+Data on Your Device and in iCloud
+
+Settings, favorites, playback positions and remote configurations are stored on your device. When you are signed in to iCloud, some of this can sync through your own iCloud account: settings and configuration, Apple Watch sync, Apple TV unlock requests (through CloudKit) and SSH keys (through iCloud Keychain). Apple holds that data under your Apple ID. The developer cannot access it.
+
+Your Files and Storage Services
+
+Enter Space sends the files you sync, copy or move only to the storage services and servers you configure, directly from your device. Signing in to a cloud service uses that service's own sign-in page, and your credentials are sent only to that service. Those services have their own privacy policies.
+
+Optional Features That Contact Other Services
+
+File requests: if you create a link that lets someone send you files, the app and the sender's browser exchange connection-setup messages through a relay run by the developer on Cloudflare. The page the sender opens is hosted on the developer's website. The messages contain a random request ID and connection details such as network addresses; the relay does not store them. File contents go directly between the two devices or, if a direct connection is not possible, through a relay server in encrypted form. STUN servers run by Cloudflare and Google see each device's public network address. Cloudflare, as the host, may process standard connection data.
+
+Movie, TV and music details: if you add your own TMDB key, Enter Space sends titles and years of your media to TMDB and downloads artwork from it. The music tag tools send album and artist names to MusicBrainz and Cover Art Archive, or to Discogs with your own token. These lookups happen only when you use those features. You register with those services yourself and use your own key or token (MusicBrainz and Cover Art Archive need none), so each service's own terms and privacy policy apply to those requests. Enter Space ships no key of its own.
+
+Purchases are handled by Apple.
+
+Children's Privacy
+
+Enter Space does not knowingly collect any information from anyone, including children under 13.
+
+Contact
+
+If you have questions about this policy, contact: policies@wemiller.com

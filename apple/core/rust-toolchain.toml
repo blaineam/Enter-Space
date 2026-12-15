@@ -1,0 +1,6 @@
+# Pins the toolchain for anyone using rustup shims (and CI). Note this does NOT
+# defeat a Homebrew rustc earlier on PATH — Homebrew's cargo is not a rustup
+# shim and ignores this file. scripts/env.sh is what actually catches that.
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]

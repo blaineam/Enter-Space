@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ===================================================================
+	     Entitlements for the DISPOSABLE FSKit test variant of Enter Space.
+	     Built only by Scripts/build-fskit-test-variant.sh. Never shipped.
+
+	     The point of this file is ISOLATION. Compared to
+	     EnterSpace.entitlements it deliberately REMOVES:
+
+	       * com.apple.developer.icloud-container-identifiers
+	       * com.apple.developer.icloud-services  (CloudDocuments, CloudKit)
+	       * com.apple.developer.ubiquity-kvstore-identifier
+	       * aps-environment
+	       * com.apple.developer.sensitivecontentanalysis.client
+
+	     Dropping the ubiquity KVS identifier matters most: rclone.conf is
+	     reconciled across a Keychain tier, an iCloud key-value tier and a
+	     disk tier. Without the KVS entitlement the variant has no iCloud
+	     tier at all, so it cannot publish a config generation that another
+	     device would later adopt. Combined with the distinct App Group and
+	     the distinct keychain access groups below, the variant's config is
+	     a closed system.
+
+	     The App Group is the hard boundary: `containerURL(forSecurity
+	     ApplicationGroupIdentifier:)` returns nil for a group the signature
+	     does not grant, so this build physically cannot open — let alone
+	     rewrite — the production rclone.conf.
+	     =================================================================== -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- App-direct FSKit mounting (macOS 27+). Authorises the CONTAINING APP to
+	     call FSClient.mountSingleVolumeForResource:bundleID:options:. The module
+	     carries `fskit.fsmodule` instead; the two are different roles and must
+	     not be swapped.
+
+	     Portal capability: FSKIT_MOUNTER ("FSKit Mounter"). An earlier round of
+	     this investigation concluded the capability did not exist, having
+	     grepped Xcode's cached capability bundles for a key named FSKIT_MOUNT.
+	     That was a naming assumption and it was wrong — the id is FSKIT_MOUNTER,
+	     and it is present in BOTH capabilities-26.6-8ZVSPZYSVF-bundle.json and
+	     capabilities-27.0-8ZVSPZYSVF-bundle.json with editable:true and
+	     distributionTypes covering Development, Ad Hoc, Developer ID and Store.
+
+	     The same round was also misled by omitting -allowProvisioningUpdates,
+	     without which xcodebuild never contacts the portal and falls back to the
+	     wildcard "Mac Team Provisioning Profile: *" — yielding "entitlement not
+	     found / profile doesn't include capability" errors that look like portal
+	     gaps but are stale-profile artifacts. -->
+	<key>com.apple.developer.fskit.mount</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace.fskittest</string>
+	</array>
+	<!-- Test-variant keychain groups only. The production build's groups
+	     ($(AppIdentifierPrefix)com.blainemiller.ReSpace and
+	     $(AppIdentifierPrefix)group.com.blainemiller.ReSpace) are absent, so
+	     the variant cannot read or clobber real stored credentials. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.blainemiller.ReSpace.fskittest</string>
+		<string>$(AppIdentifierPrefix)group.com.blainemiller.ReSpace.fskittest</string>
+	</array>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.document-scope</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- The in-app `vfsbridge` TCP server (RcloneStartVFSBridge) and rclone's
+	     own RC server both bind listening sockets on loopback. Under App
+	     Sandbox a listening socket requires this key. -->
+	<key>com.apple.security.network.server</key>
+	<true/>
+</dict>
+</plist>

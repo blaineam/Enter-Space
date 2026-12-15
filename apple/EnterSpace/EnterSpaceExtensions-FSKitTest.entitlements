@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Shared minimal entitlements for the non-FSKit app extensions
+	     (EnterSpaceFiles, EnterSpaceFilesUI, EnterSpaceShareMac,
+	     EnterSpaceWidgets) in the DISPOSABLE FSKit test variant.
+
+	     These extensions are not exercised by the FSKit test; they are built
+	     only because the app target embeds them. They are given the test App
+	     Group rather than the production one so that nothing in the variant —
+	     not even a code path that runs by accident — can reach the real
+	     container. iCloud, KVS and keychain groups are dropped entirely:
+	     fewer capabilities means less provisioning friction and no shared
+	     state whatsoever. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace.fskittest</string>
+	</array>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>

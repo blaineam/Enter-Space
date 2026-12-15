@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sensitive Content Analysis client (Feature: sensitive-media
+	     guards). Required for SCSensitivityAnalyzer to report any policy
+	     other than .disabled — Pinline/Ari lesson: BOTH this key and the
+	     matching App ID capability must exist or the analyzer is inert
+	     at runtime. Available on iOS and macOS (14+); tvOS skips it.
+	     The iOS-only Declared Age Range entitlement lives in
+	     EnterSpace-iOS.entitlements (selected via
+	     CODE_SIGN_ENTITLEMENTS[sdk=iphone*]); keep the two files in
+	     sync otherwise. -->
+	<key>com.apple.developer.sensitivecontentanalysis.client</key>
+	<array>
+		<string>analysis</string>
+	</array>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- App-direct FSKit mounting (macOS 27+).
+
+	     The correct entitlement is `com.apple.developer.fskit.mount` — NOT
+	     `…fskit.fsmount`, which this project previously guessed at while the
+	     API was unreleased. It is documented in the macOS 27.0 SDK on
+	     FSKit/FSClient.h as the requirement for calling
+	     `mountSingleVolumeForResource:bundleID:options:completionHandler:`
+	     (API_AVAILABLE(macos(27.0))).
+
+	     CORRECTION (2026-07-18). This comment previously claimed the Developer
+	     Portal had no matching capability, "the cached list contains only
+	     FSKIT_MODULE". That was wrong, and it was wrong for a mundane reason:
+	     the search was for a key named FSKIT_MOUNT. The capability's real id is
+	     **FSKIT_MOUNTER** ("FSKit Mounter"), and it is present in both
+	     capabilities-26.6-8ZVSPZYSVF-bundle.json and
+	     capabilities-27.0-8ZVSPZYSVF-bundle.json, editable, macOS, valid for
+	     Development / Ad Hoc / Developer ID / App Store.
+
+	     The signing error quoted below was ALSO partly self-inflicted: the build
+	     omitted -allowProvisioningUpdates, without which xcodebuild never
+	     contacts the portal and falls back to the wildcard "Mac Team
+	     Provisioning Profile: *".
+
+	     Re-tested 2026-07-18 WITH -allowProvisioningUpdates and the correct
+	     capability name known. The same error still occurs:
+
+	       error: Entitlement com.apple.developer.fskit.mount not found and
+	       could not be included in profile. This likely is not a valid
+	       entitlement and should be removed from your entitlements file.
+	       (in target 'EnterSpace' from project 'EnterSpace')
+
+	     But the cause is now understood and is NOT an Apple gap. FSKIT_MOUNTER
+	     carries `canRequestFromPortal: false`, so Xcode refuses to enable it on
+	     an App ID automatically; it fails entitlement validation before issuing
+	     any profile request (verified — no new profile was written during the
+	     attempt). FSKIT_MODULE has the identical flag, and works only because it
+	     was enabled by hand. The fix is to tick "FSKit Mounter" on the App ID in
+	     the Developer Portal, once, per App ID.
+
+	     ENABLED 2026-07-23 on the App ID (FSKIT_MOUNTER), SHIPPING from 7.0.0.
+	     On macOS 27 the FSKit volume is mounted app-direct by default — the
+	     EnterSpaceMount helper is neither launched nor fallen back to for it
+	     (ESMountRoute) — so this key must be in EVERY build of the app. The
+	     "Mac Team Store Provisioning Profile: com.blainemiller.ReSpace" already
+	     carries it, as does the development profile. A build signed without
+	     it cannot mount on macOS 27 and says so in the log and the UI; it does
+	     NOT degrade to the helper. The compile-time ES_FSKIT_APP_DIRECT_MOUNT
+	     gate and the separate EnterSpace-FSKitMount.entitlements this key used
+	     to live in are gone. See docs/FSKIT.md §22.3. -->
+	<key>com.apple.developer.fskit.mount</key>
+	<true/>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.blainemiller.ReSpace</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+		<!-- CloudKit gives us CKContainer / CKDatabase / CKQuerySubscription
+		     for the Apple TV unlock-request push flow. APNs delivers a
+		     silent push the moment a TV writes an UnlockRequest record;
+		     the app wakes in background, posts a local notification with
+		     Approve / Deny actions. No server infrastructure required —
+		     Apple's CloudKit servers are the entire push pipeline. -->
+		<string>CloudKit</string>
+	</array>
+	<!-- APNs entitlement. Required for CloudKit silent-push delivery
+	     (CKQuerySubscription routes pushes via APNs). Auto-managed by
+	     Xcode signing — switches from "development" to "production"
+	     when the archive is built for App Store distribution. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace</string>
+	</array>
+	<!-- iCloud Keychain sync needs the keychain item in a team-prefixed
+	     access group, NOT the App Group. macOS sandboxed apps default
+	     new SecItemAdd entries to the App Group when application-groups
+	     is set; that group does not participate in iCloud Keychain
+	     replication, so SSH keys imported on Mac never appeared on
+	     iPhone. Listing the team-prefixed group first makes it the new
+	     default for items written without explicit kSecAttrAccessGroup. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.blainemiller.ReSpace</string>
+		<string>$(AppIdentifierPrefix)group.com.blainemiller.ReSpace</string>
+	</array>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.document-scope</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- vfsbridge TCP listener (RcloneStartVFSBridge) + rclone RC bind on
+	     loopback. Required for EnterSpaceFSKit BridgeClient to talk to the
+	     in-app bridge under App Sandbox. -->
+	<key>com.apple.security.network.server</key>
+	<true/>
+</dict>
+</plist>

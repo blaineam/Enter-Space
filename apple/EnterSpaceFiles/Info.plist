@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>EnterSpaceFiles</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconName</key>
+			<string>EnterSpace</string>
+			<key>CFBundleSymbolName</key>
+			<string>EnterSpaceSideBarSymbol</string>
+		</dict>
+	</dict>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionFileProviderActions</key>
+		<array>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>TRUEPREDICATE</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.Refresh</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Refresh</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY(fileproviderItems, $fileproviderItem, $fileproviderItem.userInfo."isCodeFile" == YES).@count &gt; 0</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.OpenInCodeEditor</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Open in Code Editor</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY(fileproviderItems, $fileproviderItem, $fileproviderItem.userInfo."isMedia" == YES).@count &gt; 0</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.OpenInMediaGallery</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Open in Media Gallery</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>TRUEPREDICATE</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.PublicLink</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Public Link</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>TRUEPREDICATE</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.TimePortal</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Time Portal</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY(fileproviderItems, $fileproviderItem, $fileproviderItem.userInfo."isDirectory" == NO).@count &gt; 0</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.VersionHistory</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Version History</string>
+			</dict>
+			<dict>
+				<key>NSExtensionFileProviderActionActivationRule</key>
+				<string>SUBQUERY(fileproviderItems, $fileproviderItem, $fileproviderItem.userInfo."isDirectory" == YES AND $fileproviderItem.userInfo."supportsFileRequests" == YES).@count &gt; 0</string>
+				<key>NSExtensionFileProviderActionIdentifier</key>
+				<string>com.blainemiller.respace.remote.action.RequestFiles</string>
+				<key>NSExtensionFileProviderActionName</key>
+				<string>Request Files</string>
+			</dict>
+		</array>
+		<key>NSExtensionFileProviderAllowedContentTypes</key>
+		<array>
+			<string>public.data</string>
+		</array>
+		<key>NSExtensionFileProviderDocumentGroup</key>
+		<string>$(ES_FPE_DOCUMENT_GROUP:default=group.com.blainemiller.ReSpace)</string>
+		<key>NSExtensionFileProviderSupportsFailingUploadOnConflict</key>
+		<true/>
+		<key>NSExtensionFileProviderSupportsEnumeration</key>
+		<true/>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.fileprovider-nonui</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).FileProviderExtension</string>
+	</dict>
+</dict>
+</plist>

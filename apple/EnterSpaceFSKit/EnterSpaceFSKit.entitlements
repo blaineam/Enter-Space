@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The module entitlement marks this ExtensionKit extension as an FSKit
+	     filesystem. It is a restricted entitlement: the Developer Portal
+	     capability is FSKIT_MODULE, assignable to paid teams for Development,
+	     Ad Hoc, Developer ID and App Store distribution.
+
+	     NOTE: `com.apple.developer.fskit.mount` does NOT belong here. That
+	     entitlement authorises a *client* to call FSClient.mountSingleVolume,
+	     i.e. it belongs on the containing app, not on the module. See
+	     EnterSpace/EnterSpace.entitlements and docs/FSKIT.md. -->
+	<key>com.apple.developer.fskit.fsmodule</key>
+	<true/>
+	<!-- Where the main app publishes the vfsbridge address (both the
+	     `fskitBridgeAddr` defaults key and the `fskit-bridge-addr` file);
+	     BridgeClient reads it back. Must match ESAppGroup.id and
+	     BridgeClient.appGroup. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace</string>
+	</array>
+	<!-- An ExtensionKit extension runs sandboxed. BridgeClient opens a TCP
+	     socket to the in-app bridge on loopback, which the sandbox blocks
+	     unless network.client is granted. Both keys were missing here until
+	     the FSKitTest variant (e5a1f5bd) exercised a mount far enough to
+	     reach the module's operations and expose it. Neither key needs a
+	     Developer Portal capability. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>

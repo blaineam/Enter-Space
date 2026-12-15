@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Single-target watchOS SwiftUI app. -->
+	<key>WKApplication</key>
+	<true/>
+	<!-- Centerpiece requirement: the watch app must work fully
+	     phone-free (CloudKit fetch + local encrypted library). -->
+	<key>WKRunsIndependentlyOfCompanionApp</key>
+	<true/>
+	<!-- Background audio so synced music keeps playing with the
+	     wrist down / app backgrounded. watchOS uses UIBackgroundModes
+	     for audio (WKBackgroundModes only covers workout/care modes —
+	     App Store validation rejects "audio" there, error 90362). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+</dict>
+</plist>

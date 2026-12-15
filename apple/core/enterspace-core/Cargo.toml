@@ -1,0 +1,39 @@
+[package]
+name = "enterspace-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "enterspace_core"
+# cdylib  -> Android .so, Windows .dll
+# staticlib -> Apple .xcframework
+# lib     -> Rust consumers (the Tauri host on Windows links this directly)
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[dependencies]
+uniffi = { workspace = true, features = ["cli"] }
+thiserror = { workspace = true }
+
+[build-dependencies]
+uniffi = { workspace = true, features = ["build"] }
+
+# Used by scripts/regen-bindings.sh to generate Swift and Kotlin bindings from
+# the compiled library. Keep this — `uniffi-bindgen` is not a standalone install.
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+
+[lints.clippy]
+# Warnings are errors in CI. Panicking in a library called across an FFI
+# boundary takes the host app with it, so these are correctness lints, not style.
+# Tests are exempted via clippy.toml.
+#
+# Note: `unsafe_code = "forbid"` is deliberately NOT set here — uniffi's
+# `setup_scaffolding!()` expands to unsafe code in this crate, and `forbid`
+# cannot be locally overridden.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

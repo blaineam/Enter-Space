@@ -1,0 +1,29 @@
+Enter Space — Politique de confidentialité
+
+Dernière mise à jour : 8 décembre 2026
+
+Enter Space n'a ni comptes, ni publicité, ni analyse d'usage, ni suivi, ni service de rapports de plantage. Le développeur ne reçoit ni vos fichiers, ni vos identifiants de stockage, ni d'informations sur votre usage de l'application.
+
+Données sur votre appareil et dans iCloud
+
+Les réglages, les favoris, les positions de lecture et les configurations distantes sont stockés sur votre appareil. Lorsque vous êtes connecté à iCloud, une partie peut être synchronisée via votre propre compte iCloud : réglages et configuration, synchronisation avec l'Apple Watch, demandes de déverrouillage de l'Apple TV (via CloudKit) et clés SSH (via le trousseau iCloud). Apple conserve ces données sous votre identifiant Apple. Le développeur n'y a pas accès.
+
+Vos fichiers et services de stockage
+
+Enter Space n'envoie les fichiers que vous synchronisez, copiez ou déplacez qu'aux services de stockage et serveurs que vous configurez, directement depuis votre appareil. La connexion à un service cloud passe par la page de connexion de ce service, et vos identifiants ne sont envoyés qu'à ce service. Ces services ont leurs propres politiques de confidentialité.
+
+Fonctions facultatives qui contactent d'autres services
+
+Demandes de fichiers : si vous créez un lien permettant à quelqu'un de vous envoyer des fichiers, l'application et le navigateur de l'expéditeur échangent des messages d'établissement de connexion via un relais exploité par le développeur sur Cloudflare. La page ouverte par l'expéditeur est hébergée sur le site web du développeur. Ces messages contiennent un identifiant de demande aléatoire et des informations de connexion telles que des adresses réseau ; le relais ne les conserve pas. Le contenu des fichiers circule directement entre les deux appareils ou, si une connexion directe est impossible, de façon chiffrée via un serveur relais. Les serveurs STUN de Cloudflare et de Google voient l'adresse réseau publique de chaque appareil. Cloudflare, en tant qu'hébergeur, peut traiter des données de connexion standard.
+
+Informations sur les films, séries et musiques : si vous ajoutez votre propre clé TMDB, Enter Space envoie à TMDB les titres et années de vos médias et en télécharge les visuels. Les outils de balises musicales envoient les noms d'albums et d'artistes à MusicBrainz et Cover Art Archive, ou à Discogs avec votre propre jeton. Ces recherches n'ont lieu que lorsque vous utilisez ces fonctions. Vous vous inscrivez vous-même à ces services et utilisez votre propre clé ou jeton (MusicBrainz et Cover Art Archive n’en exigent aucun) ; les conditions et la politique de confidentialité de chaque service s’appliquent donc à ces requêtes. Enter Space ne fournit aucune clé propre.
+
+Les achats sont gérés par Apple.
+
+Confidentialité des enfants
+
+Enter Space ne collecte sciemment aucune information auprès de quiconque, y compris les enfants de moins de 13 ans.
+
+Contact
+
+Pour toute question sur cette politique, contactez : policies@wemiller.com

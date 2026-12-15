@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EXAppExtensionAttributes</key>
+	<dict>
+		<key>EXExtensionPointIdentifier</key>
+		<string>com.apple.fskit.fsmodule</string>
+		<key>FSActivateOptionSyntax</key>
+		<dict>
+			<key>shortOptions</key>
+			<string>g:m:o:u:</string>
+		</dict>
+		<key>FSCheckOptionSyntax</key>
+		<dict>
+			<key>shortOptions</key>
+			<string>nqy</string>
+		</dict>
+		<key>FSFormatOptionSyntax</key>
+		<dict>
+			<key>shortOptions</key>
+			<string>v</string>
+		</dict>
+		<key>FSMediaTypes</key>
+		<dict/>
+		<key>FSPersonalities</key>
+		<dict>
+			<key>EnterSpaceFSKitPersonality</key>
+			<dict>
+				<key>FSName</key>
+				<string>EnterSpaceFSKitName</string>
+				<key>FSfileObjectsAreCaseSensitive</key>
+				<false/>
+			</dict>
+		</dict>
+		<key>FSRequiresSecurityScopedPathURLResources</key>
+		<false/>
+		<key>FSShortName</key>
+		<string>EnterSpaceFSKitshortname</string>
+		<key>FSSupportedSchemes</key>
+		<array>
+			<string>enterspace</string>
+		</array>
+		<!-- App Store Connect validation (ITMS-91095) requires every FSModule
+		     to declare FSSupportsBlockResources or FSSupportsPathURLResources
+		     as true — it does not recognize FSSupportsGenericURLResources, the
+		     key the OS actually uses to route our enterspace:// mounts (Apple's
+		     own com.apple.fskit.ftp module ships block=false/generic=true and
+		     would fail the same check). Block=true is out of the question: it
+		     would invite fskitd to probe this module for real disks. Path URL
+		     support is the honest-enough claim ASC accepts: the runtime key the
+		     OS reads for path routing (FSSupportsPathURLs, below) stays false,
+		     and an explicit path-URL mount naming our fstype fails cleanly in
+		     loadResource, which requires an FSGenericURLResource. -->
+		<key>FSSupportsBlockResources</key>
+		<false/>
+		<key>FSSupportsGenericURLResources</key>
+		<true/>
+		<key>FSSupportsPathURLResources</key>
+		<true/>
+		<key>FSSupportsPathURLs</key>
+		<false/>
+		<key>FSSupportsServerURLs</key>
+		<false/>
+	</dict>
+</dict>
+</plist>

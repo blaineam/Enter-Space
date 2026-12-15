@@ -1,0 +1,29 @@
+Enter Space — Datenschutzrichtlinie
+
+Zuletzt aktualisiert: 8. Dezember 2026
+
+Enter Space hat keine Konten, keine Werbung, keine Analyse, kein Tracking und keinen Absturzberichtsdienst. Der Entwickler erhält weder Ihre Dateien noch Ihre Speicher-Zugangsdaten noch Informationen darüber, wie Sie die App nutzen.
+
+Daten auf Ihrem Gerät und in iCloud
+
+Einstellungen, Favoriten, Wiedergabepositionen und Remote-Konfigurationen werden auf Ihrem Gerät gespeichert. Wenn Sie bei iCloud angemeldet sind, kann ein Teil davon über Ihren eigenen iCloud-Account synchronisiert werden: Einstellungen und Konfiguration, Apple-Watch-Synchronisierung, Entsperranfragen für Apple TV (über CloudKit) und SSH-Schlüssel (über den iCloud-Schlüsselbund). Apple speichert diese Daten unter Ihrer Apple-ID. Der Entwickler hat darauf keinen Zugriff.
+
+Ihre Dateien und Speicherdienste
+
+Enter Space sendet die Dateien, die Sie synchronisieren, kopieren oder verschieben, nur an die Speicherdienste und Server, die Sie konfigurieren, und zwar direkt von Ihrem Gerät. Die Anmeldung bei einem Cloud-Dienst erfolgt über dessen eigene Anmeldeseite, und Ihre Zugangsdaten werden nur an diesen Dienst gesendet. Diese Dienste haben eigene Datenschutzerklärungen.
+
+Optionale Funktionen, die andere Dienste kontaktieren
+
+Dateianfragen: Wenn Sie einen Link erstellen, über den Ihnen jemand Dateien senden kann, tauschen die App und der Browser des Absenders Nachrichten zum Verbindungsaufbau über ein Relay aus, das der Entwickler bei Cloudflare betreibt. Die Seite, die der Absender öffnet, wird auf der Website des Entwicklers gehostet. Die Nachrichten enthalten eine zufällige Anfrage-ID und Verbindungsdetails wie Netzwerkadressen; das Relay speichert sie nicht. Dateiinhalte gehen direkt zwischen den beiden Geräten oder, wenn keine direkte Verbindung möglich ist, verschlüsselt über einen Relay-Server. STUN-Server von Cloudflare und Google sehen die öffentliche Netzwerkadresse jedes Geräts. Cloudflare kann als Hoster übliche Verbindungsdaten verarbeiten.
+
+Film-, Serien- und Musikdetails: Wenn Sie Ihren eigenen TMDB-Schlüssel hinzufügen, sendet Enter Space Titel und Jahre Ihrer Medien an TMDB und lädt von dort Titelbilder. Die Musik-Tag-Werkzeuge senden Album- und Künstlernamen an MusicBrainz und Cover Art Archive oder mit Ihrem eigenen Token an Discogs. Diese Abfragen finden nur statt, wenn Sie diese Funktionen nutzen. Sie registrieren sich selbst bei diesen Diensten und verwenden Ihren eigenen Schlüssel oder Token (MusicBrainz und Cover Art Archive brauchen keinen); für diese Anfragen gelten daher die Bedingungen und die Datenschutzrichtlinie des jeweiligen Dienstes. Enter Space enthält keinen eigenen Schlüssel.
+
+Käufe werden von Apple abgewickelt.
+
+Datenschutz für Kinder
+
+Enter Space erhebt wissentlich keinerlei Informationen von irgendjemandem, einschließlich Kindern unter 13 Jahren.
+
+Kontakt
+
+Wenn Sie Fragen zu dieser Richtlinie haben, wenden Sie sich an: policies@wemiller.com

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The widgets only read small App-Group snapshots the main app writes;
+	     they carry no iCloud / Push entitlements. App-Sandbox + read-only
+	     network are set for the macOS build (extensions inherit the host's
+	     sandbox). -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace</string>
+	</array>
+</dict>
+</plist>

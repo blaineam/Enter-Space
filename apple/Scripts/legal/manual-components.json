@@ -1,0 +1,46 @@
+{
+  "_comment": "Components that are bundled in the repository itself (not pulled by a package manager). Each needs a license text under licenses/manual/ unless licenseFile is null.",
+  "components": [
+    {
+      "name": "UnrarKit",
+      "spdx": "BSD-3-Clause-style (UnrarKit) + UnRAR freeware license",
+      "copyright": "Dov Frankel (UnrarKit); Alexander Roshal (UnRAR)",
+      "source": "https://github.com/abbeycode/UnrarKit (swiftpm branch, patched; see EnterSpaceShared/Vendored/UnrarKit/README-EnterSpace-patches.md)",
+      "use": "RAR archive reading (comic books). Enter Space only extracts archives: the UnRAR license allows its code to be used in other software to extract RAR archives, and forbids using it to re-create the RAR compression algorithm, which Enter Space does not do.",
+      "licenseFile": "unrarkit.txt",
+      "extraLicenseFile": "unrar.txt"
+    },
+    {
+      "name": "Ruffle (Flash player, WebAssembly build)",
+      "spdx": "MIT OR Apache-2.0",
+      "copyright": "Ruffle LLC and contributors",
+      "source": "https://ruffle.rs (nightly build dated 2026-02-20, unmodified, bundled in EnterSpace/ruffle)",
+      "use": "Playing Flash (.swf) files in the media viewer",
+      "licenseFile": "ruffle-mit.txt"
+    },
+    {
+      "name": "bcrypt hashing code (EnterSpaceShared/swift-bcrypt)",
+      "spdx": "MIT (swift-bcrypt) with OpenBSD bcrypt and Blowfish notices (ISC-style and BSD-3-Clause-style)",
+      "copyright": "Paul Toffoloni (swift-bcrypt); Ted Unangst, Niels Provos, David Mazieres (OpenBSD)",
+      "source": "https://github.com/ptoffy/swift-bcrypt (Swift port of OpenBSD bcrypt and Blowfish), trimmed and adapted in EnterSpaceShared/swift-bcrypt",
+      "use": "Hashing the app-lock and local server passwords",
+      "licenseFile": "swift-bcrypt.txt"
+    },
+    {
+      "name": "Provider logos (Assets.xcassets provider-*, ProviderIcons/)",
+      "spdx": "CC0-1.0 (Simple Icons) for most; trademarks remain with their owners",
+      "copyright": "Simple Icons contributors; brand marks belong to their respective owners",
+      "source": "https://simpleicons.org (pCloud icon from UXWing)",
+      "use": "Icons that identify the cloud services a user can connect. Names and logos are used only to identify compatibility; Enter Space is not affiliated with or endorsed by those companies.",
+      "licenseFile": null
+    },
+    {
+      "name": "Demo photographs (EnterSpaceShared/DemoMedia)",
+      "spdx": "Unsplash / Lorem Picsum free-use license",
+      "copyright": "the individual photographers",
+      "source": "Lorem Picsum / Unsplash",
+      "use": "Sample images for demo mode and screenshots",
+      "licenseFile": null
+    }
+  ]
+}

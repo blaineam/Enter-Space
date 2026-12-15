@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Same container as iOS/macOS/tvOS — the watch fetches the
+	     encrypted media manifest + blobs straight from the user's
+	     private CloudKit database (phone-free path). -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.blainemiller.ReSpace</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<!-- iCloud Keychain delivery of the watch media key: the phone
+	     writes a synchronizable item into the team-prefixed access
+	     group (the group that participates in iCloud Keychain
+	     replication — see the matching comment in
+	     EnterSpace/EnterSpace.entitlements); listing it here lets the
+	     watch read the same item. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.blainemiller.ReSpace</string>
+	</array>
+	<!-- App Group for the watch-face image complication: the watch app WRITES
+	     the chosen folder's poster snapshot here and the complication extension
+	     READS it. Automatic signing registers the group (build 901) the same way
+	     it registered the complication App ID in build 895. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.blainemiller.ReSpace</string>
+	</array>
+</dict>
+</plist>

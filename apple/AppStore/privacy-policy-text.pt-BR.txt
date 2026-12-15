@@ -1,0 +1,29 @@
+Enter Space — Política de Privacidade
+
+Última atualização: 8 de dezembro de 2026
+
+O Enter Space não tem contas, publicidade, análises, rastreamento nem serviço de relatório de falhas. O desenvolvedor não recebe seus arquivos, suas credenciais de armazenamento nem informações sobre como você usa o app.
+
+Dados no seu dispositivo e no iCloud
+
+Ajustes, favoritos, posições de reprodução e configurações remotas ficam armazenados no seu dispositivo. Quando você está conectado ao iCloud, parte disso pode ser sincronizada pela sua própria conta do iCloud: ajustes e configuração, sincronização com o Apple Watch, solicitações de desbloqueio da Apple TV (via CloudKit) e chaves SSH (via Chaveiro do iCloud). A Apple guarda esses dados no seu Apple ID. O desenvolvedor não pode acessá-los.
+
+Seus arquivos e serviços de armazenamento
+
+O Enter Space envia os arquivos que você sincroniza, copia ou move apenas aos serviços de armazenamento e servidores que você configurar, diretamente do seu dispositivo. A conexão a um serviço de nuvem usa a página de login do próprio serviço, e suas credenciais são enviadas apenas a esse serviço. Esses serviços têm suas próprias políticas de privacidade.
+
+Recursos opcionais que contatam outros serviços
+
+Solicitações de arquivos: se você criar um link que permite a alguém enviar arquivos a você, o app e o navegador do remetente trocam mensagens de estabelecimento de conexão por um relé operado pelo desenvolvedor na Cloudflare. A página que o remetente abre fica hospedada no site do desenvolvedor. As mensagens contêm um ID de solicitação aleatório e dados de conexão, como endereços de rede; o relé não as armazena. O conteúdo dos arquivos vai diretamente entre os dois dispositivos ou, se uma conexão direta não for possível, de forma criptografada por um servidor de retransmissão. Os servidores STUN da Cloudflare e do Google veem o endereço de rede público de cada dispositivo. A Cloudflare, como provedora de hospedagem, pode processar dados de conexão padrão.
+
+Detalhes de filmes, séries e músicas: se você adicionar sua própria chave do TMDB, o Enter Space envia ao TMDB os títulos e anos das suas mídias e baixa as capas de lá. As ferramentas de tags musicais enviam nomes de álbuns e artistas ao MusicBrainz e ao Cover Art Archive, ou ao Discogs com seu próprio token. Essas consultas só acontecem quando você usa esses recursos. Você mesmo se cadastra nesses serviços e usa sua própria chave ou token (MusicBrainz e Cover Art Archive não exigem nenhum); por isso, os termos e a política de privacidade de cada serviço se aplicam a essas solicitações. O Enter Space não inclui nenhuma chave própria.
+
+As compras são processadas pela Apple.
+
+Privacidade de Crianças
+
+O Enter Space não coleta intencionalmente informações de ninguém, inclusive de crianças menores de 13 anos.
+
+Contato
+
+Se tiver dúvidas sobre esta política, entre em contato: policies@wemiller.com
