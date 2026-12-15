@@ -38,7 +38,7 @@ jobs:
           git clone --depth=1 https://github.com/blaineam/rclone.git "$GITHUB_WORKSPACE/rclone-fork"
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: 'stable'
           cache-dependency-path: apple/EnterSpaceShared/rclone/go.sum
