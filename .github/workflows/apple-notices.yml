@@ -37,7 +37,7 @@ jobs:
   notices:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Notices match the dependency manifests
         run: python3 apple/Scripts/legal/generate-notices.py --check
       - name: Terms text and constants agree (no placeholders)
