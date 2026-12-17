@@ -37,9 +37,15 @@ if ! command -v rustup >/dev/null 2>&1; then
   exit 1
 fi
 
+# Judge by the toolchain rustc actually runs, not by where its launcher sits:
+# a Homebrew-installed rustup puts its rustc proxy under /opt/homebrew too (the
+# GitHub macOS runners do this), and that one is fine.
 RUSTC_PATH="$(command -v rustc)"
-case "$RUSTC_PATH" in
-  *homebrew*|*/usr/local/bin/*)
+RUSTC_SYSROOT="$(rustc --print sysroot 2>/dev/null || true)"
+RUSTUP_HOME_DIR="$(rustup show home 2>/dev/null || true)"
+case "$RUSTC_SYSROOT" in
+  "${RUSTUP_HOME_DIR:-/nonexistent}"/*) ;;
+  *)
     echo "error: rustc resolves to $RUSTC_PATH (not rustup)." >&2
     echo "       Cross-compilation targets will appear missing." >&2
     echo "       Fix: put \$HOME/.cargo/bin first on PATH, or 'brew unlink rust'." >&2

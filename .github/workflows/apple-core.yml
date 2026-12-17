@@ -168,8 +168,8 @@ jobs:
         with:
           name: enterspace-core-${{ matrix.arch }}
           path: |
-            core/target/${{ matrix.target }}/release/enterspace_core.dll
-            core/target/${{ matrix.target }}/release/enterspace_core.lib
+            apple/core/target/${{ matrix.target }}/release/enterspace_core.dll
+            apple/core/target/${{ matrix.target }}/release/enterspace_core.lib
           if-no-files-found: error
           # Nothing downloads these; they count against the private repo's 2 GB Actions storage.
           retention-days: 1
