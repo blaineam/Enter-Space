@@ -3,7 +3,7 @@
 //   node packaging/windows/store/make-import-csv.mjs ~/Downloads/listingData-*.csv --prices "<monthly price>, <yearly price> or <lifetime price>" [--version 0.4.0]
 //   Partner Center → Import listings → the generated *.import.csv
 // The prices come from the command line only (they live in the Licensing service, never in this
-// public repo). The optional-support note is read from internal/ui/web/packs.js so the store
+// public repo). The optional-support note is read from go/internal/ui/web/packs.js so the store
 // listing and the app say the same thing. Screenshot cells are copied from the en-us column.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -17,7 +17,7 @@ const OUT = args[1] || SRC.replace(/\.csv$/, '') + '.import.csv';
 if (!PRICES) die('--prices is required: Microsoft policy 10.8.4 wants the types of in-product purchases and the range of prices in the listing');
 const here = new URL('.', import.meta.url).pathname;
 const L = JSON.parse(readFileSync(here + 'listings.json', 'utf8'));
-const packs = readFileSync(here + '../../../internal/ui/web/packs.js', 'utf8');
+const packs = readFileSync(here + '../../../go/internal/ui/web/packs.js', 'utf8');
 const m = packs.match(/const SUPPORT_NOTE = (\{[\s\S]*?\n\});/);
 const NOTE = m ? new Function('return ' + m[1])() : die('SUPPORT_NOTE not found in packs.js');
 const noteFor = { 'en-us': 'en', de: 'de', es: 'es', fr: 'fr', it: 'it', ja: 'ja', ko: 'ko', 'pt-br': 'pt-BR', 'zh-cn': 'zh-Hans' };

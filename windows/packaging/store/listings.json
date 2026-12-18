@@ -1,5 +1,5 @@
 {
-  "_comment": "Microsoft Store listing text, 9 languages. No prices here (the repo is public): the CSV script substitutes {PRICES} from --prices. The optional-support note is read from internal/ui/web/packs.js (SUPPORT_NOTE) so the store and the app say the same thing. No other platforms are mentioned.",
+  "_comment": "Microsoft Store listing text, 9 languages. No prices here (the repo is public): the CSV script substitutes {PRICES} from --prices. The optional-support note is read from go/internal/ui/web/packs.js (SUPPORT_NOTE) so the store and the app say the same thing. No other platforms are mentioned.",
   "en-us": {
     "short": "Your cloud drives in File Explorer, plus syncs and backups that keep old versions.",
     "intro": "Enter Space Light puts your cloud storage in File Explorer. Add Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB or WebDAV (about 70 services work, through rclone) and it appears as a drive that behaves like OneDrive: files download when you open them, and \"Free up space\" gives the room back.",
