@@ -199,7 +199,6 @@ npm install --no-save --prefix "$env:RUNNER_TEMP/pw" playwright-core | Out-Null
 $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
 $mjs = Join-Path $PSScriptRoot 'store-screenshots.mjs'
 Copy-Item $mjs "$env:RUNNER_TEMP/pw/ui.mjs"
-Copy-Item -Recurse "$env:RUNNER_TEMP/pw/node_modules" "$env:RUNNER_TEMP/pw/node_modules_copy" -ErrorAction SilentlyContinue
 Push-Location "$env:RUNNER_TEMP/pw"
 try {
   node ui.mjs syncs; if ($LASTEXITCODE) { throw 'syncs view' }
