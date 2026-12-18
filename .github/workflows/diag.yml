@@ -1,0 +1,33 @@
+name: diag
+on:
+  push:
+    branches: [store-screenshots]
+    paths: ['.github/workflows/diag.yml']
+jobs:
+  d:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Format-List Name, VideoModeDescription, CurrentHorizontalResolution, CurrentVerticalResolution, AdapterRAM, DriverVersion
+          Add-Type @'
+          using System; using System.Runtime.InteropServices;
+          public static class D {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct DEVMODEW {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+              public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields;
+              public int dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+              public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+              public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+              public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+            }
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettingsW(string dev, int mode, ref DEVMODEW dm);
+          }
+          '@
+          $dm = New-Object D+DEVMODEW; $dm.dmSize = [int16][Runtime.InteropServices.Marshal]::SizeOf($dm)
+          "size $($dm.dmSize)"
+          $i = 0; $s = @{}
+          while ([D]::EnumDisplaySettingsW($null, $i++, [ref]$dm)) { $s["$($dm.dmPelsWidth)x$($dm.dmPelsHeight)x$($dm.dmBitsPerPel)"] = 1 }
+          "modes: " + (($s.Keys | Sort-Object) -join ' ')
+          "last error: " + [Runtime.InteropServices.Marshal]::GetLastWin32Error()
