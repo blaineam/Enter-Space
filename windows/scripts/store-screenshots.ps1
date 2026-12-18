@@ -236,7 +236,7 @@ function Find($scope, $type, $name) {
   $c = New-Object Windows.Automation.AndCondition((New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, $type)), (New-Object Windows.Automation.PropertyCondition($A::NameProperty, $name)))
   $scope.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
 }
-$hdr = Find $root ([Windows.Automation.ControlType]::HeaderItem) 'Date modified'
+$hdr = Find $root ([Windows.Automation.ControlType]::SplitButton) 'Date modified'
 if (-not $hdr) { 'no header; elements: ' + ((($root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'modified|Name|Type' } | ForEach-Object { $_.Current.ControlType.ProgrammaticName + ':' + $_.Current.Name }) | Select-Object -First 15) -join ' | '); return }
 $r = $hdr.Current.BoundingRectangle
 [M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 300
