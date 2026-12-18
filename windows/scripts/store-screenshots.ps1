@@ -116,13 +116,30 @@ Text "$proj\Website\index.html" "<html><body>Hello</body></html>" 5
 Text "$proj\Website\notes.txt" "Colour palette: blue, teal, white." 5
 Text "$proj\Photo book\outline.md" "# Photo book`nChapters by season." 18
 $cloud = 'C:\Demo\Cloud'
+# What is already on the cloud storage when the drive first appears (the sync jobs add more later)
 Text "$cloud\Welcome.txt" "Your cloud drive." 40
+Text "$cloud\Household budget 2026.csv" "Month,Income,Spending`nJan,3200,2410`nFeb,3200,2288" 9
+Text "$cloud\Meeting notes.txt" "Agenda`n- Review the schedule`n- Confirm the venue" 3
+Text "$cloud\Reading list.md" "# Reading`n1. A novel`n2. A field guide" 6
+Text "$cloud\Packing checklist.txt" "Passport`nChargers`nTickets" 14
+Text "$cloud\Recipe collection.md" "# Recipes`n- Tomato soup`n- Garden salad" 21
+Text "$cloud\Receipts 2026.csv" "Date,Shop,Amount`n2026-02-03,Market,18.40" 30
 Text "$cloud\Archive\2025 taxes.csv" "Item,Amount`nSample,1" 200
 Text "$cloud\Archive\Old notes.txt" "Notes from last year." 260
+Text "$cloud\Documents\Lease agreement.txt" "Sample document." 75
+Text "$cloud\Documents\Insurance summary.txt" "Sample document." 52
+Text "$cloud\Work\Quarterly plan.md" "# Plan`nGoals for the quarter." 8
+Text "$cloud\Work\Team contacts.csv" "Name,Role`nSam,Lead`nRiley,Design" 11
+Text "$cloud\Music\Playlist ideas.txt" "Quiet mornings`nLong drives" 17
+Text "$cloud\Shared\Trip itinerary.md" "# Itinerary`nDay 1: arrive." 5
+$k = 0
+foreach ($p in $palette[0..3]) { $k++; Picture "$cloud\Photos\Holiday\$($p[0]).jpg" 1600 1000 $p[1] $p[2] (20 + $k) }
+foreach ($p in $palette[4..6]) { $k++; Picture "$cloud\Photos\Family\$($p[0]).jpg" 1600 1000 $p[1] $p[2] (20 + $k) }
+Picture "$cloud\Wallpaper.jpg" 1920 1080 $palette[5][1] $palette[5][2] 50
+$cloudFiles = (Get-ChildItem $cloud -Recurse -File | Measure-Object).Count
+Log "staged $cloudFiles cloud files"
 New-Item -ItemType Directory -Force 'C:\Demo\Backups' | Out-Null
 Set-Content 'C:\Demo\Backups\.keep' ''
-$cloudFiles = Get-ChildItem $cloud -Recurse -File | Measure-Object | ForEach-Object Count
-Log "staged $cloudFiles cloud files"
 
 # --- rclone.conf and settings.json (what the app reads at start; the drive and the jobs are
 # there before first start, as for an existing user) ---
@@ -220,7 +237,7 @@ function Find($scope, $type, $name) {
   $scope.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
 }
 $hdr = Find $root ([Windows.Automation.ControlType]::HeaderItem) 'Date modified'
-if (-not $hdr) { 'no header'; return }
+if (-not $hdr) { 'no header; elements: ' + ((($root.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match 'modified|Name|Type' } | ForEach-Object { $_.Current.ControlType.ProgrammaticName + ':' + $_.Current.Name }) | Select-Object -First 15) -join ' | '); return }
 $r = $hdr.Current.BoundingRectangle
 [M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 300
 [M]::mouse_event(8, 0, 0, 0, 0); [M]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 2
