@@ -26,9 +26,9 @@ REMOTES = {"Work Drive": "work", "Photos": "photos", "Home NAS": "nas", "Archive
 
 
 def ui(dev):
-    dev.sh("uiautomator dump /sdcard/ui.xml", ok=False)
+    dev.sh("uiautomator dump /data/local/tmp/ui.xml", ok=False)
     try:
-        return ET.fromstring(dev.sh("cat /sdcard/ui.xml", ok=False))
+        return ET.fromstring(dev.sh("cat /data/local/tmp/ui.xml", ok=False))
     except ET.ParseError:
         return None
 
@@ -138,6 +138,8 @@ def main():
             if shotname == "04-portal":
                 time.sleep(3)
             shot(dev, args.out, shotname)
+        dev.sh("input swipe 950 300 100 300")  # the tab row scrolls: Settings is past the edge
+        time.sleep(1)
         tap(dev, "Settings")
         shot(dev, args.out, "05-private")
         print("done: check every image before framing them.")
