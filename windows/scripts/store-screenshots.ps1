@@ -242,20 +242,13 @@ $r = $hdr.Current.BoundingRectangle
 [M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 300
 [M]::mouse_event(8, 0, 0, 0, 0); [M]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 2
 $desk = $A::RootElement
-$items = $desk.FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::MenuItem)))
-'menu: ' + (($items | ForEach-Object { $_.Current.Name }) -join ' | ')
-$more = $items | Where-Object { $_.Current.Name -like 'More*' } | Select-Object -First 1
-$status = $items | Where-Object { $_.Current.Name -eq 'Status' } | Select-Object -First 1
-if ($status) { $status.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'status via menu'; return }
-if ($more) {
-  $more.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3
-  $dlg = $desk.FindFirst([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Choose Details')))
-  if (-not $dlg) { 'no details dialog'; return }
-  $cb = Find $dlg ([Windows.Automation.ControlType]::CheckBox) 'Status'
-  if ($cb) { $cb.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); 'status ticked' } else { 'no status checkbox' }
-  $ok = Find $dlg ([Windows.Automation.ControlType]::Button) 'OK'
-  if ($ok) { $ok.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
-}
+[Windows.Forms.SendKeys]::SendWait('{UP}{ENTER}'); Start-Sleep 3
+$dlg = $desk.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Choose Details')))
+if (-not $dlg) { 'no details dialog'; return }
+$st = $dlg.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Status')))
+if (-not $st) { 'no Status item; items: ' + ((($dlg.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) | Select-Object -First 40) -join ' | '); [Windows.Forms.SendKeys]::SendWait('{ESC}'); return }
+try { $st.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); 'status ticked' } catch { 'toggle failed: ' + $_ }
+[Windows.Forms.SendKeys]::SendWait('{ENTER}')
 '@
 if ($win) {
   Set-Content "$env:TEMP\col.ps1" $ui
