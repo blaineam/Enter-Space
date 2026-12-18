@@ -24,7 +24,7 @@ jobs:
   analyze:
     name: CodeQL (swift)
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 180
     permissions:
       contents: read
       security-events: write
@@ -50,7 +50,7 @@ jobs:
           echo "value=$sha-$h" >> "$GITHUB_OUTPUT"
       - name: Restore the rclone library
         id: cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apple/EnterSpaceShared/rclone/rclone.xcframework
           key: rclone-xcframework-${{ steps.key.outputs.value }}
@@ -58,15 +58,28 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: apple/EnterSpaceShared/rclone
         run: /bin/sh build-rclone.sh
+      # Saved right after it is built (about 40 minutes), so a later step that
+      # fails or times out does not throw the library away.
+      - name: Save the rclone library
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apple/EnterSpaceShared/rclone/rclone.xcframework
+          key: rclone-xcframework-${{ steps.key.outputs.value }}
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: swift
           build-mode: manual
       - name: Build the app (no signing)
         working-directory: apple
+        # Debug, one architecture: CodeQL reads the compiler invocations, so an
+        # optimized universal build only adds time (the Release build ran past
+        # the two-hour limit under CodeQL's tracer).
         run: |
           xcodebuild build -project EnterSpace.xcodeproj -scheme EnterSpace \
+            -configuration Debug \
             -destination 'generic/platform=macOS' \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
