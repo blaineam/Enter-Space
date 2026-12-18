@@ -28,6 +28,17 @@ import os.log
 import SQLite3
 import CryptoKit
 
+/// Builds the on-disk path of a listing entry under an alias remote's local
+/// folder. Listing paths come from the storage, so one with a ".." component
+/// is refused instead of being followed out of that folder.
+nonisolated enum DoppelAliasPath {
+    static func join(base: String, relative: String) -> String? {
+        if relative.isEmpty { return base }
+        if relative.split(separator: "/", omittingEmptySubsequences: false).contains("..") { return nil }
+        return "\(base)/\(relative)"
+    }
+}
+
 private let cacheLogger = os.Logger(subsystem: "com.blainemiller.ReSpace", category: "DoppelDownload")
 
 // MARK: - Cache key
@@ -131,11 +142,13 @@ public final class DoppelDownloadManager: @unchecked Sendable {
                     rel = String(rel.dropFirst(half.count + 1))
                 }
             }
-            let fullPath = rel.isEmpty ? base : "\(base)/\(rel)"
-            let exists = FileManager.default.fileExists(atPath: fullPath)
-            if exists {
+            // A listing entry with a ".." component could name a file outside
+            // the alias folder; such an entry never takes the local fast path.
+            if let fullPath = DoppelAliasPath.join(base: base, relative: rel),
+               FileManager.default.fileExists(atPath: fullPath) {
                 return URL(fileURLWithPath: fullPath)
             }
+            let fullPath = DoppelAliasPath.join(base: base, relative: rel) ?? "(outside the alias folder)"
             // Only log when fast-path FAILS — successes are fast and
             // routine; logging every one drowns the unified log.
             print("📥 [DoppelDownload] fast-path miss: aliasRoot='\(aliasRoot)' rel='\(rel)' fullPath='\(fullPath)' (does not exist)")

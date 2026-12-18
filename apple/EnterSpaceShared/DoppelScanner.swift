@@ -676,7 +676,11 @@ public final class DoppelScanner: @unchecked Sendable {
             var rel = f.path
             while rel.hasPrefix("/") { rel.removeFirst() }
             if rel.hasPrefix(leadingPrefix) { rel = String(rel.dropFirst(leadingPrefix.count)) }
-            let fullPath = rel.isEmpty ? base : "\(base)/\(rel)"
+            // An entry that would leave the alias folder is kept unprobed.
+            guard let fullPath = DoppelAliasPath.join(base: base, relative: rel) else {
+                updated.append(f)
+                continue
+            }
             let url = URL(fileURLWithPath: fullPath)
             guard FileManager.default.fileExists(atPath: url.path) else {
                 updated.append(f)

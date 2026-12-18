@@ -42,6 +42,25 @@ final class FileProviderVersioningTests: XCTestCase {
         XCTAssertNotEqual(a, V.versionData(modTime: long + "y"))
     }
 
+    func testAnOversizedNonASCIIComponentStaysUnderTheByteLimit() {
+        // Four bytes per character: a prefix counted in characters would be
+        // several times over the limit.
+        let long = String(repeating: "\u{1F600}", count: 200)
+        let a = V.versionData(modTime: long)
+        XCTAssertLessThanOrEqual(a.count, V.maxVersionBytes)
+        XCTAssertNotNil(String(data: a, encoding: .utf8), "the cut never splits a character")
+        XCTAssertEqual(a, V.versionData(modTime: long))
+        XCTAssertNotEqual(a, V.versionData(modTime: long + "y"))
+    }
+
+    func testAliasPathsNeverLeaveTheAliasFolder() {
+        XCTAssertEqual(DoppelAliasPath.join(base: "/Volumes/Media", relative: ""), "/Volumes/Media")
+        XCTAssertEqual(DoppelAliasPath.join(base: "/Volumes/Media", relative: "a/b..c/file.mp3"), "/Volumes/Media/a/b..c/file.mp3")
+        XCTAssertNil(DoppelAliasPath.join(base: "/Volumes/Media", relative: "../secret"))
+        XCTAssertNil(DoppelAliasPath.join(base: "/Volumes/Media", relative: "a/../../secret"))
+        XCTAssertNil(DoppelAliasPath.join(base: "/Volumes/Media", relative: "a/.."))
+    }
+
     // MARK: - Conflict detection
 
     func testUnchangedServerIsNotAConflict() {

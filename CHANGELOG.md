@@ -4,6 +4,7 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## Unreleased (v8.0.0)
 
+- Apple code-scanning fixes: a File Provider version component over the system limit is now cut by bytes, so non-ASCII text can no longer exceed it; Doppel refuses a listing entry with a `..` component instead of following it outside an alias folder. Tests for both.
 - Code-scanning fixes: least-privilege `permissions` on the Apple core and notices workflows; fake-remote copy confined to its destination root; `StartAsync` bounds its parameter count; daemon login cookie is `Secure` over TLS or `X-Forwarded-Proto: https`; fpe-test failure pages escape the exception text; scrypt key-cache filenames now use PBKDF2 (existing cached keys are recomputed once).
 - One repository for every platform, under the AGPL-3.0: `apple/`, `go/` (the engine shared by Windows, Linux and Android), `windows/`, `linux/`, `android/`. Each platform has its own CI, run only when its folder changes; one version number (8.0.0) covers every platform. The Go module path is now `github.com/blaineam/enter-space/go`. Enter Space Light is now simply Enter Space on every platform (the Windows data folder, settings and Store identity keep their old names so nothing is lost on update). Earlier entries below are from the Windows, Linux and Android editions' own version history.
 

@@ -46,7 +46,17 @@ nonisolated enum FileProviderVersioning {
         var hash: UInt64 = 5381
         for byte in raw { hash = ((hash << 5) &+ hash) &+ UInt64(byte) }
         let suffix = "#" + String(hash, radix: 16)
-        let prefix = String(modTime.prefix(maxVersionBytes - suffix.utf8.count - 4))
+        // The budget is in bytes, so count bytes: a prefix counted in characters
+        // can run past the limit when the text is not ASCII.
+        let budget = maxVersionBytes - suffix.utf8.count - 4
+        var prefix = ""
+        var used = 0
+        for character in modTime {
+            let width = String(character).utf8.count
+            if used + width > budget { break }
+            prefix.append(character)
+            used += width
+        }
         return Data((prefix + suffix).utf8)
     }
 
