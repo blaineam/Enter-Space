@@ -9,6 +9,7 @@
 //
 
 import XCTest
+import CryptoKit
 @testable import EnterSpace
 
 @MainActor
@@ -236,9 +237,31 @@ final class SSHKeyManagerTests: XCTestCase {
 
     func testLegacyBlobStillDecrypts() throws {
         let secret = Data("legacy-key".utf8)
-        let legacy = try SSHKeyManager.legacyEncryptForTesting(secret, passphrase: "old")
+        let legacy = Self.legacyBlob(secret, passphrase: "old")
         XCTAssertEqual(SSHKeyManager.decryptBlob(legacy, passphrase: "old"), secret)
         XCTAssertNil(SSHKeyManager.decryptBlob(legacy, passphrase: "nope"))
+    }
+
+    private static func legacyBlob(_ bytes: Data, passphrase: String) -> Data {
+        let key = SymmetricKey(data: SHA256.hash(data: Data((passphrase + "enter-space-ssh-key-v1").utf8)))
+        return try! AES.GCM.seal(bytes, using: key).combined!
+    }
+
+    func testLegacyBlobBecomesV2AfterOneUnlockAndWrongPassphraseChangesNothing() throws {
+        let key = try mgr.generateKey(name: "legacy-upgrade-\(UUID().uuidString.prefix(6))",
+                                      type: .ed25519, passphrase: "pw", comment: nil)
+        defer { try? mgr.deleteKey(key) }
+        let plain = try XCTUnwrap(mgr.getPrivateKey(key, passphrase: "pw"))
+        let legacy = Self.legacyBlob(plain, passphrase: "pw")
+        try mgr.debugSetStoredPrivate(key, legacy)
+
+        XCTAssertNil(mgr.getPrivateKey(key, passphrase: "wrong"))
+        XCTAssertEqual(mgr.debugStoredPrivate(key), legacy, "wrong passphrase must not touch the stored blob")
+
+        XCTAssertEqual(mgr.getPrivateKey(key, passphrase: "pw"), plain)
+        let after = try XCTUnwrap(mgr.debugStoredPrivate(key))
+        XCTAssertEqual(after.prefix(4), SSHKeyManager.blobMagic)
+        XCTAssertEqual(mgr.getPrivateKey(key, passphrase: "pw"), plain)
     }
 
     func testDefaultIterationCountIsStrong() {

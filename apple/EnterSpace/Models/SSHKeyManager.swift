@@ -411,7 +411,12 @@ public final class SSHKeyManager: ObservableObject {
         }
         if key.hasPassphrase {
             guard let passphrase, !passphrase.isEmpty else { return nil }
-            return decrypt(stored, passphrase: passphrase)
+            guard let (plain, wasLegacy) = Self.decryptBlobDetailed(stored, passphrase: passphrase) else {
+                sshLogger.info("decrypt failed (wrong passphrase or corrupt data)")
+                return nil
+            }
+            if wasLegacy { upgradeLegacyBlob(id: key.id, original: stored, plain: plain, passphrase: passphrase) }
+            return plain
         }
         return stored
     }
@@ -522,11 +527,23 @@ public final class SSHKeyManager: ObservableObject {
         return try Self.encryptBlob(bytes, passphrase: passphrase)
     }
 
-    private func decrypt(_ bytes: Data, passphrase: String) -> Data? {
-        if let out = Self.decryptBlob(bytes, passphrase: passphrase) { return out }
-        // Wrong passphrase or corrupted ciphertext — log only the kind, never the bytes.
-        sshLogger.info("decrypt failed (wrong passphrase or corrupt data)")
-        return nil
+    /// A successful unlock through the legacy (SHA-256) path re-encrypts the key
+    /// under PBKDF2 (v2). The store is delete-then-add, so the new blob is only
+    /// kept if it reads back and decrypts; otherwise the original is restored.
+    private func upgradeLegacyBlob(id: UUID, original: Data, plain: Data, passphrase: String) {
+        guard let upgraded = try? Self.encryptBlob(plain, passphrase: passphrase) else { return }
+        do {
+            try storeData(upgraded, account: privateAccount(for: id))
+            if let back = readPrivateBytes(id: id),
+               let (check, legacy) = Self.decryptBlobDetailed(back, passphrase: passphrase),
+               check == plain, !legacy {
+                sshLogger.info("upgraded legacy key blob to v2")
+                return
+            }
+        } catch {
+            sshLogger.error("legacy blob upgrade store failed")
+        }
+        try? storeData(original, account: privateAccount(for: id))
     }
 
     // Versioned blob (v2): "ESK2" | iterations (UInt32 BE) | salt (16) | AES-GCM combined.
@@ -566,6 +583,11 @@ public final class SSHKeyManager: ObservableObject {
     }
 
     nonisolated static func decryptBlob(_ bytes: Data, passphrase: String) -> Data? {
+        decryptBlobDetailed(bytes, passphrase: passphrase)?.0
+    }
+
+    /// Returns the plaintext and whether it came through the legacy path.
+    nonisolated static func decryptBlobDetailed(_ bytes: Data, passphrase: String) -> (Data, Bool)? {
         let headerLen = blobMagic.count + 4 + saltLength
         if bytes.count > headerLen, bytes.prefix(blobMagic.count) == blobMagic {
             let b = Data(bytes)
@@ -577,13 +599,14 @@ public final class SSHKeyManager: ObservableObject {
                let key = pbkdf2Key(passphrase: passphrase, salt: salt, iterations: iterations),
                let box = try? AES.GCM.SealedBox(combined: b.subdata(in: headerLen..<b.count)),
                let out = try? AES.GCM.open(box, using: key) {
-                return out
+                return (out, false)
             }
             // Fall through: a legacy blob could in theory start with the magic.
         }
         let legacy = legacyKey(from: passphrase)
         guard let box = try? AES.GCM.SealedBox(combined: bytes) else { return nil }
-        return try? AES.GCM.open(box, using: legacy)
+        guard let out = try? AES.GCM.open(box, using: legacy) else { return nil }
+        return (out, true)
     }
 
     nonisolated static func pbkdf2Key(passphrase: String, salt: Data, iterations: UInt32) -> SymmetricKey? {
@@ -610,10 +633,13 @@ public final class SSHKeyManager: ObservableObject {
         return SymmetricKey(data: h)
     }
 
-    /// Test hook: produce a legacy-format blob.
-    nonisolated static func legacyEncryptForTesting(_ bytes: Data, passphrase: String) throws -> Data {
-        try AES.GCM.seal(bytes, using: legacyKey(from: passphrase)).combined!
+#if DEBUG
+    /// Test seams (debug builds only).
+    func debugStoredPrivate(_ key: SSHKey) -> Data? { readPrivateBytes(id: key.id) }
+    func debugSetStoredPrivate(_ key: SSHKey, _ data: Data) throws {
+        try storeData(data, account: privateAccount(for: key.id))
     }
+#endif
 
     // MARK: - Validation / fingerprint
 
