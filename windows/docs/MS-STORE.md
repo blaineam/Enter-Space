@@ -64,7 +64,7 @@ is signed in; every step needs his sign-in and his go)
    in-app purchases: yes (optional, via third-party); web access: yes (connects to the user's own
    storage). Expected result: 3+/Everyone.
 6. **Listings:** Store listings → Export listings; then
-   `node packaging/windows/store/make-import-csv.mjs <export.csv> --prices "<range>" --version <X.Y.Z>`
+   `node packaging/windows/store/make-import-csv.mjs <export.csv> --prices "<monthly>|<yearly>|<lifetime>" --version <X.Y.Z>`
    and Import listings with the generated CSV (the `ms-store-submit` skill has the upload quirks).
    Screenshots (three, 1366x768 or larger): see "Still open".
 7. **Packages:** upload the `.msixbundle` from the Windows Store workflow.

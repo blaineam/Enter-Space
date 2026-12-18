@@ -11,10 +11,22 @@ const die = (m) => { console.error(m); process.exit(1); };
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1]; };
 const PRICES = flag('--prices');
+// --prices "<monthly>|<yearly>|<lifetime>"; the words around them are localised here.
+const PRICE_FORMS = {
+  'en-us': (m, y, o) => `${m} a month, ${y} a year or ${o} once`,
+  de: (m, y, o) => `${m} pro Monat, ${y} pro Jahr oder ${o} einmalig`,
+  es: (m, y, o) => `${m} al mes, ${y} al año o ${o} una sola vez`,
+  fr: (m, y, o) => `${m} par mois, ${y} par an ou ${o} en une fois`,
+  it: (m, y, o) => `${m} al mese, ${y} all’anno o ${o} una tantum`,
+  ja: (m, y, o) => `月額 ${m}、年額 ${y}、または買い切り ${o}`,
+  ko: (m, y, o) => `월 ${m}, 연 ${y}, 또는 한 번 결제 ${o}`,
+  'pt-br': (m, y, o) => `${m} por mês, ${y} por ano ou ${o} uma única vez`,
+  'zh-cn': (m, y, o) => `每月 ${m}，每年 ${y}，或一次性 ${o}`,
+};
 const VERSION = flag('--version') || '';
 const SRC = args[0] || die('usage: make-import-csv.mjs <exported.csv> --prices "..." [--version X.Y.Z] [out.csv]');
 const OUT = args[1] || SRC.replace(/\.csv$/, '') + '.import.csv';
-if (!PRICES) die('--prices is required: Microsoft policy 10.8.4 wants the types of in-product purchases and the range of prices in the listing');
+if (!PRICES || PRICES.split('|').length !== 3) die('--prices "monthly|yearly|lifetime" is required: Microsoft policy 10.8.4 wants the types of in-product purchases and the range of prices in the listing');
 const here = new URL('.', import.meta.url).pathname;
 const L = JSON.parse(readFileSync(here + 'listings.json', 'utf8'));
 const packs = readFileSync(here + '../../../go/internal/ui/web/packs.js', 'utf8');
@@ -52,7 +64,7 @@ for (const [code, t] of Object.entries(L)) {
   let col = hdr.indexOf(code);
   if (col < 0) { hdr.push(code); col = hdr.length - 1; }
   const put = (field, val) => { const r = fieldRow.get(field); if (r) { while (r.length <= col) r.push(''); r[col] = val ?? ''; } else if (val) console.log(`note: template has no row "${field}" (${code})`); };
-  const description = [t.intro, '', t.freeHead, ...t.free.map((x) => '• ' + x), '', t.packsHead, t.packs, '', t.priceLine.replace('{PRICES}', PRICES), '', NOTE[noteFor[code]]].join('\n');
+  const description = [t.intro, '', t.freeHead, ...t.free.map((x) => '• ' + x), '', t.packsHead, t.packs, '', t.priceLine.replace('{PRICES}', PRICE_FORMS[code](...PRICES.split('|').map((x) => x.trim()))), '', NOTE[noteFor[code]]].join('\n');
   put('Title', 'Enter Space Light');
   put('ShortTitle', 'Enter Space Light');
   put('Description', cap(description, 10000, `${code} description`));
