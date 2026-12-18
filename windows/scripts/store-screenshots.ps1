@@ -166,7 +166,10 @@ foreach ($t in 1..90) {
 $drive = ($st.mounts | Select-Object -First 1).state.mountPoint
 Log "drive at $drive"
 if ($drive.Length -eq 2) { $drive += '\' }
-Get-ChildItem $drive | ForEach-Object { Log ("  " + $_.Name) }
+# Open every file once so Explorer shows them as on this PC (and can draw thumbnails)
+Get-ChildItem $drive -Recurse -File | ForEach-Object { [void][IO.File]::ReadAllBytes($_.FullName) }
+Start-Sleep 3
+Get-ChildItem $drive -Recurse | ForEach-Object { Log ("  " + $_.FullName + " " + $_.Attributes) }
 
 # --- blue folder icon for Explorer (Windows draws folders yellow; this is the demo machine's own
 # shell setting, nothing in the app) ---
@@ -203,14 +206,14 @@ Start-Sleep 4
 Capture '01-drives-in-file-explorer.png'
 # Status column: right-click a header, More..., tick Status (Windows PowerShell has UI Automation)
 $ui = @'
-param($hwnd, $dbg)
+param([int]$hwnd, $dbg)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public static class M { [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); }
 "@
 $A = [Windows.Automation.AutomationElement]
-$root = $A::FromHandle([IntPtr]$hwnd)
+$root = $A::FromHandle([IntPtr][int]$hwnd)
 function Find($scope, $type, $name) {
   $c = New-Object Windows.Automation.AndCondition((New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, $type)), (New-Object Windows.Automation.PropertyCondition($A::NameProperty, $name)))
   $scope.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
@@ -238,7 +241,7 @@ if ($more) {
 '@
 if ($win) {
   Set-Content "$env:TEMP\col.ps1" $ui
-  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\col.ps1" $win.HWND $Debug 2>&1 | ForEach-Object { Log "columns: $_" }
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\col.ps1" ([int]$win.HWND) $Debug 2>&1 | ForEach-Object { Log "columns: $_" }
   Start-Sleep 2
   Capture 'explorer-with-columns.png' $Debug
   Capture '01-drives-in-file-explorer.png' $Debug
