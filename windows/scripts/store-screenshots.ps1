@@ -245,9 +245,10 @@ $desk = $A::RootElement
 [Windows.Forms.SendKeys]::SendWait('{UP}{ENTER}'); Start-Sleep 3
 $dlg = $desk.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Choose Details')))
 if (-not $dlg) { 'no details dialog'; return }
-$st = $dlg.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Status')))
-if (-not $st) { 'no Status item; items: ' + ((($dlg.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) | Select-Object -First 40) -join ' | '); [Windows.Forms.SendKeys]::SendWait('{ESC}'); return }
-try { $st.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); 'status ticked' } catch { 'toggle failed: ' + $_ }
+# the list has no readable item names: type-ahead to Status, then Space ticks it
+[Windows.Forms.SendKeys]::SendWait('Status'); Start-Sleep 1
+[Windows.Forms.SendKeys]::SendWait(' '); Start-Sleep 1
+'typed Status and Space'
 [Windows.Forms.SendKeys]::SendWait('{ENTER}')
 '@
 if ($win) {
