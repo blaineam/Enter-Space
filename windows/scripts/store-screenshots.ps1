@@ -7,13 +7,14 @@ Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 $Bin = (Resolve-Path $Bin).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
+$Debug = Join-Path (Split-Path $Out) 'shots-debug'; New-Item -ItemType Directory -Force $Debug | Out-Null
 $esl = Join-Path $Bin 'esl.exe'
 $gui = Join-Path $Bin 'EnterSpaceLight.exe'
 
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class Win {
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)] public struct DEVMODE {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct DEVMODE {
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
     public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields;
     public int dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
@@ -22,8 +23,8 @@ public static class Win {
     public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
     public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
   }
-  [DllImport("user32.dll", CharSet = CharSet.Ansi)] public static extern bool EnumDisplaySettings(string dev, int mode, ref DEVMODE dm);
-  [DllImport("user32.dll", CharSet = CharSet.Ansi)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettingsW(string dev, int mode, ref DEVMODE dm);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ChangeDisplaySettingsW(ref DEVMODE dm, int flags);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -35,36 +36,29 @@ public static class Win {
 
 function Log($m) { Write-Host "== $m" }
 
-# --- the screen: the largest mode up to 1920x1080 ---
-$dm = New-Object Win+DEVMODE; $dm.dmSize = [int16][Runtime.InteropServices.Marshal]::SizeOf($dm)
-$best = $null; $i = 0; $seen = @{}
-while ([Win]::EnumDisplaySettings($null, $i++, [ref]$dm)) {
-  $seen["$($dm.dmPelsWidth)x$($dm.dmPelsHeight)"] = 1
-  if ($dm.dmBitsPerPel -eq 32 -and $dm.dmPelsWidth -le 1920 -and $dm.dmPelsHeight -le 1080 -and ($null -eq $best -or $dm.dmPelsWidth * $dm.dmPelsHeight -gt $best.w * $best.h)) { $best = @{ w = $dm.dmPelsWidth; h = $dm.dmPelsHeight } }
-}
-Log ("display modes: " + (($seen.Keys | Sort-Object) -join ' '))
-if ($best) {
-  [void][Win]::EnumDisplaySettings($null, -1, [ref]$dm)
-  $dm.dmPelsWidth = $best.w; $dm.dmPelsHeight = $best.h; $dm.dmFields = 0x80000 -bor 0x100000
-  Log ("set display: " + [Win]::ChangeDisplaySettings([ref]$dm, 0) + " " + $best.w + "x" + $best.h)
-  Start-Sleep 3
-}
+# --- the screen: 1920x1080 (the runner's virtual display lists it, but only for \\.\DISPLAY1) ---
+$dm = New-Object Win+DEVMODE; $dm.dmSize = 220
+[void][Win]::EnumDisplaySettingsW('\\.\DISPLAY1', -1, [ref]$dm)
+$dm.dmPelsWidth = 1920; $dm.dmPelsHeight = 1080; $dm.dmFields = 0x180000
+Log ("set display: " + [Win]::ChangeDisplaySettingsW([ref]$dm, 0))
+Start-Sleep 3
 $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 Log "screen $($screen.Width)x$($screen.Height)"
+if ($screen.Width -lt 1366) { throw 'the screen is too small for Store screenshots' }
 
 # --- taskbar out of the way ---
 $ab = New-Object Win+APPBARDATA; $ab.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($ab)
 $ab.hWnd = [Win]::FindWindow('Shell_TrayWnd', $null); $ab.lParam = [IntPtr]1
 [void][Win]::SHAppBarMessage(0xA, [ref]$ab)
 
-function Capture($name) {
+function Capture($name, $dir = $Out) {
   [void][Win]::SetCursorPos($screen.Width - 40, [int]($screen.Height / 2))
   Start-Sleep -Milliseconds 700
   $bmp = New-Object Drawing.Bitmap $screen.Width, $screen.Height
   $g = [Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($screen.Location, [Drawing.Point]::Empty, $screen.Size)
   $g.Dispose()
-  $bmp.Save((Join-Path $Out $name), [Drawing.Imaging.ImageFormat]::Png)
+  $bmp.Save((Join-Path $dir $name), [Drawing.Imaging.ImageFormat]::Png)
   $bmp.Dispose()
   Log "captured $name"
 }
@@ -174,6 +168,31 @@ Log "drive at $drive"
 if ($drive.Length -eq 2) { $drive += '\' }
 Get-ChildItem $drive | ForEach-Object { Log ("  " + $_.Name) }
 
+# --- blue folder icon for Explorer (Windows draws folders yellow; this is the demo machine's own
+# shell setting, nothing in the app) ---
+$icoPng = Join-Path $env:TEMP 'folder.png'
+$bmp = New-Object Drawing.Bitmap 256, 256
+$g = [Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = 'AntiAlias'
+$g.FillPath((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 36, 99, 190))), (& {
+  $gp = New-Object Drawing.Drawing2D.GraphicsPath
+  $gp.AddPolygon([Drawing.Point[]]@((New-Object Drawing.Point 20, 60), (New-Object Drawing.Point 100, 60), (New-Object Drawing.Point 120, 84), (New-Object Drawing.Point 236, 84), (New-Object Drawing.Point 236, 210), (New-Object Drawing.Point 20, 210))); $gp }))
+$front = New-Object Drawing.Rectangle 20, 108, 216, 112
+$g.FillRectangle((New-Object Drawing.Drawing2D.LinearGradientBrush $front, ([Drawing.Color]::FromArgb(255, 120, 185, 245)), ([Drawing.Color]::FromArgb(255, 60, 140, 225)), 90), $front)
+$g.Dispose()
+$ms = New-Object IO.MemoryStream; $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $png = $ms.ToArray(); $bmp.Dispose()
+$ico = New-Object IO.MemoryStream; $w = New-Object IO.BinaryWriter $ico
+$w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]1); $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0)
+$w.Write([uint16]1); $w.Write([uint16]32); $w.Write([uint32]$png.Length); $w.Write([uint32]22); $w.Write($png); $w.Flush()
+$icoPath = 'C:\Demo\folder.ico'; [IO.File]::WriteAllBytes($icoPath, $ico.ToArray())
+$k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
+New-Item -Force $k | Out-Null
+foreach ($n in '3', '4') { New-ItemProperty -Force -Path $k -Name $n -Value "$icoPath,0" -PropertyType String | Out-Null }
+Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+Start-Sleep 8
+ie4uinit.exe -show
+$ab.hWnd = [Win]::FindWindow('Shell_TrayWnd', $null)
+[void][Win]::SHAppBarMessage(0xA, [ref]$ab)
+
 # --- shot 1: the drive in File Explorer ---
 Start-Process explorer.exe $drive
 Start-Sleep 6
@@ -182,6 +201,49 @@ $win = $shell.Windows() | Where-Object { $_.Name -eq 'File Explorer' } | Select-
 if ($win) { [void][Win]::ShowWindow([IntPtr]$win.HWND, 3); [void][Win]::SetForegroundWindow([IntPtr]$win.HWND) }
 Start-Sleep 4
 Capture '01-drives-in-file-explorer.png'
+# Status column: right-click a header, More..., tick Status (Windows PowerShell has UI Automation)
+$ui = @'
+param($hwnd, $dbg)
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class M { [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); }
+"@
+$A = [Windows.Automation.AutomationElement]
+$root = $A::FromHandle([IntPtr]$hwnd)
+function Find($scope, $type, $name) {
+  $c = New-Object Windows.Automation.AndCondition((New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, $type)), (New-Object Windows.Automation.PropertyCondition($A::NameProperty, $name)))
+  $scope.FindFirst([Windows.Automation.TreeScope]::Descendants, $c)
+}
+$hdr = Find $root ([Windows.Automation.ControlType]::HeaderItem) 'Date modified'
+if (-not $hdr) { 'no header'; return }
+$r = $hdr.Current.BoundingRectangle
+[M]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 300
+[M]::mouse_event(8, 0, 0, 0, 0); [M]::mouse_event(16, 0, 0, 0, 0); Start-Sleep 2
+$desk = $A::RootElement
+$items = $desk.FindAll([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::MenuItem)))
+'menu: ' + (($items | ForEach-Object { $_.Current.Name }) -join ' | ')
+$more = $items | Where-Object { $_.Current.Name -like 'More*' } | Select-Object -First 1
+$status = $items | Where-Object { $_.Current.Name -eq 'Status' } | Select-Object -First 1
+if ($status) { $status.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'status via menu'; return }
+if ($more) {
+  $more.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3
+  $dlg = $desk.FindFirst([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition($A::NameProperty, 'Choose Details')))
+  if (-not $dlg) { 'no details dialog'; return }
+  $cb = Find $dlg ([Windows.Automation.ControlType]::CheckBox) 'Status'
+  if ($cb) { $cb.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Toggle(); 'status ticked' } else { 'no status checkbox' }
+  $ok = Find $dlg ([Windows.Automation.ControlType]::Button) 'OK'
+  if ($ok) { $ok.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke() }
+}
+'@
+if ($win) {
+  Set-Content "$env:TEMP\col.ps1" $ui
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\col.ps1" $win.HWND $Debug 2>&1 | ForEach-Object { Log "columns: $_" }
+  Start-Sleep 2
+  Capture 'explorer-with-columns.png' $Debug
+  Capture '01-drives-in-file-explorer.png' $Debug
+}
+if ($win) { try { $win.Navigate("${drive}Photos"); Start-Sleep 5; $win.Document.CurrentViewMode = 5; Start-Sleep 6; Capture 'explorer-photos.png' $Debug } catch { Log "photos view: $_" } }
 if ($win) { try { $win.Quit() } catch {} }
 Get-Process explorer -ErrorAction SilentlyContinue | Out-Null
 
