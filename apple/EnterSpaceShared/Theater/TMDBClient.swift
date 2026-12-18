@@ -18,7 +18,8 @@ import Foundation
 
 nonisolated public enum TheaterConfiguration {
 
-    /// App-group defaults key holding the user-supplied TMDB API key.
+    /// LEGACY app-group defaults key (read once for migration, then removed).
+    /// The key is a user-supplied TMDB credential.
     /// Accepts either a v3 key (hex string, sent as ?api_key=) or a v4
     /// read access token (JWT starting "eyJ", sent as a Bearer header).
     public static let tmdbAPIKeyDefaultsKey = "theaterTMDBAPIKey"
@@ -30,35 +31,52 @@ nonisolated public enum TheaterConfiguration {
     /// iPhone/Mac arrives here with no app-side roaming required.
     public static let tmdbAPIKeyKeychainKey = "enter-space-theater-tmdb-key"
 
-    /// Resolution order on READ: synchronizable iCloud Keychain → local
-    /// app-group defaults. The iCloud-KVS roam (MediaSourceRoaming's TMDB
-    /// extension) adopts into the app-group tier, so the local tier doubles
-    /// as the KVS fallback while tvOS iCloud-Keychain delivery lags.
-    /// Writes land in BOTH tiers (Keychain + app-group); the KVS publish
-    /// stays with `MediaSourceRoaming.publishTMDBKey()` (main-actor only).
+    /// The key lives ONLY in the synchronizable iCloud Keychain item. It is never
+    /// written to app-group defaults or iCloud KVS (plaintext stores). A value a
+    /// previous version left in defaults is moved into the Keychain on first read
+    /// and removed from defaults.
     public static var tmdbAPIKey: String? {
         get {
             if let keychainRaw = KeychainManager.shared
                 .getStringSynchronizable(forKey: tmdbAPIKeyKeychainKey)?
                 .trimmingCharacters(in: .whitespacesAndNewlines),
                !keychainRaw.isEmpty {
+                migrateLegacyPlaintextKeyIfPresent(keychainHasKey: true)
                 return keychainRaw
             }
-            let raw = TheaterDefaults.group?.string(forKey: tmdbAPIKeyDefaultsKey)
-            let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines)
-            return (trimmed?.isEmpty ?? true) ? nil : trimmed
+            return migrateLegacyPlaintextKeyIfPresent(keychainHasKey: false)
         }
         set {
             let trimmed = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
             if let trimmed, !trimmed.isEmpty {
-                TheaterDefaults.group?.set(trimmed, forKey: tmdbAPIKeyDefaultsKey)
                 KeychainManager.shared.setStringSynchronizable(
                     trimmed, forKey: tmdbAPIKeyKeychainKey)
             } else {
-                TheaterDefaults.group?.removeObject(forKey: tmdbAPIKeyDefaultsKey)
                 KeychainManager.shared.deleteSynchronizable(forKey: tmdbAPIKeyKeychainKey)
             }
+            TheaterDefaults.group?.removeObject(forKey: tmdbAPIKeyDefaultsKey)
         }
+    }
+
+    /// Moves a pre-Keychain plaintext key out of app-group defaults. Defaults is
+    /// only cleared once the Keychain demonstrably holds the key. Returns the
+    /// legacy value when the Keychain had none (so reads keep working even if the
+    /// Keychain write is refused).
+    @discardableResult
+    static func migrateLegacyPlaintextKeyIfPresent(keychainHasKey: Bool) -> String? {
+        guard let raw = TheaterDefaults.group?.string(forKey: tmdbAPIKeyDefaultsKey) else { return nil }
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if keychainHasKey || trimmed.isEmpty {
+            TheaterDefaults.group?.removeObject(forKey: tmdbAPIKeyDefaultsKey)
+            return nil
+        }
+        KeychainManager.shared.setStringSynchronizable(trimmed, forKey: tmdbAPIKeyKeychainKey)
+        let stored = KeychainManager.shared.getStringSynchronizable(forKey: tmdbAPIKeyKeychainKey)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if stored == trimmed {
+            TheaterDefaults.group?.removeObject(forKey: tmdbAPIKeyDefaultsKey)
+        }
+        return trimmed
     }
 
     /// Required attribution wherever TMDB data/artwork is shown.

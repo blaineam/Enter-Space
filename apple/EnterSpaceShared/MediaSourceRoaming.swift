@@ -207,23 +207,15 @@ enum MediaSourceRoaming {
 
 extension MediaSourceRoaming {
 
-    /// iCloud KVS key mirroring the user's TMDB API key. The PRIMARY
-    /// cross-device tier is now the synchronizable iCloud Keychain item
-    /// (`TheaterConfiguration.tmdbAPIKeyKeychainKey`, consulted first by
-    /// every `TheaterConfiguration.tmdbAPIKey` read); this KVS roam is kept
-    /// as the fallback because tvOS iCloud-Keychain delivery can lag by
-    /// hours on a fresh device. Conservative two-way sync: a device with a
-    /// key fills an empty KVS; a device without one adopts the roamed key.
-    /// When both exist they're left alone (no clobbering).
+    /// LEGACY iCloud KVS key that used to mirror the TMDB key in plaintext. The
+    /// key now lives only in the synchronizable iCloud Keychain; this key is read
+    /// once to migrate, then removed from KVS.
     private static var tmdbKeyKVSKey: String { "enter-space-theater-tmdb-key" }
 
-    /// Reconcile the local TMDB key with iCloud (Keychain + KVS). Called
-    /// eagerly at APP LAUNCH on every platform (see the
-    /// startServicesIfSubscribed hooks), on library init, and on KVS
-    /// external-change notifications.
+    /// Migrates any plaintext TMDB key out of app-group defaults and iCloud KVS
+    /// into the Keychain. Called at launch, on library init and on KVS changes.
     static func syncTMDBKey() {
         if EnterSpaceScreenshotMode.isActive { return }
-        // "KVS is empty, fill it" needs a real answer from iCloud.
         ICloudKVSGate.whenResponsive { syncTMDBKeyNow() }
     }
 
@@ -231,40 +223,27 @@ extension MediaSourceRoaming {
         let kvs = NSUbiquitousKeyValueStore.gatedDefault
         let roamedRaw = kvs.string(forKey: tmdbKeyKVSKey)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let roamedKey = (roamedRaw?.isEmpty ?? true) ? nil : roamedRaw
-        // Resolves synchronizable Keychain → app-group local.
+        // Also moves a legacy defaults value into the Keychain.
         let localKey = TheaterConfiguration.tmdbAPIKey
-
-        if let localKey {
-            // Backfill the synchronizable Keychain for keys that predate the
-            // keychain tier (or arrived via KVS on a device whose iCloud
-            // Keychain lagged) so the durable tier heals itself.
-            if KeychainManager.shared.getStringSynchronizable(
-                forKey: TheaterConfiguration.tmdbAPIKeyKeychainKey) == nil {
-                KeychainManager.shared.setStringSynchronizable(
-                    localKey, forKey: TheaterConfiguration.tmdbAPIKeyKeychainKey)
-            }
-            if roamedKey == nil {
-                kvs.set(localKey, forKey: tmdbKeyKVSKey)
-                kvs.synchronize()
-            }
-        } else if let roamedKey {
-            // Adopting the roamed key writes BOTH local tiers (app-group +
-            // synchronizable Keychain) via the TheaterConfiguration setter.
-            TheaterConfiguration.tmdbAPIKey = roamedKey
+        if localKey == nil, let roamedRaw, !roamedRaw.isEmpty {
+            TheaterConfiguration.tmdbAPIKey = roamedRaw
+        }
+        // Only drop the KVS copy once the Keychain holds a key.
+        if TheaterConfiguration.tmdbAPIKey != nil, kvs.object(forKey: tmdbKeyKVSKey) != nil {
+            kvs.removeObject(forKey: tmdbKeyKVSKey)
+            kvs.synchronize()
         }
     }
 
-    /// The user typed/changed the key on THIS device — push it (local wins).
+    /// Kept for call sites: the key is no longer published to KVS; this only
+    /// scrubs any leftover plaintext copy.
     static func publishTMDBKey() {
         if EnterSpaceScreenshotMode.isActive { return }
         let kvs = NSUbiquitousKeyValueStore.gatedDefault
-        if let key = TheaterConfiguration.tmdbAPIKey {
-            kvs.set(key, forKey: tmdbKeyKVSKey)
-        } else {
+        if kvs.object(forKey: tmdbKeyKVSKey) != nil {
             kvs.removeObject(forKey: tmdbKeyKVSKey)
+            kvs.synchronize()
         }
-        kvs.synchronize()
     }
 }
 

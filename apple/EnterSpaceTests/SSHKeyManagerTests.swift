@@ -216,4 +216,38 @@ final class SSHKeyManagerTests: XCTestCase {
         XCTAssertEqual(back, key)
         XCTAssertEqual(Set([key, back]).count, 1)
     }
+
+    // MARK: - Passphrase KDF (versioned blob)
+
+    func testNewBlobIsVersionedAndRoundTrips() throws {
+        let secret = Data("private-key-bytes".utf8)
+        let blob = try SSHKeyManager.encryptBlob(secret, passphrase: "pw", iterations: 1_000)
+        XCTAssertEqual(blob.prefix(4), SSHKeyManager.blobMagic)
+        XCTAssertEqual(SSHKeyManager.decryptBlob(blob, passphrase: "pw"), secret)
+        XCTAssertNil(SSHKeyManager.decryptBlob(blob, passphrase: "wrong"))
+    }
+
+    func testBlobsUseRandomSalt() throws {
+        let secret = Data("x".utf8)
+        let a = try SSHKeyManager.encryptBlob(secret, passphrase: "pw", iterations: 1_000)
+        let b = try SSHKeyManager.encryptBlob(secret, passphrase: "pw", iterations: 1_000)
+        XCTAssertNotEqual(a, b)
+    }
+
+    func testLegacyBlobStillDecrypts() throws {
+        let secret = Data("legacy-key".utf8)
+        let legacy = try SSHKeyManager.legacyEncryptForTesting(secret, passphrase: "old")
+        XCTAssertEqual(SSHKeyManager.decryptBlob(legacy, passphrase: "old"), secret)
+        XCTAssertNil(SSHKeyManager.decryptBlob(legacy, passphrase: "nope"))
+    }
+
+    func testDefaultIterationCountIsStrong() {
+        XCTAssertGreaterThanOrEqual(SSHKeyManager.pbkdf2Iterations, 600_000)
+    }
+
+    func testTamperedBlobFails() throws {
+        var blob = try SSHKeyManager.encryptBlob(Data("x".utf8), passphrase: "pw", iterations: 1_000)
+        blob[blob.count - 1] ^= 0xFF
+        XCTAssertNil(SSHKeyManager.decryptBlob(blob, passphrase: "pw"))
+    }
 }

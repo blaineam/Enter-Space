@@ -13,6 +13,7 @@
 
 import Foundation
 import CryptoKit
+import CommonCrypto
 import Security
 import os.log
 
@@ -518,14 +519,45 @@ public final class SSHKeyManager: ObservableObject {
 
     private func maybeEncrypt(_ bytes: Data, passphrase: String?) throws -> Data {
         guard let passphrase, !passphrase.isEmpty else { return bytes }
-        let key = derivedKey(from: passphrase)
+        return try Self.encryptBlob(bytes, passphrase: passphrase)
+    }
+
+    private func decrypt(_ bytes: Data, passphrase: String) -> Data? {
+        if let out = Self.decryptBlob(bytes, passphrase: passphrase) { return out }
+        // Wrong passphrase or corrupted ciphertext — log only the kind, never the bytes.
+        sshLogger.info("decrypt failed (wrong passphrase or corrupt data)")
+        return nil
+    }
+
+    // Versioned blob (v2): "ESK2" | iterations (UInt32 BE) | salt (16) | AES-GCM combined.
+    // Key = PBKDF2-HMAC-SHA256(passphrase, random salt, iterations).
+    // Legacy blobs (no magic) are bare AES-GCM under SHA-256(passphrase + fixed salt) and
+    // still decrypt through the fallback; they are rewritten as v2 only on re-save.
+    nonisolated static let blobMagic = Data("ESK2".utf8)
+    nonisolated static let pbkdf2Iterations: UInt32 = 600_000
+    nonisolated private static let saltLength = 16
+
+    nonisolated static func encryptBlob(_ bytes: Data, passphrase: String,
+                                        iterations: UInt32 = pbkdf2Iterations) throws -> Data {
+        var salt = Data(count: saltLength)
+        let rc = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, saltLength, $0.baseAddress!) }
+        guard rc == errSecSuccess else {
+            throw SSHKeyError.generationFailed("Could not generate a random salt.")
+        }
+        guard let key = pbkdf2Key(passphrase: passphrase, salt: salt, iterations: iterations) else {
+            throw SSHKeyError.generationFailed("Key derivation failed.")
+        }
         do {
-            let nonce = AES.GCM.Nonce()
-            let sealed = try AES.GCM.seal(bytes, using: key, nonce: nonce)
+            let sealed = try AES.GCM.seal(bytes, using: key)
             guard let combined = sealed.combined else {
                 throw SSHKeyError.generationFailed("AES-GCM seal produced no combined output.")
             }
-            return combined
+            var iterBE = iterations.bigEndian
+            var out = blobMagic
+            out.append(Data(bytes: &iterBE, count: 4))
+            out.append(salt)
+            out.append(combined)
+            return out
         } catch let err as SSHKeyError {
             throw err
         } catch {
@@ -533,24 +565,54 @@ public final class SSHKeyManager: ObservableObject {
         }
     }
 
-    private func decrypt(_ bytes: Data, passphrase: String) -> Data? {
-        let key = derivedKey(from: passphrase)
-        do {
-            let box = try AES.GCM.SealedBox(combined: bytes)
-            return try AES.GCM.open(box, using: key)
-        } catch {
-            // Wrong passphrase or corrupted ciphertext — log only the kind, never the bytes.
-            sshLogger.info("decrypt failed (wrong passphrase or corrupt data)")
-            return nil
+    nonisolated static func decryptBlob(_ bytes: Data, passphrase: String) -> Data? {
+        let headerLen = blobMagic.count + 4 + saltLength
+        if bytes.count > headerLen, bytes.prefix(blobMagic.count) == blobMagic {
+            let b = Data(bytes)
+            let iterData = b.subdata(in: blobMagic.count..<(blobMagic.count + 4))
+            let iterations = iterData.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+            let salt = b.subdata(in: (blobMagic.count + 4)..<headerLen)
+            // Bound the cost a stored blob can demand.
+            if iterations >= 1, iterations <= 10_000_000,
+               let key = pbkdf2Key(passphrase: passphrase, salt: salt, iterations: iterations),
+               let box = try? AES.GCM.SealedBox(combined: b.subdata(in: headerLen..<b.count)),
+               let out = try? AES.GCM.open(box, using: key) {
+                return out
+            }
+            // Fall through: a legacy blob could in theory start with the magic.
         }
+        let legacy = legacyKey(from: passphrase)
+        guard let box = try? AES.GCM.SealedBox(combined: bytes) else { return nil }
+        return try? AES.GCM.open(box, using: legacy)
     }
 
-    private func derivedKey(from passphrase: String) -> SymmetricKey {
-        // SHA-256 over passphrase + per-app salt. Adequate for v1; PBKDF2/Argon2 is a future hardening.
-        let salt = "enter-space-ssh-key-v1"
-        let combined = passphrase + salt
-        let h = SHA256.hash(data: Data(combined.utf8))
+    nonisolated static func pbkdf2Key(passphrase: String, salt: Data, iterations: UInt32) -> SymmetricKey? {
+        var derived = [UInt8](repeating: 0, count: 32)
+        let pw = Array(passphrase.utf8)
+        let status = pw.withUnsafeBufferPointer { pwp in
+            salt.withUnsafeBytes { sp in
+                CCKeyDerivationPBKDF(
+                    CCPBKDFAlgorithm(kCCPBKDF2),
+                    pwp.baseAddress.map { UnsafeRawPointer($0).assumingMemoryBound(to: Int8.self) },
+                    pw.count,
+                    sp.bindMemory(to: UInt8.self).baseAddress, salt.count,
+                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                    iterations, &derived, derived.count)
+            }
+        }
+        guard status == kCCSuccess else { return nil }
+        return SymmetricKey(data: derived)
+    }
+
+    /// Legacy v1 derivation (SHA-256 over passphrase + fixed salt). Read-only fallback.
+    nonisolated static func legacyKey(from passphrase: String) -> SymmetricKey {
+        let h = SHA256.hash(data: Data((passphrase + "enter-space-ssh-key-v1").utf8))
         return SymmetricKey(data: h)
+    }
+
+    /// Test hook: produce a legacy-format blob.
+    nonisolated static func legacyEncryptForTesting(_ bytes: Data, passphrase: String) throws -> Data {
+        try AES.GCM.seal(bytes, using: legacyKey(from: passphrase)).combined!
     }
 
     // MARK: - Validation / fingerprint
