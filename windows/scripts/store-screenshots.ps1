@@ -136,7 +136,8 @@ $settings = [ordered]@{
     [ordered]@{ id = 'b1c2d3e4f5a6'; name = 'Documents backup'; kind = 'sync'; enabled = $true; source = $docs; dest = 'C:\Demo\Backups\Documents'; triggers = @{ daily = '21:00' }; filters = @()
       backup = [ordered]@{ id = '3F2A9C1E-6B7D-4E58-9A10-5C4D7E8F2B31'; template = 'folder'; namespace = 'Documents'; retentionDays = 90; created = (Get-Date).AddDays(-14).ToString('o') } },
     [ordered]@{ id = 'c1d2e3f4a5b6'; name = 'Photos to My Cloud'; kind = 'copy'; enabled = $true; source = $pics; dest = 'cloud:Photos'; triggers = @{ every = '6h' }; filters = @() },
-    [ordered]@{ id = 'd1e2f3a4b5c6'; name = 'Projects mirror'; kind = 'sync'; enabled = $true; source = $proj; dest = 'cloud:Projects'; triggers = @{ onStart = $true }; filters = @() })
+    [ordered]@{ id = 'e1f2a3b4c5d6'; name = 'Pictures to backup disk'; kind = 'copy'; enabled = $true; source = $pics; dest = 'C:\Demo\Backups\Pictures'; triggers = @{ every = '12h' }; filters = @() },
+    [ordered]@{ id = 'd1e2f3a4b5c6'; name = 'Projects mirror'; kind = 'sync'; enabled = $true; source = $proj; dest = 'cloud:Projects'; triggers = @{ daily = '08:30' }; filters = @() })
   prefs   = [ordered]@{}
 }
 $cfgDir = Join-Path $env:APPDATA 'EnterSpaceLight'
@@ -155,11 +156,11 @@ foreach ($t in 1..60) {
   if (($st.mounts | Where-Object { $_.state.status -eq 'mounted' }).Count -ge 1) { break }
   Start-Sleep 2
 }
-foreach ($j in 'Documents backup', 'Photos to My Cloud', 'Projects mirror') { & $esl sync $j }
+foreach ($j in 'Documents backup', 'Photos to My Cloud', 'Pictures to backup disk', 'Projects mirror') { & $esl sync $j }
 foreach ($t in 1..90) {
   $st = & $esl status --json | ConvertFrom-Json
   $done = @($st.jobs | Where-Object { $_.state.last -and -not $_.state.running }).Count
-  if ($done -ge 3) { break }
+  if ($done -ge 4) { break }
   Start-Sleep 2
 }
 & $esl status
@@ -258,8 +259,11 @@ $url = & {
   $r = Invoke-RestMethod -Method Post -Uri "$($api.url)/api/login-code" -Headers @{ Authorization = "Bearer $($api.token)"; 'X-ESL' = '1' }
   "$($r.url)/login?code=$($r.code)"
 }
-Start-Process $edge -ArgumentList "--app=$url", '--remote-debugging-port=9222', '--user-data-dir=C:\Demo\edge-profile', '--no-first-run', '--no-default-browser-check', '--start-maximized', '--window-position=0,0', "--window-size=$($screen.Width),$($screen.Height)"
+Start-Process $edge -ArgumentList "--app=$url", '--remote-debugging-port=9222', '--user-data-dir=C:\Demo\edge-profile', '--no-first-run', '--no-default-browser-check', '--force-device-scale-factor=1.25', '--window-position=0,0', "--window-size=$($screen.Width),$($screen.Height)"
 Start-Sleep 8
+$ew = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+if ($ew) { [void][Win]::ShowWindow($ew.MainWindowHandle, 3); [void][Win]::SetForegroundWindow($ew.MainWindowHandle) } else { Log 'no Edge window' }
+Start-Sleep 2
 npm install --no-save --prefix "$env:RUNNER_TEMP/pw" playwright-core | Out-Null
 $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
 $mjs = Join-Path $PSScriptRoot 'store-screenshots.mjs'

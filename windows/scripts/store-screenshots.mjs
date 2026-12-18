@@ -20,7 +20,7 @@ if (view === 'syncs') {
     const c = document.getElementById('license-card');
     window.scrollTo(0, 0);
     c.scrollIntoView({ block: 'start' });
-    window.scrollBy(0, -24);
+    window.scrollBy(0, -120);
   });
 }
 await page.evaluate(() => document.activeElement && document.activeElement.blur());
