@@ -40,7 +40,7 @@ is active.
 
 ## 1. Install
 
-1. Download `EnterSpaceLight-<v>-windows-<arch>-setup.exe` and `SHA256SUMS`
+1. Download `EnterSpace-<v>-windows-<arch>-setup.exe` and `SHA256SUMS`
    from the latest release. Check the hash with `Get-FileHash`.
 2. Run the installer. SmartScreen will warn, because the build isn't
    code-signed yet. Note the wording, then **More info → Run anyway**.

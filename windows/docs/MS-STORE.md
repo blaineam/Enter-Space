@@ -1,4 +1,4 @@
-# Microsoft Store: how Enter Space Light ships there
+# Microsoft Store: how Enter Space ships there
 
 Decision (owner, 2026-12-13): the Windows app ships through the Microsoft Store, and paid
 features are sold with our own licensing service (Stripe, `licensed.wemiller.com`) **instead of
@@ -10,7 +10,7 @@ has been submitted; submitting and going live wait for the owner's go.
 
 - **10.8.1** Only games and Xbox console products must use the Store's purchase APIs. A non-game
   PC product "may either use a secure third-party purchase API or the Microsoft Store in-product
-  purchase API" for digital items or services used in the product. Enter Space Light is not a game.
+  purchase API" for digital items or services used in the product. Enter Space is not a game.
 - **10.8.6** Subscriptions to digital goods in non-game PC products may use a secure third-party
   API or Microsoft's recurring billing. Value may be added to a subscription, not removed from
   earlier buyers; a discontinued subscription keeps working until it expires.
@@ -41,11 +41,19 @@ Not found in the policy text: any rule against linking out to an external purcha
 non-game product, or any tax rule. Stripe Managed Payments is the merchant of record and handles
 tax; confirm with the owner that this satisfies his accounting.
 
+## Names that stay "EnterSpaceLight"
+
+The product is called Enter Space everywhere a person reads it (Store title, `DisplayName`, tile, startup
+task, installer, shortcuts). The technical identifiers keep the old spelling because changing them after
+the fact would orphan installs: the MSIX identity name `BlaineMiller.EnterSpaceLight`, its publisher and
+family name, `EnterSpaceLight.exe`, the application id, the AppUserModelID, the Run key value, the
+`%APPDATA%`/`%LOCALAPPDATA%` folders and the keychain service.
+
 ## What the owner clicks in Partner Center (the lead can drive it in the built-in browser once he
 is signed in; every step needs his sign-in and his go)
 
-1. **Reserve the name.** Apps and games → New product → MSIX or PWA app → name **Enter Space Light**
-   → Reserve. (The name is held for 3 months.) If it is taken, pick "Enter Space Light for Windows"
+1. **Reserve the name.** Apps and games → New product → MSIX or PWA app → name **Enter Space**
+   → Reserve. (The name is held for 3 months.) If it is taken, pick "Enter Space for Windows"
    and change the title in `listings.json`.
 2. **Copy the identity.** Product management → Product identity: three values. Put them in the
    GitHub repo variables (Settings → Secrets and variables → Actions → Variables) of
@@ -72,7 +80,7 @@ is signed in; every step needs his sign-in and his go)
 
 ## Review notes for the certification team (paste into "Notes for certification")
 
-Enter Space Light is a free utility. Optional extra features are sold through our own licensing
+Enter Space is a free utility. Optional extra features are sold through our own licensing
 service with Stripe Checkout (policy 10.8.1 and 10.8.2: non-game app, secure third-party purchase
 API; the use is declared in this submission). The app opens the checkout in the user's browser
 after the user presses a clearly labelled button; nothing is charged in the app, no card data is

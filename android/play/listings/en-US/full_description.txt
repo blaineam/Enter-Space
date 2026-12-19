@@ -1,4 +1,4 @@
-Enter Space Light puts your cloud storage in the Files app. Add a Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB or WebDAV account (about 70 services work, through rclone) and it shows up as a drive in Files and in the open and save screens of other apps.
+Enter Space puts your cloud storage in the Files app. Add a Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB or WebDAV account (about 70 services work, through rclone) and it shows up as a drive in Files and in the open and save screens of other apps.
 
 DRIVES IN THE FILES APP
 • Open, edit and save cloud files from any app that uses Android's file picker.
@@ -32,4 +32,4 @@ GOOD TO KNOW
 • Allow "Run without battery restrictions" so scheduled backups run on time. Some phone makers stop background apps regardless.
 • The app is in English for now.
 
-Enter Space Light is the lighter, free sibling of Enter Space for iPhone, iPad, Mac and Apple TV.
+Enter Space is also available for iPhone, iPad, Mac and Apple TV.

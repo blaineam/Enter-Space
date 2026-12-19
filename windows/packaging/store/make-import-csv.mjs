@@ -65,8 +65,8 @@ for (const [code, t] of Object.entries(L)) {
   if (col < 0) { hdr.push(code); col = hdr.length - 1; }
   const put = (field, val) => { const r = fieldRow.get(field); if (r) { while (r.length <= col) r.push(''); r[col] = val ?? ''; } else if (val) console.log(`note: template has no row "${field}" (${code})`); };
   const description = [t.intro, '', t.freeHead, ...t.free.map((x) => '• ' + x), '', t.packsHead, t.packs, '', t.priceLine.replace('{PRICES}', PRICE_FORMS[code](...PRICES.split('|').map((x) => x.trim()))), '', NOTE[noteFor[code]]].join('\n');
-  put('Title', 'Enter Space Light');
-  put('ShortTitle', 'Enter Space Light');
+  put('Title', 'Enter Space');
+  put('ShortTitle', 'Enter Space');
   put('Description', cap(description, 10000, `${code} description`));
   put('ShortDescription', cap(t.short, 200, `${code} short description`));
   put('ReleaseNotes', cap((VERSION ? VERSION + ' · ' : '') + t.notes, 1500, `${code} release notes`));

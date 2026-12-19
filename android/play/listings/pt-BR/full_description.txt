@@ -1,4 +1,4 @@
-O Enter Space Light coloca seu armazenamento na nuvem no app Arquivos. Adicione uma conta do Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (cerca de 70 serviços funcionam pelo rclone) e ela aparece como um disco em Arquivos e nas telas de abrir e salvar de outros apps.
+O Enter Space coloca seu armazenamento na nuvem no app Arquivos. Adicione uma conta do Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (cerca de 70 serviços funcionam pelo rclone) e ela aparece como um disco em Arquivos e nas telas de abrir e salvar de outros apps.
 
 DISCOS NO APP ARQUIVOS
 • Abra, edite e salve arquivos da nuvem em qualquer app que use o seletor de arquivos do Android.
@@ -32,4 +32,4 @@ BOM SABER
 • Permita «Executar sem restrições de bateria» para que os backups agendados rodem no horário. Alguns fabricantes encerram apps em segundo plano mesmo assim.
 • Por enquanto o app está em inglês.
 
-O Enter Space Light é a versão leve e gratuita do Enter Space para iPhone, iPad, Mac e Apple TV.
+O Enter Space também está disponível para iPhone, iPad, Mac e Apple TV.

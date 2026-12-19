@@ -1,7 +1,7 @@
 # Lays out and packs Enter Space Light's Microsoft Store package for one architecture.
 #   pack.ps1 -Arch x64 -BinDir dist/esl-0.3.0-windows-amd64 -OutDir msix-out -Version 0.3.0
 # Writes <OutDir>/layout-<arch>/ (installable for testing with Add-AppxPackage -Register) and
-# <OutDir>/EnterSpaceLight-<version>-<arch>.msix. The package is unsigned: the Store signs what it
+# <OutDir>/EnterSpace-<version>-<arch>.msix. The package is unsigned: the Store signs what it
 # publishes. ESL_MSIX_NAME, ESL_MSIX_PUBLISHER and ESL_MSIX_PUBLISHER_DISPLAY carry the Partner
 # Center identity (Product identity page).
 param(
@@ -45,7 +45,7 @@ Set-Content -Path (Join-Path $layout 'AppxManifest.xml') -Value $manifest -Encod
 $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
 $makeappx = Get-ChildItem "$kits\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 if (-not $makeappx) { throw "makeappx.exe not found under $kits (install the Windows SDK)" }
-$package = Join-Path $OutDir "EnterSpaceLight-$Version-$Arch.msix"
+$package = Join-Path $OutDir "EnterSpace-$Version-$Arch.msix"
 & $makeappx.FullName pack /o /d $layout /p $package
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE)" }
 Write-Host "packed $package as $($values.IdentityName) $($values.Version)"

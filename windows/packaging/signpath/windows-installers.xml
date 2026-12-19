@@ -9,9 +9,9 @@
     <parameter name="productVersion" required="true" />
   </parameters>
   <zip-file>
-    <pe-file-set product-name="Enter Space Light" product-version="${productVersion}">
-      <include path="EnterSpaceLight-${productVersion}-windows-amd64-setup.exe" />
-      <include path="EnterSpaceLight-${productVersion}-windows-arm64-setup.exe" />
+    <pe-file-set product-name="Enter Space" product-version="${productVersion}">
+      <include path="EnterSpace-${productVersion}-windows-amd64-setup.exe" />
+      <include path="EnterSpace-${productVersion}-windows-arm64-setup.exe" />
       <for-each>
         <authenticode-sign />
       </for-each>

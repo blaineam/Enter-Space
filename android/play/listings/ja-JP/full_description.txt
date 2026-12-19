@@ -1,4 +1,4 @@
-Enter Space Light は、クラウドストレージを「ファイル」アプリに表示します。Google ドライブ、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB、WebDAV のアカウントを追加すると（rclone 経由で約 70 のサービスに対応）、ファイルアプリや他のアプリの「開く」「保存」画面にドライブとして現れます。
+Enter Space は、クラウドストレージを「ファイル」アプリに表示します。Google ドライブ、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB、WebDAV のアカウントを追加すると（rclone 経由で約 70 のサービスに対応）、ファイルアプリや他のアプリの「開く」「保存」画面にドライブとして現れます。
 
 ファイルアプリのドライブ
 • Android のファイル選択を使うどのアプリからでも、クラウド上のファイルを開き、編集し、保存できます。
@@ -32,4 +32,4 @@ Enter Space Light は、クラウドストレージを「ファイル」アプ�
 • 予定どおりにバックアップを実行するため、「バッテリー制限なしで実行」を許可してください。端末メーカーによっては、それでもバックグラウンドのアプリが停止されます。
 • アプリの表示言語は、いまのところ英語のみです。
 
-Enter Space Light は、iPhone、iPad、Mac、Apple TV 向け Enter Space の軽量な無料版です。
+Enter Space は iPhone、iPad、Mac、Apple TV でも利用できます。

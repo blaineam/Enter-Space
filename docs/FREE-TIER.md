@@ -82,7 +82,7 @@ Today **there is no free tier**: `SubscriptionGateView` shows a paywall for ever
 
 Apple work remaining after this branch: `SubscriptionManager.status` gets a `.free` case (so `isUnlocked` keeps meaning "paid"), `SubscriptionGateView` shows content for free, the FPE gate becomes per-account, each row above calls `FreeTierRules`, the paywall copy and nine-language strings, the StoreKit config stays (no price changes). It needs the Xcode build + UI check in the Hank guest or CI, which this session was not allowed to run on the host. The pure rules and their tests are done.
 
-### Enter Space Light (Windows, Linux, Android; GPL)
+### Enter Space (Windows, Linux, Android; GPL)
 
 Today (`windows-paid` branch): **free:** drives (Cloud Files on Windows, FUSE on Linux, DocumentsProvider on Android), any number of remotes, sync jobs with every trigger, backups, Time Portal, tray. **Paid:** the five packs (Theater, Photos, Music, Doppel, Space Inspector) behind `requires(feature)` with one subscription plan (monthly/yearly, 7-day trial on yearly, 10 installs) or the Mac/iOS Lifetime redeem code.
 

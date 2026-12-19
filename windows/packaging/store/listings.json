@@ -2,7 +2,7 @@
   "_comment": "Microsoft Store listing text, 9 languages. No prices here (the repo is public): the CSV script substitutes {PRICES} from --prices. The optional-support note is read from go/internal/ui/web/packs.js (SUPPORT_NOTE) so the store and the app say the same thing. No other platforms are mentioned.",
   "en-us": {
     "short": "Your cloud drives in File Explorer, plus syncs and backups that keep old versions.",
-    "intro": "Enter Space Light puts your cloud storage in File Explorer. Add Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB or WebDAV (about 70 services work, through rclone) and it appears as a drive that behaves like OneDrive: files download when you open them, and \"Free up space\" gives the room back.",
+    "intro": "Enter Space puts your cloud storage in File Explorer. Add Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB or WebDAV (about 70 services work, through rclone) and it appears as a drive that behaves like OneDrive: files download when you open them, and \"Free up space\" gives the room back.",
     "freeHead": "FREE, AND FULLY USEFUL",
     "free": ["Cloud drives built on the cloud files support in Windows, with nothing extra to install.", "Files you delete from a drive are kept on your server for 30 days, with a Deleted files window to restore them.", "Syncs and backups that keep old versions, with a delete guard and a schedule.", "No ads, no accounts, no analytics, no tracking. We run no servers."],
     "packsHead": "OPTIONAL PACKS",
@@ -15,7 +15,7 @@
   },
   "de": {
     "short": "Deine Cloud-Laufwerke im Datei-Explorer, dazu Synchronisierung und Backups mit alten Versionen.",
-    "intro": "Enter Space Light bringt deinen Cloud-Speicher in den Datei-Explorer. Füge Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB oder WebDAV hinzu (etwa 70 Dienste funktionieren, über rclone) und er erscheint als Laufwerk, das wie OneDrive funktioniert: Dateien werden beim Öffnen geladen, und „Speicherplatz freigeben“ gibt den Platz zurück.",
+    "intro": "Enter Space bringt deinen Cloud-Speicher in den Datei-Explorer. Füge Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB oder WebDAV hinzu (etwa 70 Dienste funktionieren, über rclone) und er erscheint als Laufwerk, das wie OneDrive funktioniert: Dateien werden beim Öffnen geladen, und „Speicherplatz freigeben“ gibt den Platz zurück.",
     "freeHead": "KOSTENLOS UND VOLL NUTZBAR",
     "free": ["Cloud-Laufwerke auf Basis der Cloud-Dateien-Unterstützung von Windows, ohne zusätzliche Installation.", "Von einem Laufwerk gelöschte Dateien bleiben 30 Tage auf deinem Server und lassen sich im Fenster „Gelöschte Dateien“ wiederherstellen.", "Synchronisierung und Backups mit alten Versionen, Löschschutz und Zeitplan.", "Keine Werbung, keine Konten, keine Analyse, kein Tracking. Wir betreiben keine Server."],
     "packsHead": "OPTIONALE PACKS",
@@ -28,7 +28,7 @@
   },
   "es": {
     "short": "Tus unidades en la nube en el Explorador de archivos, con sincronización y copias que conservan versiones antiguas.",
-    "intro": "Enter Space Light lleva tu almacenamiento en la nube al Explorador de archivos. Añade Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (funcionan unos 70 servicios, mediante rclone) y aparece como una unidad que se comporta como OneDrive: los archivos se descargan al abrirlos y «Liberar espacio» devuelve el sitio.",
+    "intro": "Enter Space lleva tu almacenamiento en la nube al Explorador de archivos. Añade Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (funcionan unos 70 servicios, mediante rclone) y aparece como una unidad que se comporta como OneDrive: los archivos se descargan al abrirlos y «Liberar espacio» devuelve el sitio.",
     "freeHead": "GRATIS Y PLENAMENTE ÚTIL",
     "free": ["Unidades en la nube basadas en la compatibilidad de Windows con archivos en la nube, sin instalar nada más.", "Los archivos que borras de una unidad se guardan 30 días en tu servidor, con una ventana de archivos eliminados para restaurarlos.", "Sincronizaciones y copias de seguridad que conservan versiones antiguas, con protección contra borrados y programación.", "Sin anuncios, sin cuentas, sin analíticas, sin seguimiento. No tenemos servidores."],
     "packsHead": "PACKS OPCIONALES",
@@ -41,7 +41,7 @@
   },
   "fr": {
     "short": "Vos disques cloud dans l’Explorateur de fichiers, avec synchronisations et sauvegardes qui gardent les anciennes versions.",
-    "intro": "Enter Space Light place votre stockage cloud dans l’Explorateur de fichiers. Ajoutez Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (environ 70 services fonctionnent, via rclone) et il apparaît comme un lecteur qui se comporte comme OneDrive : les fichiers se téléchargent à l’ouverture et « Libérer de l’espace » rend la place.",
+    "intro": "Enter Space place votre stockage cloud dans l’Explorateur de fichiers. Ajoutez Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (environ 70 services fonctionnent, via rclone) et il apparaît comme un lecteur qui se comporte comme OneDrive : les fichiers se téléchargent à l’ouverture et « Libérer de l’espace » rend la place.",
     "freeHead": "GRATUIT ET PLEINEMENT UTILE",
     "free": ["Lecteurs cloud reposant sur la prise en charge des fichiers cloud de Windows, sans rien d’autre à installer.", "Les fichiers supprimés d’un lecteur sont conservés 30 jours sur votre serveur, avec une fenêtre Fichiers supprimés pour les restaurer.", "Synchronisations et sauvegardes qui gardent les anciennes versions, avec protection contre les suppressions et planification.", "Pas de publicité, de compte, d’analyse ni de pistage. Nous n’exploitons aucun serveur."],
     "packsHead": "PACKS FACULTATIFS",
@@ -54,7 +54,7 @@
   },
   "it": {
     "short": "I tuoi dischi cloud in Esplora file, con sincronizzazioni e backup che conservano le versioni precedenti.",
-    "intro": "Enter Space Light porta il tuo spazio cloud in Esplora file. Aggiungi Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (funzionano circa 70 servizi, tramite rclone) e compare come un'unità che si comporta come OneDrive: i file si scaricano quando li apri e «Libera spazio» restituisce lo spazio.",
+    "intro": "Enter Space porta il tuo spazio cloud in Esplora file. Aggiungi Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (funzionano circa 70 servizi, tramite rclone) e compare come un'unità che si comporta come OneDrive: i file si scaricano quando li apri e «Libera spazio» restituisce lo spazio.",
     "freeHead": "GRATIS E PIENAMENTE UTILE",
     "free": ["Unità cloud basate sul supporto di Windows per i file cloud, senza altro da installare.", "I file eliminati da un'unità restano sul tuo server per 30 giorni, con una finestra File eliminati per ripristinarli.", "Sincronizzazioni e backup che conservano le versioni precedenti, con protezione dalle eliminazioni e pianificazione.", "Niente pubblicità, account, analisi o tracciamento. Non gestiamo server."],
     "packsHead": "PACK FACOLTATIVI",
@@ -67,7 +67,7 @@
   },
   "ja": {
     "short": "クラウドドライブをエクスプローラーで。古い版を残す同期とバックアップも。",
-    "intro": "Enter Space Light は、クラウドストレージをエクスプローラーに表示します。Google ドライブ、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB、WebDAV など（rclone 経由で約 70 のサービス）を追加すると、OneDrive のように動くドライブとして表示されます。ファイルは開いたときにダウンロードされ、「空き領域を増やす」で容量を戻せます。",
+    "intro": "Enter Space は、クラウドストレージをエクスプローラーに表示します。Google ドライブ、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB、WebDAV など（rclone 経由で約 70 のサービス）を追加すると、OneDrive のように動くドライブとして表示されます。ファイルは開いたときにダウンロードされ、「空き領域を増やす」で容量を戻せます。",
     "freeHead": "無料で、しっかり使えます",
     "free": ["Windows のクラウドファイル機能を使ったクラウドドライブ。追加のインストールは不要です。", "ドライブから削除したファイルはサーバーに 30 日間保管され、「削除したファイル」ウィンドウから復元できます。", "古い版を残す同期とバックアップ。削除ガードとスケジュール付き。", "広告、アカウント、分析、トラッキングは一切なし。サーバーも運用していません。"],
     "packsHead": "任意のパック",
@@ -80,7 +80,7 @@
   },
   "ko": {
     "short": "클라우드 드라이브를 파일 탐색기에서. 이전 버전을 보관하는 동기화와 백업도.",
-    "intro": "Enter Space Light는 클라우드 저장소를 파일 탐색기에 보여 줍니다. Google 드라이브, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB, WebDAV 등(rclone을 통해 약 70개 서비스)을 추가하면 OneDrive처럼 동작하는 드라이브로 나타납니다. 파일은 열 때 내려받고, \"공간 확보\"로 용량을 되돌릴 수 있습니다.",
+    "intro": "Enter Space는 클라우드 저장소를 파일 탐색기에 보여 줍니다. Google 드라이브, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB, WebDAV 등(rclone을 통해 약 70개 서비스)을 추가하면 OneDrive처럼 동작하는 드라이브로 나타납니다. 파일은 열 때 내려받고, \"공간 확보\"로 용량을 되돌릴 수 있습니다.",
     "freeHead": "무료이며 충분히 쓸 수 있습니다",
     "free": ["Windows의 클라우드 파일 지원 기반 클라우드 드라이브. 추가 설치가 필요 없습니다.", "드라이브에서 삭제한 파일은 서버에 30일간 보관되며, 삭제된 파일 창에서 복원할 수 있습니다.", "이전 버전을 보관하는 동기화와 백업, 삭제 보호와 예약 기능.", "광고, 계정, 분석, 추적이 없습니다. 서버도 운영하지 않습니다."],
     "packsHead": "선택형 팩",
@@ -93,7 +93,7 @@
   },
   "pt-br": {
     "short": "Suas unidades na nuvem no Explorador de Arquivos, com sincronizações e backups que guardam versões antigas.",
-    "intro": "O Enter Space Light coloca seu armazenamento na nuvem no Explorador de Arquivos. Adicione Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (cerca de 70 serviços funcionam, via rclone) e ele aparece como uma unidade que funciona como o OneDrive: os arquivos são baixados quando você os abre e \"Liberar espaço\" devolve o espaço.",
+    "intro": "O Enter Space coloca seu armazenamento na nuvem no Explorador de Arquivos. Adicione Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (cerca de 70 serviços funcionam, via rclone) e ele aparece como uma unidade que funciona como o OneDrive: os arquivos são baixados quando você os abre e \"Liberar espaço\" devolve o espaço.",
     "freeHead": "GRATUITO E PLENAMENTE ÚTIL",
     "free": ["Unidades na nuvem baseadas no suporte do Windows a arquivos na nuvem, sem nada extra para instalar.", "Arquivos apagados de uma unidade ficam 30 dias no seu servidor, com uma janela de Arquivos excluídos para restaurá-los.", "Sincronizações e backups que guardam versões antigas, com proteção contra exclusões e agendamento.", "Sem anúncios, contas, análises ou rastreamento. Não operamos servidores."],
     "packsHead": "PACKS OPCIONAIS",
@@ -106,7 +106,7 @@
   },
   "zh-cn": {
     "short": "在文件资源管理器中使用云端驱动器，同步和备份会保留旧版本。",
-    "intro": "Enter Space Light 把你的云存储放进文件资源管理器。添加 Google Drive、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB 或 WebDAV（通过 rclone 支持约 70 种服务），它会显示为像 OneDrive 一样工作的驱动器：打开文件时才下载，“释放空间”可收回占用的空间。",
+    "intro": "Enter Space 把你的云存储放进文件资源管理器。添加 Google Drive、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB 或 WebDAV（通过 rclone 支持约 70 种服务），它会显示为像 OneDrive 一样工作的驱动器：打开文件时才下载，“释放空间”可收回占用的空间。",
     "freeHead": "免费，且足够好用",
     "free": ["基于 Windows 云文件支持的云端驱动器，无需另外安装任何东西。", "从驱动器删除的文件会在你的服务器上保留 30 天，并可在“已删除文件”窗口中还原。", "保留旧版本的同步和备份，带删除保护和计划任务。", "没有广告、账号、分析和跟踪。我们不运行任何服务器。"],
     "packsHead": "可选扩展包",

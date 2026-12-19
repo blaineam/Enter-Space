@@ -10,13 +10,13 @@ It also runs **backups and syncs**: every few hours, daily at a set time, at sig
 
 It starts at sign-in, reconnects drives on its own, retries failed uploads and syncs, and tunes rclone for each provider so you don't have to. There is a tray icon and a small settings window. Everything else happens in the file manager you already use.
 
-> Looking for photo, video and music libraries, backups, and the Files app on iPhone, iPad, Mac and Apple TV? That's [Enter Space](https://wemiller.com/apps/enter-space/). Enter Space is the light, free sibling for Windows and Linux.
+> Looking for photo, video and music libraries, backups, and the Files app on iPhone, iPad, Mac and Apple TV? That's [Enter Space](https://wemiller.com/apps/enter-space/). The same Enter Space is available on Windows, Linux and Android.
 
 ## Install
 
 ### Windows 10 and 11 (x64 and Arm)
 
-Download `EnterSpaceLight-<version>-windows-<arch>-setup.exe` from [Releases](https://github.com/blaineam/enter-space/releases) and run it. It installs for your user account and needs no administrator rights. Drives need Windows 10 version 1709 or later and an NTFS system disk.
+Download `EnterSpace-<version>-windows-<arch>-setup.exe` from [Releases](https://github.com/blaineam/enter-space/releases) and run it. It installs for your user account and needs no administrator rights. Drives need Windows 10 version 1709 or later and an NTFS system disk.
 
 The builds aren't code-signed yet, so SmartScreen may warn on first run: choose **More info → Run anyway**, after checking the download against `SHA256SUMS`.
 
@@ -54,15 +54,15 @@ The built-in type is new. It is tested end to end on Windows in CI, but not yet 
 
 ### Linux (x86_64 and arm64)
 
-- **Debian, Ubuntu, Mint, Pop!_OS:** `sudo apt install ./enter-space-light_<version>_amd64.deb`
-- **Fedora, RHEL, openSUSE:** `sudo dnf install ./enter-space-light-<version>.x86_64.rpm`
+- **Debian, Ubuntu, Mint, Pop!_OS:** `sudo apt install ./enter-space_<version>_amd64.deb`
+- **Fedora, RHEL, openSUSE:** `sudo dnf install ./enter-space-<version>.x86_64.rpm`
 - **Anything else:** unpack the `.tar.gz` and run `./install.sh` (installs to `~/.local`, no root). You also need FUSE 3 (`fuse3` on most distros).
 
 Then start **Enter Space** from your app menu.
 
 ### Android 8.0 and later (arm64)
 
-Download `EnterSpaceLight-<version>-android-arm64.apk` from [Releases](https://github.com/blaineam/enter-space/releases) on your phone and open it. It isn't on Google Play: Android asks you to allow installs from your browser or file app. To check that a download is genuine, its signing certificate's SHA-256 is `8E:B7:76:7D:97:DC:A0:FC:98:68:2B:59:30:7C:2F:76:D6:A3:3D:DF:03:F3:5B:B9:83:92:35:31:BB:58:62:E0` (`apksigner verify --print-certs`). Updates are installed the same way; the app doesn't check for them itself.
+Download `EnterSpace-<version>-android-arm64.apk` from [Releases](https://github.com/blaineam/enter-space/releases) on your phone and open it. It isn't on Google Play: Android asks you to allow installs from your browser or file app. To check that a download is genuine, its signing certificate's SHA-256 is `8E:B7:76:7D:97:DC:A0:FC:98:68:2B:59:30:7C:2F:76:D6:A3:3D:DF:03:F3:5B:B9:83:92:35:31:BB:58:62:E0` (`apksigner verify --print-certs`). Updates are installed the same way; the app doesn't check for them itself.
 
 The Android version is new. It has been tested on an Android 15 emulator, not yet widely on real phones.
 
@@ -78,7 +78,7 @@ Android doesn't let an app mount a filesystem, so drives work differently:
 
 - **Android:** uninstall it like any app. This removes its drives, syncs and `rclone.conf`; files on your remotes aren't touched.
 - **Windows:** Settings → Apps → Installed apps → Enter Space → Uninstall. The portable zip: run `esl autostart off` and `esl quit`, then delete the folder.
-- **Linux:** run `esl autostart off` and `esl quit`, then `sudo apt remove enter-space-light` or `sudo dnf remove enter-space-light`. For the tarball, delete `~/.local/bin/esl` and the `enter-space-light` desktop entry and icons under `~/.local/share`.
+- **Linux:** run `esl autostart off` and `esl quit`, then `sudo apt remove enter-space` or `sudo dnf remove enter-space`. For the tarball, delete `~/.local/bin/esl` and the `enter-space-light` desktop entry and icons under `~/.local/share`.
 - Your settings and `rclone.conf` are left in place; delete them by hand if you don't want them.
 
 ## Code signing policy

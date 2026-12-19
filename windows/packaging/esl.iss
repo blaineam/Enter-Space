@@ -24,14 +24,14 @@ AppVerName=Enter Space {#AppVersion}
 AppPublisher=Blaine Miller
 AppPublisherURL=https://wemiller.com/apps/enter-space/
 AppSupportURL=https://github.com/blaineam/enter-space/issues
-DefaultDirName={localappdata}\Programs\Enter Space Light
-DefaultGroupName=Enter Space Light
+DefaultDirName={localappdata}\Programs\Enter Space
+DefaultGroupName=Enter Space
 DisableProgramGroupPage=yes
 ; The Cloud Files API arrived in Windows 10 version 1709.
 MinVersion=10.0.16299
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=EnterSpaceLight-{#AppVersion}-windows-{#Arch}-setup
+OutputBaseFilename=EnterSpace-{#AppVersion}-windows-{#Arch}-setup
 SetupIconFile=..\..\go\assets\app.ico
 UninstallDisplayIcon={app}\EnterSpaceLight.exe
 LicenseFile=..\..\LICENSE
@@ -57,7 +57,7 @@ Source: "..\..\go\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversi
 
 [Icons]
 ; The AppUserModelID lets Windows show sync-failure notifications.
-Name: "{group}\Enter Space Light"; Filename: "{app}\EnterSpaceLight.exe"; Parameters: "open"; AppUserModelID: "EnterSpaceLight"
+Name: "{group}\Enter Space"; Filename: "{app}\EnterSpaceLight.exe"; Parameters: "open"; AppUserModelID: "EnterSpaceLight"
 
 [Run]
 Filename: "{app}\EnterSpaceLight.exe"; Parameters: "run --open"; Description: "Start Enter Space"; Flags: nowait postinstall skipifsilent

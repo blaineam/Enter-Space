@@ -1,4 +1,4 @@
-// Package paths resolves where Enter Space Light keeps its settings, state,
+// Package paths resolves where Enter Space keeps its settings, state,
 // logs and VFS cache on each platform.
 //
 // Everything can be relocated under one directory with ESL_HOME, which the
@@ -13,9 +13,10 @@ import (
 )
 
 // AppName is the human-readable product name.
-const AppName = "Enter Space Light"
+const AppName = "Enter Space"
 
-// dirName is the per-platform folder name.
+// dirName is the per-platform folder name. It is the product's former name
+// on purpose: renaming it would orphan every existing install's settings.
 func dirName() string {
 	if runtime.GOOS == "windows" {
 		return "EnterSpaceLight"

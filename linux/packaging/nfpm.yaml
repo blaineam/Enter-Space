@@ -1,6 +1,6 @@
 # .deb and .rpm packages. Built by .github/workflows/release.yml:
 #   VERSION=1.2.3 ARCH=amd64 BIN=dist/.../esl nfpm package -f packaging/linux/nfpm.yaml -p deb
-name: enter-space-light
+name: enter-space
 arch: ${ARCH}
 platform: linux
 version: ${VERSION}
@@ -15,6 +15,10 @@ description: |
 vendor: Blaine Miller
 homepage: https://github.com/blaineam/enter-space
 license: AGPL-3.0-only
+replaces:
+  - enter-space-light
+conflicts:
+  - enter-space-light
 depends:
   - fuse3
 recommends:

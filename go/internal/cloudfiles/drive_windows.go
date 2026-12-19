@@ -24,7 +24,7 @@ import (
 	"github.com/blaineam/enter-space/go/internal/cloudfiles/engine"
 )
 
-const providerName = "Enter Space Light"
+const providerName = "Enter Space"
 
 // Timing.
 const (
@@ -803,7 +803,7 @@ func (d *drive) delete(ev cfapi.Event, rel string, inside bool) {
 	case ev.Flags&cfapi.DeleteIsUndelete != 0:
 		d.engine.Undelete(rel)
 	case rel == "":
-		err = errors.New("disconnect the drive in Enter Space Light instead of deleting its folder")
+		err = errors.New("disconnect the drive in Enter Space instead of deleting its folder")
 	default:
 		ctx, cancel := context.WithTimeout(d.ctx, answerWithin)
 		defer cancel()
@@ -859,7 +859,7 @@ func (d *drive) rename(ev cfapi.Event, rel string, inside bool) {
 	case !inside: // moved in from outside: the next push uploads it
 	case d.folder.isOurs(rel):
 	case rel == "":
-		err = errors.New("disconnect the drive in Enter Space Light instead of moving its folder")
+		err = errors.New("disconnect the drive in Enter Space instead of moving its folder")
 	case toInside:
 		err = d.engine.Rename(ctx, rel, to, isDir)
 	default:

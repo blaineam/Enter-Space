@@ -1,4 +1,4 @@
-Enter Space Light place votre stockage cloud dans l’app Fichiers. Ajoutez un compte Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (environ 70 services fonctionnent via rclone) et il apparaît comme un disque dans Fichiers et dans les écrans d’ouverture et d’enregistrement des autres apps.
+Enter Space place votre stockage cloud dans l’app Fichiers. Ajoutez un compte Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB ou WebDAV (environ 70 services fonctionnent via rclone) et il apparaît comme un disque dans Fichiers et dans les écrans d’ouverture et d’enregistrement des autres apps.
 
 DES DISQUES DANS L’APP FICHIERS
 • Ouvrez, modifiez et enregistrez des fichiers cloud depuis toute app qui utilise le sélecteur de fichiers d’Android.
@@ -32,4 +32,4 @@ BON À SAVOIR
 • Autorisez « Exécuter sans restrictions de batterie » pour que les sauvegardes planifiées tournent à l’heure. Certains fabricants arrêtent quand même les apps en arrière-plan.
 • L’app est pour l’instant en anglais.
 
-Enter Space Light est la version allégée et gratuite d’Enter Space pour iPhone, iPad, Mac et Apple TV.
+Enter Space existe aussi pour iPhone, iPad, Mac et Apple TV.

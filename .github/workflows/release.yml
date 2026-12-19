@@ -53,7 +53,7 @@ jobs:
             & $iscc "/DAppVersion=$v" "/DArch=$arch" "/DSrc=$src" "/O$((Resolve-Path out).Path)" windows/packaging/esl.iss
             if ($LASTEXITCODE -ne 0) { throw "iscc failed for $arch" }
             Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.txt, README.md $src
-            Compress-Archive -Path "$src\*" -DestinationPath "out/EnterSpaceLight-$v-windows-$arch-portable.zip"
+            Compress-Archive -Path "$src\*" -DestinationPath "out/EnterSpace-$v-windows-$arch-portable.zip"
           }
           Get-ChildItem out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" android/scripts/build-android.sh "${GITHUB_REF_NAME}" release
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/EnterSpaceLight-${GITHUB_REF_NAME#v}-android-arm64.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "out/EnterSpace-${GITHUB_REF_NAME#v}-android-arm64.apk"
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/*.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

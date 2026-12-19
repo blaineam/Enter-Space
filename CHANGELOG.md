@@ -4,10 +4,12 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## Unreleased (v8.0.0)
 
+- Rename: the Windows, Linux and Android apps are now simply **Enter Space**, the same name as on Apple (they were "Enter Space Light"). New name in the window titles, Start menu and installer, the Microsoft Store package and listings (all 9 languages), the Android app and Play listing, the Linux package (`enter-space`, which replaces `enter-space-light`) and every release file name (`EnterSpace-<version>-…`). Unchanged on purpose so existing installs keep working: the Store package identity, the settings and data folders, the sign-in (Run) entry, the keychain item, the licensing product id and the Android package id.
+
 - Apple security fixes: SSH key passphrases now use PBKDF2-HMAC-SHA256 (600,000 rounds, random salt) in a versioned format, and keys saved earlier still unlock and are upgraded to the new format the first time they are unlocked; the TMDB API key is stored only in the iCloud Keychain, never in app-group defaults or iCloud key-value storage (older values migrate automatically). Tests for the passphrase format and legacy fallback.
 - Apple code-scanning fixes: a File Provider version component over the system limit is now cut by bytes, so non-ASCII text can no longer exceed it; Doppel refuses a listing entry with a `..` component instead of following it outside an alias folder. Tests for both.
 - Code-scanning fixes: least-privilege `permissions` on the Apple core and notices workflows; fake-remote copy confined to its destination root; `StartAsync` bounds its parameter count; daemon login cookie is `Secure` over TLS or `X-Forwarded-Proto: https`; fpe-test failure pages escape the exception text; scrypt key-cache filenames now use PBKDF2 (existing cached keys are recomputed once).
-- One repository for every platform, under the AGPL-3.0: `apple/`, `go/` (the engine shared by Windows, Linux and Android), `windows/`, `linux/`, `android/`. Each platform has its own CI, run only when its folder changes; one version number (8.0.0) covers every platform. The Go module path is now `github.com/blaineam/enter-space/go`. Enter Space Light is now simply Enter Space on every platform (the Windows data folder, settings and Store identity keep their old names so nothing is lost on update). Earlier entries below are from the Windows, Linux and Android editions' own version history.
+- One repository for every platform, under the AGPL-3.0: `apple/`, `go/` (the engine shared by Windows, Linux and Android), `windows/`, `linux/`, `android/`. Each platform has its own CI, run only when its folder changes; one version number (8.0.0) covers every platform. The Go module path is now `github.com/blaineam/enter-space/go`. Enter Space is now simply Enter Space on every platform (the Windows data folder, settings and Store identity keep their old names so nothing is lost on update). Earlier entries below are from the Windows, Linux and Android editions' own version history.
 
 
 - Free tier (owner decision 2026-12-14, same on Apple, Windows, Linux and Android): the free app is a single-remote cloud mount. It works with **one storage account** (any number of encryption and alias layers on it), and up to two saved manual copy, sync or move jobs between that account and local folders (more jobs are paid), each run by hand at most once a day (more often is paid). A second account, versioned backups (paid "sync") and everything that runs by itself, meaning interval, daily, at-start and drive-plugged-in runs (paid "automation"), are paid features. They are optional; paid licences unlock all of them, and reading, downloading and Time Portal restores stay free. The free account can be changed once a day, and deleting it does not free the choice for a day. If a subscription is not renewed, one storage account stays usable (the first, unless you choose; changeable once a day), the others are hidden and remembered, a banner explains it, and renewing brings them back. **Everything you have already set up keeps working**: drives and jobs that exist when this version first starts are kept as they are (they cannot be pointed at a new account or gain a schedule). The Google Play build is the free tier only, with no purchase and no licence entry. Rules and tests in `internal/entitle`; the gap map, the open-source note and the owner decisions are in `docs/FREE-TIER.md`.
@@ -36,7 +38,7 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## [0.2.3] - 2026-12-09
 
-- New: **Open source licenses**, with the full license text of every library Enter Space Light uses, in the app and in every download (Windows, Linux and Android). The list is generated from the dependency files and checked on every build.
+- New: **Open source licenses**, with the full license text of every library Enter Space uses, in the app and in every download (Windows, Linux and Android). The list is generated from the dependency files and checked on every build.
 - Security hardening: restoring a backup now refuses any file whose recorded path is absolute or contains `..`, so a tampered backup listing on the destination cannot write outside the restore folder.
 - Security hardening: the local control page accepts cross-origin hints only from its own port, drive names `.` and `..` are rejected, and GitHub Actions are pinned to commit hashes.
 
@@ -50,7 +52,7 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## [0.2.1] - 2026-11-27
 
-- Fixed (Linux): Enter Space Light could freeze for good if a sync or backup used one of its own drive folders as the source or destination. Once frozen, it couldn't be closed, not even with `kill -9`. This could happen in every earlier version. It comes from how Go and the FUSE library work together, so the Linux build now uses a small patched copy of `bazil.org/fuse` (see `third_party/bazil-fuse/ENTER-SPACE-LIGHT.md`).
+- Fixed (Linux): Enter Space could freeze for good if a sync or backup used one of its own drive folders as the source or destination. Once frozen, it couldn't be closed, not even with `kill -9`. This could happen in every earlier version. It comes from how Go and the FUSE library work together, so the Linux build now uses a small patched copy of `bazil.org/fuse` (see `third_party/bazil-fuse/ENTER-SPACE-LIGHT.md`).
 - The Windows and Android apps work the same as in 0.2.0. Linux users should update.
 
 ## [0.2.0] - 2026-11-26
@@ -64,7 +66,7 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## [0.1.1] - 2026-11-25
 
-- Fixed (Windows): drives set to an automatic letter never connected on a PC with a disconnected network drive ("failed to mount FUSE fs: mount stopped before calling Init"). The disconnected drive's letter, usually Z:, looked free, so the app tried it again and again. Enter Space Light now picks the letter itself, skips every letter Windows already has (including disconnected and remembered network drives), and tries another letter if one fails.
+- Fixed (Windows): drives set to an automatic letter never connected on a PC with a disconnected network drive ("failed to mount FUSE fs: mount stopped before calling Init"). The disconnected drive's letter, usually Z:, looked free, so the app tried it again and again. Enter Space now picks the letter itself, skips every letter Windows already has (including disconnected and remembered network drives), and tries another letter if one fails.
 
 ## [0.1.0] - 2026-11-24
 

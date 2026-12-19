@@ -1,4 +1,4 @@
-Enter Space Light 把你的云存储放进“文件”应用。添加 Google 云端硬盘、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB 或 WebDAV 账户（通过 rclone 支持约 70 种服务），它就会作为一个磁盘出现在“文件”应用以及其他应用的打开和保存界面中。
+Enter Space 把你的云存储放进“文件”应用。添加 Google 云端硬盘、OneDrive、Dropbox、Amazon S3、Backblaze B2、SFTP、SMB 或 WebDAV 账户（通过 rclone 支持约 70 种服务），它就会作为一个磁盘出现在“文件”应用以及其他应用的打开和保存界面中。
 
 “文件”应用里的磁盘
 • 在任何使用 Android 文件选择器的应用中，打开、编辑并保存云端文件。
@@ -32,4 +32,4 @@ Enter Space Light 把你的云存储放进“文件”应用。添加 Google 云
 • 请允许“不受电池限制地运行”，以便定时备份准时执行。部分手机厂商仍会停止后台应用。
 • 目前应用界面仅有英文。
 
-Enter Space Light 是适用于 iPhone、iPad、Mac 和 Apple TV 的 Enter Space 的轻量免费版本。
+Enter Space 也提供 iPhone、iPad、Mac 和 Apple TV 版本。

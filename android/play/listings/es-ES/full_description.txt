@@ -1,4 +1,4 @@
-Enter Space Light lleva tu almacenamiento en la nube a la app Archivos. Añade una cuenta de Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (unos 70 servicios funcionan mediante rclone) y aparecerá como una unidad en Archivos y en las pantallas de abrir y guardar de otras apps.
+Enter Space lleva tu almacenamiento en la nube a la app Archivos. Añade una cuenta de Google Drive, OneDrive, Dropbox, Amazon S3, Backblaze B2, SFTP, SMB o WebDAV (unos 70 servicios funcionan mediante rclone) y aparecerá como una unidad en Archivos y en las pantallas de abrir y guardar de otras apps.
 
 UNIDADES EN LA APP ARCHIVOS
 • Abre, edita y guarda archivos de la nube desde cualquier app que use el selector de archivos de Android.
@@ -32,4 +32,4 @@ CONVIENE SABER
 • Permite «Ejecutar sin restricciones de batería» para que las copias programadas se hagan a tiempo. Algunos fabricantes detienen las apps en segundo plano igualmente.
 • Por ahora la app está en inglés.
 
-Enter Space Light es la versión ligera y gratuita de Enter Space para iPhone, iPad, Mac y Apple TV.
+Enter Space también está disponible para iPhone, iPad, Mac y Apple TV.

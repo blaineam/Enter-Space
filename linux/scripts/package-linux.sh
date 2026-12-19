@@ -20,6 +20,6 @@ for arch in amd64 arm64; do
   mkdir -p "$dir/icons"
   cp assets/icon-*.png "$dir/icons/"
   cp "$REPO/linux/packaging/install.sh" "$REPO/linux/packaging/enter-space-light.desktop" "$REPO/LICENSE" NOTICE THIRD_PARTY_NOTICES.txt "$REPO/docs/DESKTOP-AND-ANDROID.md" "$dir/"
-  tar -C "$REPO/dist" -czf "$REPO/out/EnterSpaceLight-$V-linux-$arch.tar.gz" "esl-$V-linux-$arch"
+  tar -C "$REPO/dist" -czf "$REPO/out/EnterSpace-$V-linux-$arch.tar.gz" "esl-$V-linux-$arch"
 done
 ls -l "$REPO/out"

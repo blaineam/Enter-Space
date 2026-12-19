@@ -11,6 +11,8 @@ import (
 
 const account = "rclone.conf"
 
+// The keychain service names keep the product's former name: renaming them
+// would lose the stored rclone.conf password of every existing install.
 // service keeps a sandbox's password apart from the real one.
 func service() string {
 	if h := paths.Home(); h != "" {

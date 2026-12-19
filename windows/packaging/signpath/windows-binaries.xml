@@ -9,7 +9,7 @@
     <parameter name="productVersion" required="true" />
   </parameters>
   <zip-file>
-    <pe-file-set product-name="Enter Space Light" product-version="${productVersion}">
+    <pe-file-set product-name="Enter Space" product-version="${productVersion}">
       <include path="amd64/esl.exe" />
       <include path="amd64/EnterSpaceLight.exe" />
       <include path="arm64/esl.exe" />
