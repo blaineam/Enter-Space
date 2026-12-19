@@ -99,6 +99,7 @@ func (d *Daemon) routes() http.Handler {
 	api.HandleFunc("POST /api/forget-password", d.forgetPassword)
 
 	api.HandleFunc("GET /api/ls", d.ls)
+	api.HandleFunc("POST /api/link", d.postLink)
 	api.HandleFunc("GET /api/log", d.logTail)
 	api.HandleFunc("POST /api/open-log", func(w http.ResponseWriter, _ *http.Request) {
 		_ = desktop.OpenFolder(paths.LogDir())

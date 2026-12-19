@@ -18,7 +18,7 @@ Legend: **Done** built and tested. **Part** some of it. **Gap** not built. **n/a
 | 10 | Versioned backups, backup wizard, Time Portal browse and restore | Done (wizard, portal, restore) | Done | |
 | 11 | Theater, Music, Photos (library apps), Doppel, Space Inspector | Packs, per `PACKS-PARITY.md` (Photos ~45%, Music ~65%) | Part | P1: Photos restore/offline, Music tag editing |
 | 12 | Offline "keep downloaded" | Cloud Files pin / Android DocumentsProvider cache; no explicit UI | Gap | P1 |
-| 13 | Public links (share a file) | `rclone link` works through `esl rclone`; no UI | Gap | P1 |
+| 13 | Public links (share a file) | `POST /api/link` (rclone public link, free-account rule applies) and a Get link button per remote | Done (this change); the UI wants a Hank/CI click-through | P1 |
 | 14 | Serve (local web/WebDAV/S3 server) | `esl rclone serve` works; no UI | Gap | P2 |
 | 15 | Bulk rename, file locking, file versioning actions | Not exposed (a file manager owns these on desktop) | n/a / P3 | P3 |
 | 16 | Code editor + Git, SSH key manager, Git mirror | Desktop has real editors and git | n/a | |

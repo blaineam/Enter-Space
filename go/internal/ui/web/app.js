@@ -276,6 +276,7 @@ function renderRemotes() {
       h('div', { class: 'actions' },
         fa.button,
         h('button', { onclick: () => driveDialog(null, r.name + ':') }, 'Add drive'),
+        h('button', { class: 'link', onclick: () => linkDialog(r.name) }, 'Get link'),
         h('button', { class: 'link', onclick: () => reconnectRemote(r) }, 'Reconnect'),
         h('button', { class: 'link danger', onclick: () => deleteRemote(r.name, used) }, 'Delete'))));
   }

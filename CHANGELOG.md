@@ -4,6 +4,8 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## Unreleased (v8.0.0)
 
+- Windows, Linux and Android: **Get link** on each remote makes a public share link for a file or folder (like Share link on Apple) on storage that supports it. The one-free-account rule applies; Go test covers the free, paid and unsupported cases.
+
 - Windows, Linux and Android: the settings window now shows which storage account is the free one, lets you switch it (once a day, with the wait shown), and labels what is paid (and optional) in the sync dialog. New `docs/PARITY.md` lists what the Apple app has that these apps still lack, in priority order.
 
 - Rename: the Windows, Linux and Android apps are now simply **Enter Space**, the same name as on Apple (they were "Enter Space Light"). New name in the window titles, Start menu and installer, the Microsoft Store package and listings (all 9 languages), the Android app and Play listing, the Linux package (`enter-space`, which replaces `enter-space-light`) and every release file name (`EnterSpace-<version>-…`). Unchanged on purpose so existing installs keep working: the Store package identity, the settings and data folders, the sign-in (Run) entry, the keychain item, the licensing product id and the Android package id.

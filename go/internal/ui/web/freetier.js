@@ -55,3 +55,22 @@ function labelPaidInSyncDialog(form) {
     if (lg) lg.append(paidTag());
   }
 }
+
+// "Get a link": a public share link for a file or folder, like Share link on Apple.
+function linkDialog(remoteName) {
+  const path = h('input', { placeholder: 'Documents/report.pdf', required: true, spellcheck: 'false', autocomplete: 'off' });
+  const result = h('input', { readonly: true, class: 'hidden', 'aria-label': 'Link' });
+  const go = h('button', { class: 'primary', type: 'submit' }, 'Get link');
+  const { err, form } = openDialog('Get a link on ' + remoteName, [
+    field('Path of the file or folder', path, 'Anyone with the link can open it. Not every kind of storage can make one.'),
+    result,
+  ], [go]);
+  form.onsubmit = async (e) => {
+    e.preventDefault(); err.textContent = ''; go.disabled = true;
+    try {
+      const r = await api('POST', '/api/link', { fs: remoteName + ':', path: path.value.trim() });
+      result.value = r.url; result.classList.remove('hidden'); result.select();
+      try { await navigator.clipboard.writeText(r.url); toast('Link copied'); } catch { /* the field is selected for copying */ }
+    } catch (x) { err.textContent = x.message; } finally { go.disabled = false; }
+  };
+}
