@@ -261,7 +261,7 @@ function renderRemotes() {
   $('edit-conf').disabled = S.config.encrypted;
   $('edit-conf').title = S.config.encrypted ? (isDroid() ? 'An encrypted rclone.conf can’t be edited here' : 'Encrypted configs are edited with: esl rclone config') : '';
   if (isDroid()) $('conf-path').textContent = 'Your remotes are kept in rclone.conf in this app’s private storage' + (S.config.encrypted ? ' (encrypted)' : '') + '. To bring your own, paste it into Edit rclone.conf.';
-  const list = $('remote-list'); fill(list);
+  const list = $('remote-list'); fill(list, freeTierNote());
   if (S.config.locked) { list.append(h('div', { class: 'empty' }, h('strong', {}, 'Locked'), 'Unlock rclone.conf above to see your remotes.')); return; }
   if (!S.config.remotes.length) {
     list.append(h('div', { class: 'empty' }, h('strong', {}, 'No remotes yet'), 'A remote is a cloud account or server: Google Drive, OneDrive, Dropbox, S3, B2, SFTP, SMB, WebDAV and about 70 more.'));
@@ -269,10 +269,12 @@ function renderRemotes() {
   }
   for (const r of S.config.remotes) {
     const used = S.mounts.filter((m) => m.remote.split(':')[0] === r.name).length + S.jobs.filter((j) => j.source.split(':')[0] === r.name || j.dest.split(':')[0] === r.name).length;
+    const fa = freeAccountControls(r);
     list.append(h('div', { class: 'item' },
       h('span', { class: 'dot ok' }),
-      h('div', {}, h('div', { class: 'title' }, r.name), h('div', { class: 'sub' }, r.type + (r.backend && r.backend !== r.type ? ' over ' + r.backend : '') + (used ? ` · used by ${used}` : ''))),
+      h('div', {}, h('div', { class: 'title' }, r.name, fa.badge), h('div', { class: 'sub' }, r.type + (r.backend && r.backend !== r.type ? ' over ' + r.backend : '') + (used ? ` · used by ${used}` : ''))),
       h('div', { class: 'actions' },
+        fa.button,
         h('button', { onclick: () => driveDialog(null, r.name + ':') }, 'Add drive'),
         h('button', { class: 'link', onclick: () => reconnectRemote(r) }, 'Reconnect'),
         h('button', { class: 'link danger', onclick: () => deleteRemote(r.name, used) }, 'Delete'))));
@@ -549,6 +551,7 @@ function syncDialog(j) {
       if (await act(() => api('DELETE', `/api/jobs/${j.id}`), 'Sync deleted')) closeDialog();
     } }, 'Delete'),
     save]);
+  labelPaidInSyncDialog(form);
   form.onsubmit = async (e) => {
     e.preventDefault(); err.textContent = '';
     let options;
