@@ -217,9 +217,14 @@ func (w *slowWriter) Write(p []byte) (int, error) {
 				}
 			}
 		}
+		// Count before writing: once the client has the bytes it may read Stats
+		// immediately, so counting afterwards races with the final chunk.
+		w.s.sent.Add(int64(len(chunk)))
 		n, err := w.ResponseWriter.Write(chunk)
 		total += n
-		w.s.sent.Add(int64(n))
+		if n < len(chunk) {
+			w.s.sent.Add(-int64(len(chunk) - n))
+		}
 		if err != nil {
 			return total, err
 		}
