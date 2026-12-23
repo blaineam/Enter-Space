@@ -10,7 +10,7 @@
     "priceLine": "In-app purchases (optional, handled by Stripe in your browser): {PRICES}. You always see the price on the checkout page before you pay.",
     "features": ["Cloud drives in File Explorer, built on the cloud files support in Windows", "Deleted files kept for 30 days, with restore", "Syncs and backups that keep old versions", "Free for everyday use: no ads, accounts or tracking", "Optional packs: Photos, Music, Theater, Doppel, Space Inspector"],
     "captions": ["Drives in File Explorer", "Syncs and backups", "Optional packs"],
-    "keywords": ["cloud drive", "rclone", "google drive", "onedrive", "backup", "sync", "s3"],
+    "keywords": ["cloud drive", "cloud storage", "file sync", "backup", "network drive"],
     "notes": "Windows edition: one optional plan unlocks Photos, Music, Theater, Doppel and Space Inspector."
   },
   "de": {
@@ -23,7 +23,7 @@
     "priceLine": "In-App-Käufe (optional, über Stripe in deinem Browser): {PRICES}. Den Preis siehst du immer auf der Bezahlseite, bevor du zahlst.",
     "features": ["Cloud-Laufwerke im Datei-Explorer, auf Basis der Cloud-Dateien-Unterstützung von Windows", "Gelöschte Dateien 30 Tage aufbewahrt, mit Wiederherstellung", "Synchronisierung und Backups mit alten Versionen", "Kostenlos für den Alltag: keine Werbung, Konten oder Tracking", "Optionale Packs: Fotos, Musik, Theater, Doppel, Space Inspector"],
     "captions": ["Laufwerke im Datei-Explorer", "Synchronisierung und Backups", "Optionale Packs"],
-    "keywords": ["Cloud-Laufwerk", "rclone", "Google Drive", "OneDrive", "Backup", "Sync", "S3"],
+    "keywords": ["Cloud-Laufwerk", "Cloud-Speicher", "Synchronisierung", "Backup", "Netzlaufwerk"],
     "notes": "Windows-Ausgabe: ein optionaler Tarif schaltet Fotos, Musik, Theater, Doppel und Space Inspector frei."
   },
   "es": {
@@ -36,7 +36,7 @@
     "priceLine": "Compras dentro de la app (opcionales, gestionadas por Stripe en tu navegador): {PRICES}. Siempre ves el precio en la página de pago antes de pagar.",
     "features": ["Unidades en la nube en el Explorador, basadas en la compatibilidad de Windows con archivos en la nube", "Archivos eliminados conservados 30 días, con restauración", "Sincronizaciones y copias que conservan versiones antiguas", "Gratis para el uso diario: sin anuncios, cuentas ni seguimiento", "Packs opcionales: Fotos, Música, Cine, Doppel, Space Inspector"],
     "captions": ["Unidades en el Explorador", "Sincronizaciones y copias", "Packs opcionales"],
-    "keywords": ["unidad en la nube", "rclone", "google drive", "onedrive", "copia de seguridad", "sincronizar", "s3"],
+    "keywords": ["nube", "almacenamiento", "sincronizar archivos", "copia de seguridad"],
     "notes": "Edición para Windows: un plan opcional desbloquea Fotos, Música, Cine, Doppel y Space Inspector."
   },
   "fr": {
@@ -49,7 +49,7 @@
     "priceLine": "Achats intégrés (facultatifs, gérés par Stripe dans votre navigateur) : {PRICES}. Le prix s’affiche toujours sur la page de paiement avant de payer.",
     "features": ["Lecteurs cloud dans l’Explorateur, reposant sur la prise en charge des fichiers cloud de Windows", "Fichiers supprimés conservés 30 jours, avec restauration", "Synchronisations et sauvegardes qui gardent les anciennes versions", "Gratuit au quotidien : sans publicité, compte ni pistage", "Packs facultatifs : Photos, Musique, Cinéma, Doppel, Space Inspector"],
     "captions": ["Lecteurs dans l’Explorateur", "Synchronisations et sauvegardes", "Packs facultatifs"],
-    "keywords": ["disque cloud", "rclone", "google drive", "onedrive", "sauvegarde", "synchronisation", "s3"],
+    "keywords": ["disque cloud", "stockage cloud", "synchronisation", "sauvegarde", "disque réseau"],
     "notes": "Édition Windows : une formule facultative débloque Photos, Musique, Cinéma, Doppel et Space Inspector."
   },
   "it": {
@@ -62,7 +62,7 @@
     "priceLine": "Acquisti in app (facoltativi, gestiti da Stripe nel browser): {PRICES}. Il prezzo è sempre visibile nella pagina di pagamento prima di pagare.",
     "features": ["Unità cloud in Esplora file, basate sul supporto di Windows per i file cloud", "File eliminati conservati 30 giorni, con ripristino", "Sincronizzazioni e backup che conservano le versioni precedenti", "Gratis per l'uso quotidiano: senza pubblicità, account o tracciamento", "Pack facoltativi: Foto, Musica, Cinema, Doppel, Space Inspector"],
     "captions": ["Unità in Esplora file", "Sincronizzazioni e backup", "Pack facoltativi"],
-    "keywords": ["unità cloud", "rclone", "google drive", "onedrive", "backup", "sincronizzazione", "s3"],
+    "keywords": ["unità cloud", "archiviazione cloud", "sincronizzazione", "backup", "unità di rete"],
     "notes": "Edizione Windows: un piano facoltativo sblocca Foto, Musica, Cinema, Doppel e Space Inspector."
   },
   "ja": {
@@ -75,7 +75,7 @@
     "priceLine": "アプリ内課金（任意、ブラウザーで Stripe が処理）：{PRICES}。お支払い前に、決済ページで必ず価格が表示されます。",
     "features": ["エクスプローラー内のクラウドドライブ（Windows のクラウドファイル機能）", "削除したファイルを 30 日間保管し、復元可能", "古い版を残す同期とバックアップ", "日常利用は無料：広告・アカウント・トラッキングなし", "任意のパック：写真、音楽、シアター、Doppel、Space Inspector"],
     "captions": ["エクスプローラー内のドライブ", "同期とバックアップ", "任意のパック"],
-    "keywords": ["クラウドドライブ", "rclone", "Google ドライブ", "OneDrive", "バックアップ", "同期", "S3"],
+    "keywords": ["クラウドドライブ", "クラウドストレージ", "ファイル同期", "バックアップ", "ネットワークドライブ"],
     "notes": "Windows 版：任意のプランで写真、音楽、シアター、Doppel、Space Inspector が使えます。"
   },
   "ko": {
@@ -88,7 +88,7 @@
     "priceLine": "앱 내 구매(선택 사항, 브라우저에서 Stripe가 처리): {PRICES}. 결제 전에 결제 페이지에서 항상 가격을 확인할 수 있습니다.",
     "features": ["파일 탐색기의 클라우드 드라이브, Windows 클라우드 파일 지원 기반", "삭제한 파일 30일 보관 및 복원", "이전 버전을 보관하는 동기화와 백업", "일상 사용은 무료: 광고, 계정, 추적 없음", "선택형 팩: 사진, 음악, 시어터, Doppel, Space Inspector"],
     "captions": ["파일 탐색기의 드라이브", "동기화와 백업", "선택형 팩"],
-    "keywords": ["클라우드 드라이브", "rclone", "구글 드라이브", "OneDrive", "백업", "동기화", "S3"],
+    "keywords": ["클라우드 드라이브", "클라우드 저장소", "파일 동기화", "백업", "네트워크 드라이브"],
     "notes": "Windows 버전: 선택형 요금제 하나로 사진, 음악, 시어터, Doppel, Space Inspector를 사용할 수 있습니다."
   },
   "pt-br": {
@@ -101,7 +101,7 @@
     "priceLine": "Compras no app (opcionais, processadas pela Stripe no navegador): {PRICES}. Você sempre vê o preço na página de pagamento antes de pagar.",
     "features": ["Unidades na nuvem no Explorador, baseadas no suporte do Windows a arquivos na nuvem", "Arquivos excluídos guardados por 30 dias, com restauração", "Sincronizações e backups que guardam versões antigas", "Gratuito no dia a dia: sem anúncios, contas ou rastreamento", "Packs opcionais: Fotos, Música, Cinema, Doppel, Space Inspector"],
     "captions": ["Unidades no Explorador", "Sincronizações e backups", "Packs opcionais"],
-    "keywords": ["unidade na nuvem", "rclone", "google drive", "onedrive", "backup", "sincronizar", "s3"],
+    "keywords": ["nuvem", "armazenamento em nuvem", "sincronizar arquivos", "backup"],
     "notes": "Edição para Windows: um plano opcional libera Fotos, Música, Cinema, Doppel e Space Inspector."
   },
   "zh-cn": {
@@ -114,7 +114,7 @@
     "priceLine": "应用内购买（可选，在浏览器中由 Stripe 处理）：{PRICES}。付款前，结账页面始终会显示价格。",
     "features": ["文件资源管理器中的云端驱动器，基于 Windows 云文件支持", "已删除文件保留 30 天，可还原", "保留旧版本的同步和备份", "日常使用免费：无广告、账号或跟踪", "可选扩展包：照片、音乐、影院、Doppel、Space Inspector"],
     "captions": ["文件资源管理器中的驱动器", "同步和备份", "可选扩展包"],
-    "keywords": ["云盘", "rclone", "谷歌云端硬盘", "OneDrive", "备份", "同步", "S3"],
+    "keywords": ["云存储", "云端文件", "文件同步", "备份", "网络驱动器"],
     "notes": "Windows 版：一个可选方案即可解锁照片、音乐、影院、Doppel 和 Space Inspector。"
   }
 }
