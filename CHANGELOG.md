@@ -4,6 +4,8 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## Unreleased (v8.0.0)
 
+- Security: Windows, Linux and Android are now built with Go 1.27.5, which fixes standard-library flaws in HTTP, multipart and JSON handling.
+
 - Windows, Linux and Android: **Get link** on each remote makes a public share link for a file or folder (like Share link on Apple) on storage that supports it. The one-free-account rule applies; Go test covers the free, paid and unsupported cases.
 
 - Windows, Linux and Android: the settings window now shows which storage account is the free one, lets you switch it (once a day, with the wait shown), and labels what is paid (and optional) in the sync dialog. New `docs/PARITY.md` lists what the Apple app has that these apps still lack, in priority order.

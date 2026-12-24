@@ -1,6 +1,6 @@
 module github.com/blaineam/enter-space/go
 
-go 1.27.4
+go 1.27.5
 
 require (
 	bazil.org/fuse v0.0.0-20230120002735-62a210ff1fd5
