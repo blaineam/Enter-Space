@@ -36,6 +36,14 @@ RCLONE_VERSION="$(go list -m -f '{{.Version}}' github.com/rclone/rclone)"
 PKG=github.com/blaineam/enter-space/go
 LDFLAGS="-s -w -X $PKG/internal/version.Version=$VERSION -X $PKG/internal/version.Commit=$COMMIT -X github.com/rclone/rclone/fs.Version=$RCLONE_VERSION"
 
+# The end-to-end test unlocks the paid features with a licence it signs itself.
+TAGS=""
+if [ -n "${ESL_TEST_LICENSE_PUBKEY:-}" ]; then
+  [ "$TYPE" = debug ] || { echo "ESL_TEST_LICENSE_PUBKEY is for debug builds only" >&2; exit 1; }
+  TAGS=esltest
+  LDFLAGS="$LDFLAGS -X $PKG/internal/license.testPublicKey=$ESL_TEST_LICENSE_PUBKEY"
+fi
+
 # Start from empty build output. In a folder that a file-sync service watches
 # (iCloud Drive), it can gain "name 2.jar" copies that break the next build
 # with duplicate classes.
@@ -43,7 +51,7 @@ rm -rf "$REPO/android/app/build"
 mkdir -p "$REPO/android/app/libs"
 # 16 KB page alignment: required by newer devices, harmless elsewhere.
 CGO_LDFLAGS="-Wl,-z,max-page-size=16384" gomobile bind \
-  -target="$ABIS" -androidapi 26 -trimpath -ldflags "$LDFLAGS" \
+  -target="$ABIS" -androidapi 26 -trimpath ${TAGS:+-tags "$TAGS"} -ldflags "$LDFLAGS" \
   -javapkg io.github.blaineam.esl -o "$REPO/android/app/libs/engine.aar" ./mobile
 rm -f "$REPO/android/app/libs/engine-sources.jar"
 

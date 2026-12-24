@@ -162,10 +162,20 @@ def test_backup(dev, api, served):
     setup = api.call("GET", "/api/backup/setup")
     check(setup["home"] == "/storage/emulated/0" and setup["os"] == "android", f"wizard setup: {setup['home']}")
     check([g["id"] for g in setup["groups"]][:2] == ["system", "temp"], "wrong skip lists")
-    job = api.call("POST", "/api/jobs", {
+    wanted = {
         "name": "Phone backup", "kind": "sync", "enabled": True, "source": src, "dest": "e2edav:Backup/Phone",
         "triggers": {"daily": "02:30"},
-        "backup": {"template": "folder", "retentionDays": 30, "excludeGroups": ["system", "temp"]}})
+        "backup": {"template": "folder", "retentionDays": 30, "excludeGroups": ["system", "temp"]}}
+    # A scheduled, versioned backup is paid: the free app must refuse it.
+    try:
+        api.call("POST", "/api/jobs", wanted)
+    except RuntimeError as e:
+        check(": 402 " in str(e) and '"paywall":true' in str(e), f"free app's refusal: {e}")
+    else:
+        check(False, "the free app accepted a scheduled backup")
+    check(os.environ.get("ESL_TEST_LICENSE"), "set ESL_TEST_LICENSE (android-qa.sh mints one)")
+    api.call("PUT", "/api/license", {"key": os.environ["ESL_TEST_LICENSE"]})
+    job = api.call("POST", "/api/jobs", wanted)
     jid, bid = job["id"], job["backup"]["id"]
     api.run_job(jid)
     dest = os.path.join(served, "Backup", "Phone")
