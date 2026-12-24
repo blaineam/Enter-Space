@@ -4,6 +4,12 @@ All notable changes to Enter Space Light. Versions follow [Semantic Versioning](
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-24
+
+- Security: rclone 1.76.1, which fixes the security advisories published on 2026-12-09 (including a server being able to inject settings into the saved configuration with some storage types).
+- Security: built with Go 1.27.5 and newer `golang.org/x/net`, which fix flaws in HTTP, multipart and JSON handling.
+- Other libraries that rclone 1.76.1 and these fixes require are updated too.
+
 ## [0.3.0] - 2026-12-10
 
 - New (Windows): drives now use the **cloud files support built into Windows** by default, the same feature OneDrive uses. There is no driver to install, no permission prompt during setup, and no third-party licence involved. A drive is still a drive letter, or a folder if you prefer.
