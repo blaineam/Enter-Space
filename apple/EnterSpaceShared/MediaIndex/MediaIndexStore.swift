@@ -399,23 +399,13 @@ public actor MediaIndexStore: MediaIndexQuerying {
     /// Canonical on-device location: app group container so a future
     /// widget/extension consumer can share it; never synced (see header).
     ///
-    /// tvOS: only Library/Caches is writable on REAL hardware — the app-group
-    /// container ROOT and Application Support are read-only (the simulator is
-    /// permissive, which hid this; same rule Logger.swift documents). The
-    /// group container's own Library/Caches subdir IS writable, so the DB
-    /// lives there on TV. Purgeable is fine: the TV never scans, it re-pulls
-    /// everything from the remotes' `.enterspace/media-index/` slices.
+    /// tvOS: the app cannot create folders in the App Group container on real
+    /// hardware, so the DB lives in the app's own Caches (`TVStorage`).
+    /// Purgeable is fine: the TV re-pulls everything from the remotes'
+    /// `.enterspace/media-index/` slices.
     public nonisolated static func defaultURL() -> URL {
         #if os(tvOS)
-        let base: URL
-        if let group = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
-            base = group.appendingPathComponent("Library/Caches", isDirectory: true)
-        } else {
-            base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-                ?? URL(fileURLWithPath: NSTemporaryDirectory())
-        }
-        let dir = base.appendingPathComponent("MediaIndex", isDirectory: true)
+        let dir = TVStorage.url(.photoIndex)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("media-index.sqlite")
         #else

@@ -229,6 +229,20 @@ struct TVPhotosCoordinatorTests {
         #expect(c.source(for: deep)?.path == "Archive/Family/2019/Phone Uploads")
     }
 
+    @Test func queuedFolderListsAreAppliedInOrder() async throws {
+        let (store, dir) = try tempStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let c = TVPhotosCoordinator(store: store)
+
+        let first = c.enqueueApply([.init(remote: "nas", path: "Cloud"), .init(remote: "nas", path: "A")])
+        let second = c.enqueueApply([.init(remote: "nas", path: "Cloud"), .init(remote: "nas", path: "A"),
+                                     .init(remote: "nas", path: "B")])
+        #expect(await first.value)
+        #expect(await second.value)
+
+        #expect(Set(c.sources.map(\.path)) == ["Cloud", "A", "B"])
+    }
+
     @Test func pagedItemQueriesReturnConsecutiveSlices() async throws {
         let (store, dir) = try tempStore()
         defer { try? FileManager.default.removeItem(at: dir) }

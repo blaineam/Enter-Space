@@ -103,11 +103,15 @@ nonisolated struct MusicRemoteCache: Sendable {
     }
 
     static func defaultMirrorDirectory() -> URL {
+        #if os(tvOS)
+        return TVStorage.url(.musicThumbs)
+        #else
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
             .appendingPathComponent("Library/Caches", isDirectory: true)
             ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return base.appendingPathComponent("MusicRemoteThumbs", isDirectory: true)
+        #endif
     }
 
     /// HKDF subkey off the stable music-index key. Nil when that key cannot be

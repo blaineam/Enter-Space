@@ -205,12 +205,18 @@ nonisolated final class MediaMirrorRouter: @unchecked Sendable {
     }
 
     static func defaultCacheDirectory() -> URL? {
+        #if os(tvOS)
+        let dir = TVStorage.url(.mirrorListings)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+        #else
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)
             ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
         guard let base else { return nil }
         let dir = base.appendingPathComponent("Library/Caches/MediaMirrors", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
+        #endif
     }
 
     var hasMirrors: Bool { !config.current.allGroups.isEmpty }

@@ -55,6 +55,25 @@ nonisolated struct Logger: @unchecked Sendable {
         }
     }
 
+    #if os(tvOS)
+    /// Writes a line even with standard logging on. Apple TV has no crash
+    /// reports to go on, so callers pass counts and byte sizes only.
+    func record(_ message: String) {
+        let output = "[\(Self.timestampString())] \(message)\n"
+        logger.notice("\(message, privacy: .public)")
+        queue.async {
+            guard let data = output.data(using: .utf8) else { return }
+            if let handle = try? FileHandle(forWritingTo: self.logFileURL) {
+                defer { try? handle.close() }
+                _ = try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+            } else {
+                try? data.write(to: self.logFileURL)
+            }
+        }
+    }
+    #endif
+
     /// One shared timestamp formatter behind a lock.
     ///
     /// Allocating an `ISO8601DateFormatter` per call spins up ICU's entire
@@ -169,6 +188,14 @@ nonisolated enum LoggerTestHost {
 nonisolated func print(_ items: Any..., separator: String = " ", terminator: String = "\n") {
     sharedLogger.print(items, separator: separator, terminator: terminator)
 }
+
+#if os(tvOS)
+/// Evidence line in Library/Caches/EnterSpace.log: counts and sizes only,
+/// never names or contents.
+nonisolated func tvEvidenceLog(_ message: String) {
+    sharedLogger.record(message)
+}
+#endif
 
 // MARK: - Log privacy
 

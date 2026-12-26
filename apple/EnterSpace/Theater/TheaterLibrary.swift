@@ -201,6 +201,12 @@ final class TheaterLibrary: ObservableObject {
     @Published private(set) var scanProgress = ScanProgress(
         isActive: false, fraction: nil, message: "", isError: false)
 
+    #if os(tvOS)
+    /// The first folder the latest scan could not list, or nil. The TV shows
+    /// this instead of calling the library empty.
+    @Published private(set) var scanFailure: TVScanFailure?
+    #endif
+
     // Shared services (exposed for the UI's artwork loads + search sheet).
     let tmdbClient: TMDBClient
     let artworkCache: ArtworkCache
@@ -483,7 +489,11 @@ final class TheaterLibrary: ObservableObject {
         guard !sources.contains(where: { $0.id == source.id }) else { return }
         sources.append(source)
         persistSources()
+        #if os(tvOS)
+        editRoamedSources(adding: [.init(remote: source.remote, path: source.path)])
+        #else
         publishRoamedSources()
+        #endif
     }
 
     func removeSource(_ source: TheaterSource) {
@@ -492,7 +502,11 @@ final class TheaterLibrary: ObservableObject {
                                                   domain: .theater)
         sources.removeAll { $0.id == source.id }
         persistSources()
+        #if os(tvOS)
+        editRoamedSources(removing: [.init(remote: source.remote, path: source.path)])
+        #else
         publishRoamedSources()
+        #endif
         pruneToLinkedSources()
     }
 
@@ -522,6 +536,32 @@ final class TheaterLibrary: ObservableObject {
         }
     }
 
+    #if os(tvOS)
+    /// `pool` plus whatever `previous` held under `unlisted` folders: a folder
+    /// that could not be listed says nothing about what it contains.
+    nonisolated static func retaining(
+        _ previous: [String: TheaterEntry], under unlisted: [MediaMirrorRoot],
+        in pool: [String: TheaterEntry]
+    ) -> [String: TheaterEntry] {
+        guard !unlisted.isEmpty else { return pool }
+        var next = pool
+        for old in previous.values {
+            guard let kept = restricted(old, to: unlisted) else { continue }
+            guard var current = next[kept.id] else {
+                next[kept.id] = kept
+                continue
+            }
+            // A show spread over several folders keeps the unlisted episodes.
+            let listed = Set(current.episodeFiles.map { $0.remote + "\u{1F}" + $0.fullPath })
+            let missing = kept.episodeFiles.filter { !listed.contains($0.remote + "\u{1F}" + $0.fullPath) }
+            guard !missing.isEmpty else { continue }
+            current.episodeFiles += missing
+            next[current.id] = current
+        }
+        return next
+    }
+    #endif
+
     /// Drop titles from folders that are no longer linked (unlinked, or
     /// merged in as another folder's mirror), then republish so peers'
     /// pulls stop bringing them back.
@@ -542,6 +582,18 @@ final class TheaterLibrary: ObservableObject {
 
     // MARK: - Roamed source list (iCloud KVS)
 
+    #if os(tvOS)
+    /// Change one folder in the roamed list without dropping any other, then
+    /// hold the merged list here.
+    private func editRoamedSources(adding: [MediaSourceRoaming.Source] = [],
+                                   removing: [MediaSourceRoaming.Source] = []) {
+        let local = sources.map { MediaSourceRoaming.Source(remote: $0.remote, path: $0.path) }
+        MediaSourceRoaming.edit(.theater, adding: adding, removing: removing,
+                                local: local) { [weak self] merged in
+            self?.replaceSources(merged.map { TheaterSource(remote: $0.remote, path: $0.path) })
+        }
+    }
+    #else
     /// Publish the source list after an intentional add/remove so every
     /// other device (Mac/iPhone/Apple TV) mirrors it.
     private func publishRoamedSources() {
@@ -550,19 +602,23 @@ final class TheaterLibrary: ObservableObject {
             domain: .theater
         )
     }
+    #endif
+
+    private func replaceSources(_ adopted: [TheaterSource]) {
+        guard adopted != sources else { return }
+        sources = adopted
+        persistSources()
+        pruneToLinkedSources()
+    }
 
     /// Whole-list LWW adoption: when a NEWER roamed list exists, replace the
     /// local list with it (deletes propagate — no unioning) and persist.
     /// Returns true when a newer list was applied.
     @discardableResult
     private func adoptRoamedSourcesIfNewer() -> Bool {
-        guard let pending = MediaSourceRoaming.pendingAdoption(.theater) else { return false }
-        let adopted = pending.sources.map { TheaterSource(remote: $0.remote, path: $0.path) }
-        if adopted != sources {
-            sources = adopted
-            persistSources()
-            pruneToLinkedSources()
-        }
+        guard let pending = MediaSourceRoaming.listToApply(.theater, localIsEmpty: sources.isEmpty)
+        else { return false }
+        replaceSources(pending.sources.map { TheaterSource(remote: $0.remote, path: $0.path) })
         MediaSourceRoaming.markAdopted(pending.generation, domain: .theater)
         return true
     }
@@ -589,7 +645,7 @@ final class TheaterLibrary: ObservableObject {
 
     /// Encode the resolved-entry pool + genre names to the app group. Called at
     /// the end of a successful scan pass (after shelves are built).
-    private func persistLibrary() {
+    func persistLibrary() {
         let cache = LibraryCache(
             entries: Array(resolvedEntries.values),
             genreNames: genreNames,
@@ -606,19 +662,19 @@ final class TheaterLibrary: ObservableObject {
         persistTask = Task.detached(priority: .utility) {
             await previous?.value
             if let data = try? JSONEncoder().encode(cache) {
-                defaults?.set(data, forKey: key)
+                TheaterBlobStore.set(data, forKey: key, in: defaults)
             }
         }
     }
 
-    private var persistTask: Task<Void, Never>?
+    private(set) var persistTask: Task<Void, Never>?
 
     /// Restore the resolved-entry pool + genre names from the app group and
     /// rebuild shelves. A corrupt/absent cache is treated as an empty start —
     /// the normal first-scan path then runs. Sets `hasScannedOnce` when a
     /// non-empty library loaded so the root view skips its auto-scan.
     private func loadPersistedLibrary() {
-        guard let data = defaults?.data(forKey: Self.libraryCacheDefaultsKey),
+        guard let data = TheaterBlobStore.data(forKey: Self.libraryCacheDefaultsKey, in: defaults),
               let cache = try? JSONDecoder().decode(LibraryCache.self, from: data),
               !cache.entries.isEmpty else {
             return
@@ -808,6 +864,9 @@ final class TheaterLibrary: ObservableObject {
     }
 
     private func performScan(forceResolve: Bool = false) async {
+        #if os(tvOS)
+        scanFailure = nil
+        #endif
         // NOTE: no TMDB-key gate — scanning works fully without one. Items
         // that can't resolve (no key, or TMDB unreachable) become file-based
         // entries (parsed title/year/episodes) and upgrade in place on a
@@ -854,25 +913,67 @@ final class TheaterLibrary: ObservableObject {
         scanProgress = ScanProgress(isActive: true, fraction: nil,
                                     message: "Scanning your library…", isError: false)
 
+        // Folders that could not be listed in full. What the library already
+        // holds from them stays. Only tvOS adds to this.
+        #if os(tvOS)
+        var unlisted: [MediaMirrorRoot] = []
+        var listedFolders = 0
+        #else
+        let unlisted: [MediaMirrorRoot] = []
+        #endif
+
         for source in sources {
             if Task.isCancelled { return }
             phase = .scanning(source: source.displayName)
             scanProgress = ScanProgress(isActive: true, fraction: nil,
                                         message: "Scanning \(source.displayName)…", isError: false)
             do {
+                #if os(tvOS)
+                let unreadable = TVUnreadableCopy()
+                var mirrored = MirroredTheaterListing(base: listing)
+                mirrored.onUnreadableCopy = { unreadable.record($0) }
+                let result = try await TheaterScanner(listing: mirrored)
+                    .scan(remote: source.remote, path: source.path)
+                // The listing runs on after a cancel; a replaced scan must
+                // not report over its successor.
+                if Task.isCancelled { return }
+                if let error = unreadable.error {
+                    noteScanFailure(error, folder: source.displayName)
+                    unlisted.append(MediaMirrorRoot(remote: source.remote, path: source.path))
+                }
+                listedFolders += 1
+                #else
                 let result = try await scanner.scan(remote: source.remote, path: source.path)
+                #endif
                 for item in result.items { sourcePathByItemID[item.id] = source.path }
                 allItems.append(contentsOf: result.items)
                 allShows.append(contentsOf: result.shows)
             } catch {
+                #if os(tvOS)
+                // A replaced scan must not report over its successor.
+                if Task.isCancelled { return }
+                // One broken folder must not hide the others.
+                noteScanFailure(error, folder: source.displayName)
+                unlisted.append(MediaMirrorRoot(remote: source.remote, path: source.path))
+                #else
                 phase = .failed("Scan failed for \(source.displayName): \(error.localizedDescription)")
                 scanProgress = ScanProgress(isActive: false, fraction: nil,
                                             message: "Scan failed for \(source.displayName)", isError: true)
                 return
+                #endif
             }
         }
 
         if Task.isCancelled { return }
+
+        #if os(tvOS)
+        // Nothing listed: leave the library, its cache and its peers alone.
+        if listedFolders == 0, let scanFailure {
+            showScanFailure(scanFailure)
+            return
+        }
+        scanFailure?.othersListed = listedFolders > 0
+        #endif
 
         // Carry forward the TMDB ids a previous scan already found, so a
         // rescan only searches genuinely NEW files.
@@ -935,7 +1036,7 @@ final class TheaterLibrary: ObservableObject {
 
             // Live update: rebuild entries from what's resolved so far.
             if index % publishEvery == 0 || index == total - 1 {
-                await buildEntries(items: resolvedItems, shows: allShows)
+                await buildEntries(items: resolvedItems, shows: allShows, keeping: unlisted)
                 hasScannedOnce = true
                 // Heartbeat: ship the partially-resolved pool to every
                 // source's `.enterspace/theater/` cache (light: manifest +
@@ -952,12 +1053,18 @@ final class TheaterLibrary: ObservableObject {
 
         // Authoritative: this pool is the whole library, so it REPLACES —
         // titles missing from it are gone from disk and must leave the shelves.
-        await buildEntries(items: resolvedItems, shows: allShows, isFinal: true)
+        await buildEntries(items: resolvedItems, shows: allShows, isFinal: true, keeping: unlisted)
+        #if os(tvOS)
+        // Replaced while publishing: the successor owns the phase and any
+        // failure from here on.
+        if Task.isCancelled { return }
+        #endif
         phase = .idle
         hasScannedOnce = true
         // Stamp completion HERE, not inside persistLibrary() — that has four
-        // callers and only this one means "a scan finished".
-        lastScan = Date()
+        // callers and only this one means "a scan finished". A scan that
+        // missed a folder is not finished, so the next one isn't held back.
+        if unlisted.isEmpty { lastScan = Date() }
         // Snapshot the resolved library to disk so the next launch shows it
         // instantly without re-scanning the remote or re-hitting TMDB.
         persistLibrary()
@@ -974,7 +1081,29 @@ final class TheaterLibrary: ObservableObject {
         // Split disc rips and multi-episode files into their episodes.
         startDiscLayout()
         scanProgress = ScanProgress(isActive: false, fraction: nil, message: "", isError: false)
+        #if os(tvOS)
+        if let scanFailure { showScanFailure(scanFailure) }
+        #endif
     }
+
+    #if os(tvOS)
+    // MARK: - Scan failures (Apple TV)
+
+    /// Remember the first failure for the screen and log every one, with
+    /// credentials and addresses taken out.
+    private func noteScanFailure(_ error: any Error, folder: String) {
+        let failure = TVScanFailure(folder: folder, reason: TVScanFailure.Reason(error))
+        print("❌ [Theater] folder listing failed (\(failure.reason)): "
+            + TVScanFailure.sanitized(error.localizedDescription))
+        if scanFailure == nil { scanFailure = failure }
+    }
+
+    private func showScanFailure(_ failure: TVScanFailure) {
+        let message = failure.title + "\n" + failure.reason.advice
+        phase = .failed(message)
+        scanProgress = ScanProgress(isActive: false, fraction: nil, message: message, isError: true)
+    }
+    #endif
 
     // MARK: - Entry building
 
@@ -1053,7 +1182,8 @@ final class TheaterLibrary: ObservableObject {
     /// - Parameter isFinal: the authoritative end-of-scan pool (replaces),
     ///   vs a mid-resolve snapshot (merges). See `publishEntries`.
     private func buildEntries(
-        items: [TheaterItem], shows: [TheaterShow], isFinal: Bool = false
+        items: [TheaterItem], shows: [TheaterShow], isFinal: Bool = false,
+        keeping unlisted: [MediaMirrorRoot] = []
     ) async {
         var entries: [String: TheaterEntry] = [:]
         var itemsByID: [String: TheaterItem] = [:]
@@ -1179,7 +1309,7 @@ final class TheaterLibrary: ObservableObject {
             await breatheIfNeeded()
         }
 
-        publishEntries(entries, final: isFinal)
+        publishEntries(entries, final: isFinal, keeping: unlisted)
     }
 
     /// Publish a `buildEntries` result to the UI.
@@ -1198,15 +1328,21 @@ final class TheaterLibrary: ObservableObject {
     /// Either way, an unchanged pool is not republished at all — `rebuildShelves`
     /// re-sorts and re-filters every entry, and `resolvedEntries` is @Published,
     /// so a no-op assignment still costs a full SwiftUI invalidation.
-    private func publishEntries(_ entries: [String: TheaterEntry], final: Bool) {
-        let next: [String: TheaterEntry]
+    private func publishEntries(_ entries: [String: TheaterEntry], final: Bool,
+                                keeping unlisted: [MediaMirrorRoot]) {
+        let fresh: [String: TheaterEntry]
         if final {
-            next = entries
+            fresh = entries
         } else {
             var merged = resolvedEntries
             merged.merge(entries) { _, new in new }
-            next = merged
+            fresh = merged
         }
+        #if os(tvOS)
+        let next = Self.retaining(resolvedEntries, under: unlisted, in: fresh)
+        #else
+        let next = fresh
+        #endif
         guard next != resolvedEntries else { return }
         resolvedEntries = next
         rebuildShelves()
@@ -1424,8 +1560,68 @@ final class TheaterLibrary: ObservableObject {
     /// preserving newest-first order and de-duplicating shows (one card per
     /// show even with multiple mid-watch episodes).
     private func inProgressEntries(from pool: [TheaterEntry]) -> [TheaterEntry] {
-        let watched = watchStore.inProgress().compactMap { entry(forWatchID: $0.id, in: pool) }
-        return Self.oneCardPerTitleInOrder(watched)
+        var watched: [(entry: TheaterEntry, at: Date)] = []
+        // A movie is on the shelf while it is partway through.
+        for record in watchStore.inProgress() where record.id.hasPrefix("movie:") {
+            if let entry = entry(forWatchID: record.id, in: pool) {
+                watched.append((entry, record.updatedAt))
+            }
+        }
+        // A show stays on it between episodes too, so finished records count.
+        // Indexed once: records are never removed, and this runs on every save.
+        var showsByTMDB: [Int: TheaterEntry] = [:]
+        var showsByFile: [String: TheaterEntry] = [:]
+        for entry in pool where entry.kind == .show {
+            if let id = entry.tmdbID { showsByTMDB[id] = entry }
+            for file in entry.episodeFiles {
+                showsByFile["\(file.remote)\u{1F}\(file.fullPath)"] = entry
+            }
+        }
+        var shows = Set<String>()
+        for record in watchStore.records.values where record.id.hasPrefix("ep:")
+            && (record.finished || record.positionSeconds > TheaterWatchStore.minimumResumeSeconds) {
+            let parts = record.id.dropFirst("ep:".count)
+            let found: TheaterEntry?
+            if parts.hasPrefix("tmdb:") {
+                found = parts.dropFirst("tmdb:".count).split(separator: ":").first
+                    .flatMap { Int($0) }.flatMap { showsByTMDB[$0] }
+            } else if parts.hasPrefix("file:") {
+                let file = parts.dropFirst("file:".count).components(separatedBy: "\u{1F}")
+                found = file.count >= 2 ? showsByFile["\(file[0])\u{1F}\(file[1])"] : nil
+            } else {
+                found = nil
+            }
+            guard let entry = found, shows.insert(entry.id).inserted,
+                  let point = continuePoint(in: theaterEpisodeQueue(for: entry)) else { continue }
+            watched.append((entry, point.watchedAt))
+        }
+        watched.sort { $0.at == $1.at ? $0.entry.id < $1.entry.id : $0.at > $1.at }
+        return Self.oneCardPerTitleInOrder(watched.map(\.entry))
+    }
+
+    private func continuePoint(in queue: [TheaterPlayItem]) -> TheaterContinuePoint? {
+        TheaterPlayItem.continuePoint(in: queue) { watchStore.record(for: $0.watchIDs) }
+    }
+
+    /// What Continue Watching plays for an entry: the queue, the item in it and
+    /// the time in that item (nil ⇒ from its start). nil when there is nothing
+    /// to continue.
+    func continuation(for entry: TheaterEntry)
+        -> (queue: [TheaterPlayItem], startIndex: Int, startAt: Double?)? {
+        let queue: [TheaterPlayItem]
+        let index: Int
+        switch entry.kind {
+        case .movie:
+            guard let item = TheaterPlayItem.movie(from: entry),
+                  watchStore.resumePosition(for: item.watchIDs) != nil else { return nil }
+            queue = [item]
+            index = 0
+        case .show:
+            queue = theaterEpisodeQueue(for: entry)
+            guard let point = continuePoint(in: queue) else { return nil }
+            index = point.index
+        }
+        return (queue, index, watchStore.resumePosition(for: queue[index].watchIDs))
     }
 
     /// Continue Watching shows a title once. The same film or show can be in
@@ -1585,13 +1781,11 @@ final class TheaterLibrary: ObservableObject {
         return a.hasPrefix(b) || b.hasPrefix(a)
     }
 
-    /// Best index to resume a show at within its ordered play queue: the
-    /// newest in-progress episode, else the first not-finished episode, else 0.
+    /// Best index to resume a show at within its ordered play queue: where it
+    /// continues from (`TheaterPlayItem.continuePoint`), else the first
+    /// not-finished episode, else 0.
     func resumeIndex(in queue: [TheaterPlayItem]) -> Int? {
-        // Newest in-progress record whose id is in this queue.
-        for record in watchStore.inProgress() {
-            if let idx = queue.firstIndex(where: { $0.watchIDs.contains(record.id) }) { return idx }
-        }
+        if let point = continuePoint(in: queue) { return point.index }
         // Else first episode not yet finished.
         for (idx, item) in queue.enumerated() {
             if watchStore.record(for: item.watchIDs)?.finished != true { return idx }
@@ -2086,6 +2280,55 @@ enum TheaterFrameGrab {
     /// Files whose probe failed this launch — don't hammer broken files.
     private static var failedKeys: Set<String> = []
 
+    #if os(tvOS)
+    /// Apple TV's memory budget fits only a couple of video decodes at once.
+    static let gate = TheaterGrabGate(limit: 2)
+
+    /// An in-flight grab and how many callers still want it.
+    private final class Grab {
+        let task: Task<TheaterFileProbe?, Never>
+        var waiters = 1
+        init(_ task: Task<TheaterFileProbe?, Never>) { self.task = task }
+    }
+    private static var grabs: [String: Grab] = [:]
+
+    private static func leave(_ grab: Grab, key: String) {
+        grab.waiters -= 1
+        guard grab.waiters == 0 else { return }
+        grab.task.cancel()
+        if grabs[key] === grab { grabs[key] = nil }
+    }
+
+    /// `probe` with a concurrency limit; a grab nobody waits for any more
+    /// (the card scrolled away) is cancelled.
+    private static func limitedProbe(
+        remote: String, path: String, key: String, cache: ArtworkCache
+    ) async -> TheaterFileProbe? {
+        if Task.isCancelled { return nil }
+        let grab: Grab
+        if let existing = grabs[key] {
+            existing.waiters += 1
+            grab = existing
+        } else {
+            grab = Grab(Task(priority: .utility) { () -> TheaterFileProbe? in
+                guard await gate.acquire() else { return nil }
+                defer { gate.release() }
+                if Task.isCancelled { return nil }
+                return await generate(remote: remote, path: path, cacheKey: key, cache: cache)
+            })
+            grabs[key] = grab
+        }
+        let result = await withTaskCancellationHandler {
+            await grab.task.value
+        } onCancel: {
+            Task { @MainActor in leave(grab, key: key) }
+        }
+        if grabs[key] === grab { grabs[key] = nil }
+        if result == nil, !grab.task.isCancelled { failedKeys.insert(key) }
+        return result
+    }
+    #endif
+
     /// Deterministic synthetic ArtworkCache path for a file's grabbed
     /// poster. Never collides with real TMDB paths (they're short CDN
     /// hashes); any device can recompute it from the entry alone.
@@ -2126,6 +2369,9 @@ enum TheaterFrameGrab {
     static func probe(remote: String, path: String, cache: ArtworkCache) async -> TheaterFileProbe? {
         let key = cachePath(remote: remote, path: path)
         if failedKeys.contains(key) { return nil }
+        #if os(tvOS)
+        return await limitedProbe(remote: remote, path: path, key: key, cache: cache)
+        #else
         if let existing = inFlight[key] { return await existing.value }
         let task = Task(priority: .utility) { () -> TheaterFileProbe? in
             await generate(remote: remote, path: path, cacheKey: key, cache: cache)
@@ -2135,6 +2381,7 @@ enum TheaterFrameGrab {
         inFlight[key] = nil
         if result == nil { failedKeys.insert(key) }
         return result
+        #endif
     }
 
     // MARK: Generation
@@ -2156,6 +2403,10 @@ enum TheaterFrameGrab {
             let w = Int(abs(rect.width).rounded()), h = Int(abs(rect.height).rounded())
             if w > 0, h > 0 { probe.width = w; probe.height = h }
         }
+
+        #if os(tvOS)
+        if Task.isCancelled { return nil }
+        #endif
 
         // Frame grab — skipped when a previous pass already cached one.
         if await cache.data(forPath: cacheKey, size: .w342) == nil {
@@ -2219,6 +2470,52 @@ enum TheaterFrameGrab {
         return data as Data
     }
 }
+
+#if os(tvOS)
+/// A small async semaphore whose queued waiters can be cancelled.
+@MainActor
+final class TheaterGrabGate {
+    private let limit: Int
+    private(set) var active = 0
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<Bool, Never>)] = []
+
+    init(limit: Int) { self.limit = limit }
+
+    /// True once a slot is held (pair with `release`); false when cancelled.
+    func acquire() async -> Bool {
+        if Task.isCancelled { return false }
+        if active < limit {
+            active += 1
+            return true
+        }
+        let id = UUID()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume(returning: false)
+                } else {
+                    waiters.append((id, continuation))
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in self.drop(id) }
+        }
+    }
+
+    func release() {
+        if waiters.isEmpty {
+            active -= 1
+        } else {
+            waiters.removeFirst().continuation.resume(returning: true)
+        }
+    }
+
+    private func drop(_ id: UUID) {
+        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+        waiters.remove(at: index).continuation.resume(returning: false)
+    }
+}
+#endif
 
 // MARK: - Monogram placeholder (no artwork at all)
 
@@ -2863,12 +3160,117 @@ extension TheaterLibrary {
     }
 
     nonisolated private static func decoded<T: Decodable>(forKey key: String) -> T? {
-        guard let data = TheaterDefaults.group?.data(forKey: key) else { return nil }
+        guard let data = TheaterBlobStore.data(
+            forKey: key, in: TheaterDefaults.group,
+            keepInDefaultsUpTo: blobDefaultsLimit(key)) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
     nonisolated private static func store<T: Encodable>(_ value: T, forKey key: String) {
         guard let data = try? JSONEncoder().encode(value) else { return }
-        TheaterDefaults.group?.set(data, forKey: key)
+        TheaterBlobStore.set(data, forKey: key, in: TheaterDefaults.group,
+                             keepInDefaultsUpTo: blobDefaultsLimit(key))
+    }
+
+    /// tvOS: the user's own episode choices stay in defaults while small; the
+    /// rest can be worked out again, so it lives in files.
+    nonisolated private static func blobDefaultsLimit(_ key: String) -> Int {
+        key == episodeChoicesKey ? TheaterBlobStore.smallChoiceLimit : 0
     }
 }
+
+#if os(tvOS)
+// MARK: - Apple TV: why a folder could not be scanned
+
+/// A folder a scan could not list, in words the viewer can act on.
+nonisolated struct TVScanFailure: Equatable, Sendable {
+
+    nonisolated enum Reason: Equatable, Sendable {
+        case missingRemote, lockedConfig, signIn, folderNotFound, network, other
+
+        /// Order matters: a sign-in that failed because the network did is a
+        /// network problem.
+        init(_ error: any Error) {
+            let nsError = error as NSError
+            let text = error.localizedDescription.lowercased()
+            func says(_ fragments: [String]) -> Bool { fragments.contains { text.contains($0) } }
+
+            if says(["didn't find section in config file", "no rclone configuration found"]) {
+                self = .missingRemote
+            } else if (nsError.domain == "DirectRcloneInterface" && nsError.code == -2)
+                        || says(["couldn't decrypt", "configuration is encrypted"]) {
+                self = .lockedConfig
+            } else if says(["directory not found", "object not found", "no such file or directory"]) {
+                self = .folderNotFound
+            } else if nsError.domain == NSURLErrorDomain
+                        || says(["no such host", "dial tcp", "i/o timeout", "timed out", "deadline exceeded",
+                                 "connection refused", "connection reset", "network is unreachable",
+                                 "no route to host", "tls handshake", "x509"]) {
+                self = .network
+            } else if says(["invalid_grant", "unauthorized", "access denied", "accessdenied", "forbidden",
+                            "log in failed", "login failed", "log in required", "access_token",
+                            "couldn't fetch token", "token expired", "empty token", "authentication",
+                            "invalid credentials", "unable to authenticate"]) {
+                self = .signIn
+            } else {
+                self = .other
+            }
+        }
+
+        /// What happened and what to do about it.
+        var advice: String {
+            switch self {
+            case .missingRemote:
+                return String(localized: "This remote isn’t on this Apple TV. Choose Sync from iCloud in Settings, or add the remote again, then choose Scan Now.")
+            case .lockedConfig:
+                return String(localized: "The saved remotes are encrypted and their password couldn’t be read on this Apple TV. Restart Enter Space, or choose Sync from iCloud in Settings.")
+            case .signIn:
+                return String(localized: "The remote refused the sign-in, which may have expired. Sign in to it again in Enter Space on your iPhone or Mac, then choose Sync from iCloud in Settings.")
+            case .folderNotFound:
+                return String(localized: "The folder wasn’t found. It may have been moved or renamed. Choose it again in Manage Folders.")
+            case .network:
+                return String(localized: "The server couldn’t be reached. Check the network connection, then choose Scan Now.")
+            case .other:
+                return String(localized: "The remote returned an error. Check that the folder opens in Enter Space, then choose Scan Now.")
+            }
+        }
+    }
+
+    var folder: String
+    var reason: Reason
+    /// Other folders did list, so the library was updated and saved.
+    var othersListed = false
+
+    var title: String { String(localized: "Couldn’t scan \(folder).") }
+
+    /// An rclone error with addresses, tokens and passwords removed, for the log.
+    static func sanitized(_ raw: String) -> String {
+        let rules: [(pattern: String, replacement: String)] = [
+            (#"[A-Za-z][A-Za-z0-9+.\-]*://[^\s"'\\]+"#, "<url>"),
+            (#"(?i)\b(bearer|basic)\s+[^\s"',}]+"#, "$1 <redacted>"),
+            (#"(?i)([A-Za-z_\-]*(?:token|secret|password|passwd|pass|authorization|auth|api_?key|key|sig|signature|code))(\\?["']?\s*[:=]\s*\\?["']?)[^\s"'&,}\\]+"#,
+             "$1$2<redacted>"),
+            (#"[A-Za-z0-9_+=\-]{32,}"#, "<redacted>"),
+        ]
+        return rules.reduce(raw) {
+            $0.replacingOccurrences(of: $1.pattern, with: $1.replacement, options: .regularExpression)
+        }
+    }
+}
+
+/// Holds the error of a mirror copy that could not be listed.
+private nonisolated final class TVUnreadableCopy: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: (any Error)?
+
+    var error: (any Error)? {
+        lock.lock(); defer { lock.unlock() }
+        return stored
+    }
+
+    func record(_ error: any Error) {
+        lock.lock(); defer { lock.unlock() }
+        stored = error
+    }
+}
+#endif

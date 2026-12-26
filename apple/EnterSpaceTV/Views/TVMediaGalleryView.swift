@@ -133,6 +133,12 @@ struct TVMediaGalleryView: View {
     /// KVO handle for `player.timeControlStatus` so we can update the
     /// `isPlayerBuffering` flag in real time.
     @State private var timeControlObserver: NSKeyValueObservation?
+    /// Why the current video or song is not playing.
+    @State private var playbackFailure: TVPlaybackFailure?
+    /// It has been loading long enough to say so.
+    @State private var playbackSlow = false
+    @State private var playbackWatch = TVPlaybackWatch()
+    @State private var retrySeek: Double = 0
 
     // VR Video
     @State private var vrVideoURL: URL?
@@ -270,7 +276,10 @@ struct TVMediaGalleryView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if let item = item {
+            if let failure = playbackFailure {
+                TVPlaybackErrorView(failure: failure, isAudio: item?.type == .audio,
+                                    retry: { retryPlayback() }, close: { dismiss() })
+            } else if let item = item {
                 // Image content with cross-dissolve
                 if item.type == .image || item.type == .animatedImage {
                     imageContentView(for: item)
@@ -342,7 +351,7 @@ struct TVMediaGalleryView: View {
                             // playback stalls waiting on more data.
                             // Show a spinner over the stalled frame so
                             // the user knows we're not frozen.
-                            if isPlayerBuffering {
+                            if isPlayerBuffering || playbackSlow {
                                 ZStack {
                                     Color.black.opacity(0.35)
                                         .ignoresSafeArea()
@@ -351,7 +360,7 @@ struct TVMediaGalleryView: View {
                                             .progressViewStyle(.circular)
                                             .controlSize(.large)
                                             .tint(.white)
-                                        Text("Loading…")
+                                        Text(playbackSlow ? LocalizedStringKey("Still loading…") : LocalizedStringKey("Loading…"))
                                             .font(.headline)
                                             .foregroundStyle(.white.opacity(0.85))
                                     }
@@ -521,6 +530,9 @@ struct TVMediaGalleryView: View {
     /// sphere owns its own pan-via-swipe; otherwise left/right navigate and up
     /// reveals the controls (down has no default action).
     private func handleMove(_ move: TVGalleryMove) {
+        // On the error screen Left and Right still leave the broken item;
+        // Up and Down belong to its buttons.
+        if playbackFailure != nil, move == .up || move == .down { return }
         if showControls {
             resetControlsTimer()
             return
@@ -975,6 +987,7 @@ struct TVMediaGalleryView: View {
     /// stopped AND player paused. Keeps the user's mental model
     /// consistent across mixed-media galleries.
     private func handlePlayPause() {
+        guard playbackFailure == nil else { return }
         if slideshowActive {
             stopSlideshow()
             player?.pause()
@@ -1012,6 +1025,7 @@ struct TVMediaGalleryView: View {
     // MARK: - Item Loading
 
     private func loadCurrentItem() {
+        playbackFailure = nil
         guard let item = item else { return }
 
         // VR sphere videos use VRVideoPlayerView instead of AVPlayer
@@ -1151,6 +1165,8 @@ struct TVMediaGalleryView: View {
     private func setIndex(_ index: Int) {
         saveCurrentPosition()
         stopPlayer()
+        // A preloaded image skips loadCurrentItem, so leave the error here.
+        playbackFailure = nil
         vrVideoURL = nil
         vrScrubMode = false
         autoLoopApplied = false
@@ -1201,7 +1217,13 @@ struct TVMediaGalleryView: View {
     // MARK: - Video Playback (AVPlayer for AVPlayerViewController)
 
     private func startPlayer(seekTo: Double) {
-        guard let item = item, let url = buildMediaURL(for: item) else { return }
+        playbackFailure = nil
+        retrySeek = seekTo
+        guard let item = item else { return }
+        guard let url = buildMediaURL(for: item) else {
+            failPlayback(.cannotOpen)
+            return
+        }
         let headers = buildAuthHeaders()
         let asset = AVURLAsset.makeForRCStream(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": headers])
         let playerItem = AVPlayerItem(asset: asset)
@@ -1250,6 +1272,16 @@ struct TVMediaGalleryView: View {
         }
 
         newPlayer.play()
+
+        let streamURL = asset.url
+        playbackWatch.start(subject: {
+            TVPlaybackWatch.Subject(item: playerItem, player: newPlayer,
+                                    streamURL: streamURL, playRequested: true)
+        }, onSlow: { slow in
+            playbackSlow = slow
+        }, onFailure: { reason, error, status in
+            failPlayback(reason, error: error, status: status)
+        })
 
         // Progress observer for position saving
         let interval = CMTime(seconds: 5, preferredTimescale: 600)
@@ -1315,7 +1347,24 @@ struct TVMediaGalleryView: View {
         }
     }
 
+    private func failPlayback(_ reason: TVPlaybackFailure, error: Error? = nil, status: Int = -1) {
+        print(TVPlaybackWatch.logLine(surface: "files", failure: reason, status: status, error: error))
+        if let now = player?.currentTime().seconds, now.isFinite, now > 0 { retrySeek = now }
+        // Keep a real position; never overwrite the saved one with zero.
+        if videoProgress > 5 { saveCurrentPosition() }
+        stopSlideshow()
+        stopPlayer()
+        showControls = false
+        playbackFailure = reason
+    }
+
+    private func retryPlayback() {
+        startPlayer(seekTo: retrySeek)
+    }
+
     private func stopPlayer() {
+        playbackWatch.stop()
+        playbackSlow = false
         if let observer = endObserver {
             NotificationCenter.default.removeObserver(observer)
             endObserver = nil
@@ -1328,6 +1377,7 @@ struct TVMediaGalleryView: View {
         timeControlObserver = nil
         isPlayerBuffering = false
         player?.pause()
+        player?.currentItem?.asset.cancelLoading()
         player?.replaceCurrentItem(with: nil)
         player = nil
         videoProgress = 0
@@ -1335,6 +1385,8 @@ struct TVMediaGalleryView: View {
     }
 
     private func saveCurrentPosition() {
+        // A failed item has no position; keep the one saved before.
+        guard playbackFailure == nil else { return }
         guard let item = item, let key = storageKey(for: item) else {
             // Pre-built / comic items don't use PlaybackPositionStore.
             // The owning view persists its own bookmark via onIndexChange.

@@ -661,16 +661,24 @@ struct TVTheaterDetailView: View {
 
     // MARK: - Detail loading
 
+    /// The season the show page opens on: the one being watched, else the first.
+    private var openingSeason: Int? {
+        let watching = library.continuation(for: currentEntry).flatMap { $0.queue[$0.startIndex].season }
+        if let watching, seasonNumbers.contains(watching) { return watching }
+        return seasonNumbers.first
+    }
+
     private func loadDetails() async {
+        // Without TMDB the seasons come from the files, so this works there too.
+        if currentEntry.kind == .show { selectedSeason = openingSeason }
         guard let tmdbID = currentEntry.tmdbID else { return }
         if currentEntry.kind == .movie {
             movie = try? await library.movieDetails(id: tmdbID)
         } else {
             tv = try? await library.tvDetails(id: tmdbID)
-            // Auto-select and load the first season.
-            if let first = seasonNumbers.first {
-                selectedSeason = first
-                await loadSeason(first)
+            if let season = openingSeason {
+                selectedSeason = season
+                await loadSeason(season)
             }
         }
     }

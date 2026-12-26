@@ -244,6 +244,13 @@ public enum StableLocalDBKEK {
     nonisolated static func _drainMirrorQueueForTests() { mirrorQueue.sync {} }
 
     private static func writeKVS(_ value: String, forKey key: String) {
+        #if os(tvOS)
+        // An Apple TV only fills an empty iCloud slot: it writes when iCloud
+        // has answered and holds no key, and never replaces one.
+        guard !ICloudKVSGate.daemonIsSilent, let cloud = ICloudKVSGate.store else { return }
+        cloud.synchronize()
+        if cloud.string(forKey: key)?.isEmpty == false { return }
+        #endif
         if let writer = kvsWriter { writer(key, value); return }
         guard let kvs = ICloudKVSGate.store else { return }
         kvs.set(value, forKey: key)

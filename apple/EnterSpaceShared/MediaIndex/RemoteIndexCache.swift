@@ -196,6 +196,12 @@ public nonisolated protocol RemoteIndexTransport: Sendable {
     func listFileNames(remote: String, remotePath: String) async throws -> [String]
     /// Delete the single file at `remote:remotePath`.
     func deleteFile(remote: String, remotePath: String) async throws
+    #if os(tvOS)
+    /// Names of everything, folders included, directly inside
+    /// `remote:remotePath`. Throw when the list may not be complete: the
+    /// Apple TV takes a missing name as proof that nothing is published.
+    func listEntryNames(remote: String, remotePath: String) async throws -> [String]
+    #endif
 }
 
 /// Production transport over the in-process rclone RPC.
@@ -213,6 +219,19 @@ public nonisolated struct RcloneRemoteIndexTransport: RemoteIndexTransport {
     }
 
     public func listFileNames(remote: String, remotePath: String) async throws -> [String] {
+        try await list(remote: remote, remotePath: remotePath, foldersToo: false)
+    }
+
+    #if os(tvOS)
+    public func listEntryNames(remote: String, remotePath: String) async throws -> [String] {
+        let names = try await list(remote: remote, remotePath: remotePath, foldersToo: true)
+        // The listing stops at this many, so a full page proves nothing.
+        guard names.count < 10_000 else { throw CocoaError(.fileReadTooLarge) }
+        return names
+    }
+    #endif
+
+    private func list(remote: String, remotePath: String, foldersToo: Bool) async throws -> [String] {
         try await withCheckedThrowingContinuation { continuation in
             // listFiles is a completion-based MainActor API (tvOS builds with
             // default MainActor isolation) — hop over, resume off its callback.
@@ -220,7 +239,7 @@ public nonisolated struct RcloneRemoteIndexTransport: RemoteIndexTransport {
                 DirectRcloneInterface.shared.listFiles(remote: remote, path: remotePath) { result in
                     switch result {
                     case .success(let files):
-                        continuation.resume(returning: files.filter { !$0.isDirectory }.map(\.name))
+                        continuation.resume(returning: files.filter { foldersToo || !$0.isDirectory }.map(\.name))
                     case .failure(let error):
                         continuation.resume(throwing: error)
                     }
@@ -430,7 +449,7 @@ public nonisolated protocol RemoteThumbnailSource: Sendable {
 // MARK: - Local thumbnail mirror (shared, all platforms — ENCRYPTED at rest)
 
 /// Encrypted-at-rest disk mirror of pulled thumbnails, in the app-group cache
-/// so the grid/viewer on ANY platform (incl. tvOS) reads them without touching
+/// (tvOS: the app's own Caches) so the grid/viewer reads them without touching
 /// the network again. Same discipline as ArtworkCache: sealed ".enc" files,
 /// atomic writes, undecryptable files self-heal by deletion. NOTE: the remote
 /// copies are plaintext (v2); this at-rest encryption is a device-local
@@ -471,6 +490,9 @@ public actor RemoteThumbnailMirror {
     }
 
     static func defaultDirectory() -> URL {
+        #if os(tvOS)
+        return TVStorage.url(.photoThumbs)
+        #else
         let base: URL
         if let group = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
@@ -480,6 +502,7 @@ public actor RemoteThumbnailMirror {
                 ?? URL(fileURLWithPath: NSTemporaryDirectory())
         }
         return base.appendingPathComponent("MediaIndexRemoteThumbs", isDirectory: true)
+        #endif
     }
 
     /// Entry file name — SALTED with `thumbGeneration` so a render-pipeline
@@ -612,6 +635,155 @@ public nonisolated struct RemoteCacheThumbRef: Sendable {
         self.id = id; self.remote = remote; self.path = path
     }
 }
+
+#if os(tvOS)
+// MARK: - What an Apple TV may publish
+
+/// An Apple TV often holds only part of a library, so it replaces a published
+/// manifest only when it can show that nothing would be lost.
+nonisolated enum TVManifestGuard {
+    nonisolated enum Existing {
+        /// Positively verified: the remote answered and holds no manifest.
+        case absent
+        case manifest(Data)
+        /// Could not be listed or read.
+        case unknown
+    }
+
+    /// What a manifest holds: its items, and what is known about each one.
+    nonisolated struct Contents {
+        nonisolated struct Playlist {
+            var modified: Double
+            var isDeleted: Bool
+            var trackKeys: Set<String>
+        }
+        var schema: Int
+        /// Items, a show's episode files, a playlist's songs and an item's albums.
+        var ids: Set<String> = []
+        /// One bit per field an item has a value for.
+        var fields: [String: UInt32] = [:]
+        var playlists: [String: Playlist] = [:]
+    }
+
+    /// The item list of a manifest and the fields that count as content in it.
+    /// A flag counts only when it is true.
+    private nonisolated struct ItemList {
+        var name: String
+        var key: String
+        var prefix = ""
+        var values: [String] = []
+        var flags: [String] = []
+    }
+
+    private static func lists(namespace: String) -> [ItemList]? {
+        switch namespace {
+        case "media-index":
+            return [ItemList(name: "items", key: "id",
+                         values: ["captureTS", "latitude", "longitude", "camera", "rating", "width",
+                                  "height", "duration", "phash", "contentHash", "sceneLabels"],
+                         flags: ["favorite", "exifDone"])]
+        case "theater":
+            return [ItemList(name: "entries", key: "id",
+                         values: ["tmdbID", "posterPath", "backdropPath", "matchPinnedAt", "genreIDs",
+                                  "duration", "width", "height"])]
+        case "music":
+            return [ItemList(name: "tracks", key: "path", prefix: "t:",
+                         values: ["artist", "album", "albumArtist", "genre", "trackNumber", "discNumber",
+                                  "year", "duration", "artworkLength"],
+                         flags: ["isCompilation"]),
+                    ItemList(name: "playlists", key: "id", prefix: "p:")]
+        default:
+            return nil
+        }
+    }
+
+    private static func hasValue(_ value: Any?) -> Bool {
+        switch value {
+        case nil, is NSNull: return false
+        case let text as String: return !text.isEmpty
+        case let list as [Any]: return !list.isEmpty
+        default: return true
+        }
+    }
+
+    /// The contents of a manifest body, or nil when it cannot be read in full.
+    static func contents(of body: Data, namespace: String) -> Contents? {
+        guard let root = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
+              let schema = root["schemaVersion"] as? Int,
+              let lists = lists(namespace: namespace) else { return nil }
+        var result = Contents(schema: schema)
+        let separator = "\u{1F}"
+        for list in lists {
+            guard let items = root[list.name] as? [[String: Any]] else { return nil }
+            for item in items {
+                guard let id = item[list.key] as? String else { return nil }
+                let itemKey = list.prefix + id
+                result.ids.insert(itemKey)
+
+                var mask: UInt32 = 0
+                for (bit, field) in list.values.enumerated() where hasValue(item[field]) {
+                    mask |= 1 << bit
+                }
+                for (bit, flag) in list.flags.enumerated() where item[flag] as? Bool == true {
+                    mask |= 1 << (list.values.count + bit)
+                }
+                if mask != 0 { result.fields[itemKey, default: 0] |= mask }
+
+                for file in item["episodeFiles"] as? [[String: Any]] ?? [] {
+                    guard let remote = file["remote"] as? String,
+                          let path = file["fullPath"] as? String else { return nil }
+                    var parts = [itemKey, remote, path]
+                    // One file split into episodes is several items.
+                    if let start = file["segmentStart"] as? Double {
+                        parts.append("@\(Int(start.rounded()))")
+                    }
+                    result.ids.insert(parts.joined(separator: separator))
+                }
+                for album in item["albums"] as? [[String: Any]] ?? [] {
+                    guard let title = album["title"] as? String else { return nil }
+                    let origin = album["origin"] as? String ?? ""
+                    result.ids.insert([itemKey, "album", origin, title].joined(separator: separator))
+                }
+                if list.name == "playlists" {
+                    guard let tracks = item["tracks"] as? [String],
+                          let modified = item["modified"] as? Double else { return nil }
+                    let keys = Set(tracks.map { itemKey + separator + $0 })
+                    result.ids.formUnion(keys)
+                    result.playlists[itemKey] = Contents.Playlist(
+                        modified: modified, isDeleted: item["isDeleted"] as? Bool == true,
+                        trackKeys: keys)
+                }
+            }
+        }
+        return result
+    }
+
+    static func mayPublish(_ body: Data, over existing: Existing,
+                           namespace: String, schemaVersion: Int) -> Bool {
+        // An empty manifest has nothing to share and stops peers scanning.
+        guard let new = contents(of: body, namespace: namespace), !new.ids.isEmpty else { return false }
+        switch existing {
+        case .absent:
+            return true
+        case .unknown:
+            return false
+        case .manifest(let data):
+            guard let old = contents(of: data, namespace: namespace),
+                  old.schema <= schemaVersion else { return false }
+            var missing = old.ids.subtracting(new.ids)
+            for (key, before) in old.playlists {
+                guard let after = new.playlists[key], after.isDeleted != before.isDeleted else { continue }
+                // Deleting, or bringing back, takes a newer change.
+                guard after.modified > before.modified else { return false }
+                if after.isDeleted { missing.subtract(before.trackKeys) }
+            }
+            return missing.isEmpty && old.fields.allSatisfy { key, mask in
+                (new.fields[key] ?? 0) & mask == mask
+            }
+        }
+    }
+}
+#endif
 
 // MARK: - Generic service
 
@@ -780,6 +952,20 @@ public actor RemoteSliceCache {
             let scratch = try scratchDir()
             defer { try? FileManager.default.removeItem(at: scratch) }
 
+            #if os(tvOS)
+            let existing = await tvExistingManifest(remote: remote, sourcePath: sourcePath,
+                                                    scratch: scratch)
+            guard TVManifestGuard.mayPublish(slice.body, over: existing, namespace: namespace,
+                                             schemaVersion: schemaVersion) else {
+                if case .unknown = existing {
+                    tvEvidenceLog("[Publish] skipped namespace=\(namespace) existing=unreadable")
+                } else {
+                    tvEvidenceLog("[Publish] skipped namespace=\(namespace) existing=holds-more")
+                }
+                return
+            }
+            #endif
+
             // 1) Upload the plaintext manifest body.
             let manifestLocal = scratch.appendingPathComponent(Self.manifestName)
             try slice.body.write(to: manifestLocal, options: .atomic)
@@ -879,14 +1065,46 @@ public actor RemoteSliceCache {
             //    FULL publishes only — a heartbeat slice is a partial item
             //    set, so GC against it would delete thumbs that are still
             //    live, and the extra remote listing would weigh the scan down.
+            // Never from an Apple TV: it deletes nothing on a remote.
+            #if !os(tvOS)
             if mode == .full {
                 await collectGarbage(sourceKey: sourceKey, remote: remote,
                                      sourcePath: sourcePath, slice: slice)
             }
+            #endif
         } catch {
             Self.log.error("publish (\(LogRedaction.text(self.namespace), privacy: .public)) failed for \(LogRedaction.text(remote), privacy: .public): \(LogRedaction.text(String(describing: error)), privacy: .public)")
         }
     }
+
+    #if os(tvOS)
+    /// The manifest now on the remote. A failed download alone proves
+    /// nothing, so absence is confirmed by listing its folder, or the nearest
+    /// parent that can be listed.
+    private func tvExistingManifest(remote: String, sourcePath: String,
+                                    scratch: URL) async -> TVManifestGuard.Existing {
+        let root = cacheRoot(sourcePath: sourcePath)
+        let local = scratch.appendingPathComponent("existing-" + Self.manifestName)
+        do {
+            try await transport.download(
+                remote: remote, remotePath: "\(root)/\(Self.manifestName)", localPath: local.path)
+            guard let data = try? Data(contentsOf: local) else { return .unknown }
+            return .manifest(data)
+        } catch {
+            let levels = [
+                (folder: root, child: Self.manifestName),
+                (folder: Self.hiddenRoot(sourcePath: sourcePath), child: namespace),
+                (folder: Self.normalized(sourcePath), child: Self.folder),
+            ]
+            for level in levels {
+                guard let names = try? await transport.listEntryNames(
+                    remote: remote, remotePath: level.folder) else { continue }
+                return names.contains(level.child) ? .unknown : .absent
+            }
+            return .unknown
+        }
+    }
+    #endif
 
     // MARK: - Poke coalescing
 

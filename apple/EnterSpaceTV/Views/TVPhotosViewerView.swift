@@ -1178,60 +1178,85 @@ private struct TVPhotosVideoPlayerView: View {
 
     @State private var player: AVPlayer?
     @State private var endObserver: NSObjectProtocol?
-    @State private var failed = false
+    @State private var failure: TVPlaybackFailure?
+    @State private var slow = false
+    @State private var watch = TVPlaybackWatch()
+    @State private var retrySeek: Double = 0
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let player {
+            if let failure {
+                TVPlaybackErrorView(failure: failure,
+                                    retry: { start(reusingPrepared: false) }, close: { dismiss() })
+            } else if let player {
                 TVPhotosPlayerControllerView(player: player)
                     .ignoresSafeArea()
-            } else if failed {
-                VStack(spacing: 14) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 54))
-                    Text("Can't play this video")
-                        .font(.title2.weight(.semibold))
-                    Button("Close") { dismiss() }
-                        .padding(.top, 8)
-                }
-                .foregroundStyle(.white.opacity(0.9))
             } else {
                 ProgressView().tint(.white)
+            }
+            if slow, failure == nil {
+                TVStillLoadingCaption()
             }
         }
         .onAppear { start() }
         .onDisappear { teardown() }
     }
 
-    private func start() {
+    private func start(reusingPrepared: Bool = true) {
         guard player == nil else { return }
+        failure = nil
         let created: AVPlayer
-        if let preparedPlayer, let ready = preparedPlayer.currentItem, ready.status != .failed {
+        if reusingPrepared, let preparedPlayer, let ready = preparedPlayer.currentItem,
+           ready.status != .failed {
             created = preparedPlayer
         } else if let fresh = TVPhotosViewerView.makePlayerItem(remote: item.remote, path: item.path) {
             created = AVPlayer(playerItem: fresh)
         } else {
-            failed = true
+            fail(.cannotOpen, error: nil, status: -1)
+            return
+        }
+        guard let playerItem = created.currentItem else {
+            fail(.cannotOpen, error: nil, status: -1)
             return
         }
         created.actionAtItemEnd = .pause
         endObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
-            object: created.currentItem, queue: .main
+            object: playerItem, queue: .main
         ) { _ in
             MainActor.assumeIsolated { onPlayedToEnd() }
         }
         player = created
-        // From the start, and only now that the player is on screen.
-        Task {
-            await created.seek(to: .zero)
-            guard player === created else { return }
-            created.play()
-        }
+        // From the start (or where it failed), and only now that the player
+        // is on screen. The seek is queued, not awaited: it can stay pending
+        // for as long as the item does.
+        created.seek(to: CMTime(seconds: retrySeek, preferredTimescale: 600))
+        created.play()
+        let streamURL = (playerItem.asset as? AVURLAsset)?.url
+        watch.start(subject: {
+            TVPlaybackWatch.Subject(item: playerItem, player: created,
+                                    streamURL: streamURL, playRequested: true)
+        }, onSlow: { isSlow in
+            slow = isSlow
+        }, onFailure: { reason, error, status in
+            fail(reason, error: error, status: status)
+        })
+    }
+
+    private func fail(_ reason: TVPlaybackFailure, error: Error?, status: Int) {
+        print(TVPlaybackWatch.logLine(surface: "photos", failure: reason, status: status, error: error))
+        if let now = player?.currentTime().seconds, now.isFinite, now > 0 { retrySeek = now }
+        let failedPlayer = player
+        teardown()
+        failedPlayer?.currentItem?.asset.cancelLoading()
+        failedPlayer?.replaceCurrentItem(with: nil)
+        failure = reason
     }
 
     private func teardown() {
+        watch.stop()
+        slow = false
         if let endObserver {
             NotificationCenter.default.removeObserver(endObserver)
         }

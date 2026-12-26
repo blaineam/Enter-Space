@@ -12,6 +12,7 @@ import SwiftUI
 struct TVLegalTextView: View {
     let title: LocalizedStringKey
     let text: String?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -30,5 +31,8 @@ struct TVLegalTextView: View {
             }
             .padding(60)
         }
+        // A cover has no backdrop of its own on tvOS.
+        .background(Color(red: 0.04, green: 0.06, blue: 0.14).ignoresSafeArea())
+        .onExitCommand { dismiss() }
     }
 }

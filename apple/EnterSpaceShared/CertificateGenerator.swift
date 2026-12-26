@@ -36,12 +36,13 @@ class CertificateGenerator {
         keySize: Int = 2048
     ) throws -> (certPath: String, keyPath: String) {
 
-        // Get the app group directory for storing certificates.
-        // We write under Library/Caches/Certificates rather than at the
-        // container root because tvOS app group sandboxing rejects
-        // top-level writes — only Library/* is reliably writable. iOS
-        // and macOS accept the Library/Caches path equally well, so this
-        // is the cross-platform-safe location.
+        #if os(tvOS)
+        // The app's own Caches: the App Group container refuses new folders
+        // on a real Apple TV.
+        let certsDir = TVStorage.url(.certificates)
+        #else
+        // Get the app group directory for storing certificates, under
+        // Library/Caches/Certificates.
         guard let appGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else {
             throw CertificateError.fileWriteFailed("Could not access app group container")
         }
@@ -50,6 +51,7 @@ class CertificateGenerator {
             .appendingPathComponent("Library", isDirectory: true)
             .appendingPathComponent("Caches", isDirectory: true)
             .appendingPathComponent("Certificates", isDirectory: true)
+        #endif
 
         // Create certificates directory if it doesn't exist (owner-only access).
         // Use try (not try?) so a real failure surfaces instead of silently
@@ -241,6 +243,9 @@ class CertificateGenerator {
 
     /// Get paths to the most recently generated certificate files
     static func getMostRecentCertificate() -> (certPath: String, keyPath: String)? {
+        #if os(tvOS)
+        let certsDir = TVStorage.url(.certificates)
+        #else
         guard let appGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else {
             return nil
         }
@@ -249,6 +254,7 @@ class CertificateGenerator {
             .appendingPathComponent("Library", isDirectory: true)
             .appendingPathComponent("Caches", isDirectory: true)
             .appendingPathComponent("Certificates", isDirectory: true)
+        #endif
 
         guard let files = try? FileManager.default.contentsOfDirectory(atPath: certsDir.path) else {
             return nil
@@ -273,11 +279,15 @@ class CertificateGenerator {
 
     /// Delete all generated certificates
     static func deleteAllCertificates() throws {
+        #if os(tvOS)
+        let certsDir = TVStorage.url(.certificates)
+        #else
         guard let appGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else {
             return
         }
 
         let certsDir = appGroupUrl.appendingPathComponent("Certificates", isDirectory: true)
+        #endif
 
         if FileManager.default.fileExists(atPath: certsDir.path) {
             try FileManager.default.removeItem(at: certsDir)

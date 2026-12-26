@@ -439,9 +439,9 @@ class DirectRcloneInterface: @unchecked Sendable {
         //   • This native (Go-library) path writes a **plaintext** working copy
         //     re-materialized from the master on every load. Its location is
         //     resolved by `RcloneWorkingConfig` (iOS/macOS: `<group>/rclone.conf`;
-        //     tvOS: `<group>/Library/Caches/rclone/rclone.conf`, because the
-        //     group root is READ-ONLY on real Apple TV hardware and writing
-        //     there fails — which used to leave the Go library on a stale/
+        //     tvOS: `Caches/rclone-working/rclone.conf` in the app's own
+        //     Caches, because the App Group container refuses new folders on
+        //     real Apple TV hardware and writing there fails — which used to leave the Go library on a stale/
         //     absent config and break every remote op on TV). It MUST stay the
         //     same path `Rclone.updateConfig`/`materializeConfig…` write.
         //     The native loader injects only the user's custom env vars —
@@ -456,7 +456,7 @@ class DirectRcloneInterface: @unchecked Sendable {
         if let confURL = RcloneWorkingConfig.confURL {
             self.configPath = confURL
             // Beside the conf: `<group>/temp` on iOS/macOS (unchanged),
-            // `<group>/Library/Caches/rclone/temp` on tvOS (writable).
+            // `Caches/rclone-working/temp` on tvOS.
             self.tempDirectory = confURL.deletingLastPathComponent().appendingPathComponent("temp")
         } else {
             // Fallback to app documents
@@ -485,6 +485,14 @@ class DirectRcloneInterface: @unchecked Sendable {
     
     func initialize() throws {
         guard !isInitialized else { return }
+
+        #if os(tvOS)
+        // The app's server owns the Go config here; do not repoint it.
+        if sources == nil {
+            isInitialized = true
+            return
+        }
+        #endif
 
         // Set up rclone configuration path
         try setConfigPath(configPath.path)
@@ -635,7 +643,13 @@ class DirectRcloneInterface: @unchecked Sendable {
         guard let data = jsonResult.data(using: .utf8),
               let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
             print("[DirectRclone] Failed to parse list response")
+            #if os(tvOS)
+            // An unreadable answer is not an empty folder.
+            throw NSError(domain: "DirectRcloneInterface", code: -3,
+                          userInfo: [NSLocalizedDescriptionKey: "Failed to parse list response"])
+            #else
             return []
+            #endif
         }
 
         // Convert to DirectRemoteFile objects
@@ -1454,7 +1468,57 @@ class DirectRcloneInterface: @unchecked Sendable {
         UserDefaults.standard.set(Array(list.suffix(8)), forKey: "directStream.recentFailures")
     }
 
+    #if os(tvOS)
+    /// Apple TV: direct calls share the running server's Go config. Make sure
+    /// it is loaded from the server's own file (seeded from the reconciled
+    /// copies); never write a config from the Keychain or move Go to another
+    /// file.
+    private func ensureServerConfigLoaded() throws {
+        let rclone = Rclone.getInstance()
+        rclone.tvSeedConfigFileIfNeeded()
+        let content = (try? String(contentsOf: rclone.configPath, encoding: .utf8)) ?? ""
+        if content.contains("RCLONE_ENCRYPT_V0:"),
+           RcloneConfPasswordManager.password?.isEmpty != false {
+            throw Self.unreadableEncryptedConfig
+        }
+        rclone.reloadConfigFromDisk()
+        guard rclone.tvServerConfigIsUsable else {
+            throw NSError(domain: "DirectRcloneInterface", code: -1,
+                          userInfo: [NSLocalizedDescriptionKey: "No rclone configuration found"])
+        }
+        loadedStateLock.lock()
+        let loaded = loadedState != nil
+        loadedStateLock.unlock()
+        if loaded { return }
+        // First call, or the config changed: load the server's own file with
+        // the conf password and custom variables, which the server may not
+        // have set up in this process yet.
+        initScryptCache(scryptCacheDirectoryPath, scryptCacheSecret(createIfMissing: true))
+        try rcloneLoadConfigNative(rclone.configPath.path, tempDirectory.path)
+        loadedStateLock.lock()
+        loadedState = LoadedConfigState(configHash: "", passwordHash: "", refreshedAt: Date())
+        loadedStateLock.unlock()
+    }
+    #endif
+
+    private static var unreadableEncryptedConfig: NSError {
+        NSError(domain: "DirectRcloneInterface", code: -2, userInfo: [
+            NSLocalizedDescriptionKey:
+                "Your rclone configuration is encrypted and its password could not be read "
+                + "from the keychain, so none of your remotes can be opened. This is not a "
+                + "problem with the configuration itself — unlock the login keychain (or "
+                + "allow Enter Space access when macOS asks) and try again."
+        ])
+    }
+
     private func ensureConfigLoaded() throws {
+        #if os(tvOS)
+        if sources == nil {
+            try ensureServerConfigLoaded()
+            return
+        }
+        #endif
+
         // FAST PATH 1 — a recent successful load is trusted outright: no
         // master read, no Keychain, no file write. Real config changes
         // invalidate `loadedState` via the change notification, so this only
@@ -1497,13 +1561,7 @@ class DirectRcloneInterface: @unchecked Sendable {
             || config.contains("RCLONE_ENCRYPT_V0:") {
             let password = sources.map { $0.confPassword } ?? RcloneConfPasswordManager.password
             if password?.isEmpty != false {
-                throw NSError(domain: "DirectRcloneInterface", code: -2, userInfo: [
-                    NSLocalizedDescriptionKey:
-                        "Your rclone configuration is encrypted and its password could not be read "
-                        + "from the keychain, so none of your remotes can be opened. This is not a "
-                        + "problem with the configuration itself — unlock the login keychain (or "
-                        + "allow Enter Space access when macOS asks) and try again."
-                ])
+                throw Self.unreadableEncryptedConfig
             }
         }
 
@@ -1669,7 +1727,9 @@ class DirectRcloneInterface: @unchecked Sendable {
         }
         print("📋 [ConfigLoad] File not found or empty")
 
-        // Source 3: Try Documents/rclone.conf in app group
+        // Source 3: Try Documents/rclone.conf in app group (never on tvOS,
+        // where nothing can be written there)
+        #if !os(tvOS)
         if let appGroupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
             let documentsConfig = appGroupURL.appendingPathComponent("Documents/rclone.conf")
             if let config = try? String(contentsOf: documentsConfig, encoding: .utf8), !config.isEmpty {
@@ -1677,6 +1737,7 @@ class DirectRcloneInterface: @unchecked Sendable {
                 return config
             }
         }
+        #endif
 
         print("⚠️ [ConfigLoad] No config found in any source (Keychain, file, Documents)")
         return ""

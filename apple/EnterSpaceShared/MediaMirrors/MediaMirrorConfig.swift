@@ -108,6 +108,11 @@ nonisolated struct MediaMirrorConfig: Codable, Equatable, Sendable {
 }
 
 extension Notification.Name {
+    #if os(tvOS)
+    /// Posted when a mirror edit made on Apple TV was not saved because iCloud
+    /// could not be read.
+    static let mediaMirrorEditRefused = Notification.Name("EnterSpace.mediaMirrorEditRefused")
+    #endif
     /// Posted (main queue) whenever the mirror config changes — a local edit
     /// or a newer config adopted from iCloud.
     static let mediaMirrorsDidChange = Notification.Name("EnterSpace.mediaMirrorsDidChange")
@@ -212,6 +217,12 @@ nonisolated final class MediaMirrorConfigStore: @unchecked Sendable {
     /// Apply an edit atomically; persist, roam and notify only when `body`
     /// reports a change.
     private func mutate(_ body: (inout MediaMirrorConfig) -> Bool) {
+        #if os(tvOS)
+        if roams {
+            tvMutate(body)
+            return
+        }
+        #endif
         lock.lock()
         var next = config
         let changed = body(&next)
@@ -225,6 +236,49 @@ nonisolated final class MediaMirrorConfigStore: @unchecked Sendable {
         if roams { Self.publishToICloud(next) }
         Self.postChange()
     }
+
+    #if os(tvOS)
+    /// The config holds every folder's mirrors and an Apple TV may not have
+    /// adopted all of it, so its edit goes on top of the iCloud copy, and is
+    /// refused when that copy cannot be read.
+    private func tvMutate(_ body: (inout MediaMirrorConfig) -> Bool) {
+        guard !EnterSpaceScreenshotMode.isActive else { return }
+        var mine = current
+        guard !ICloudKVSGate.daemonIsSilent else {
+            if body(&mine) { Self.postRefusal() }
+            return
+        }
+        let kvs = NSUbiquitousKeyValueStore.gatedDefault
+        kvs.synchronize()
+        var next = mine
+        if let data = kvs.data(forKey: Self.payloadKey) {
+            guard let cloud = try? JSONDecoder().decode(MediaMirrorConfig.self, from: data) else {
+                if body(&mine) { Self.postRefusal() }
+                return
+            }
+            next = cloud
+        }
+        let changed = body(&next)
+        if changed { next.updatedAt = max(Date(), next.updatedAt.addingTimeInterval(1)) }
+        lock.lock()
+        let differs = next != config
+        config = next
+        lock.unlock()
+        guard changed || differs else { return }
+        persist(next)
+        if changed, let data = try? JSONEncoder().encode(next) {
+            kvs.set(data, forKey: Self.payloadKey)
+            kvs.synchronize()
+        }
+        Self.postChange()
+    }
+
+    private static func postRefusal() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .mediaMirrorEditRefused, object: nil)
+        }
+    }
+    #endif
 
     // MARK: Persistence + roaming
 

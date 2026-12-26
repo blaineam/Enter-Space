@@ -186,9 +186,22 @@ struct RemoteFiles: Codable {
 ///   /usr/bin/log stream --predicate 'subsystem == "com.blainemiller.ReSpace.sync"'
 let remoteFilesLog = os.Logger(subsystem: "com.blainemiller.ReSpace.sync", category: "remotefiles")
 
+/// Where rclone writes transfer progress files.
+nonisolated private func progressFilesDirectory() -> URL? {
+    #if os(tvOS)
+    return TVStorage.cachesDirectory
+    #else
+    return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)
+    #endif
+}
+
 /// A copy of `file` under the App Group container when it lives elsewhere, else nil.
 /// Used for RC uploads, where the main app's rclone has to read the file.
 private func rcReadableStagingCopy(of file: URL) -> URL? {
+    #if os(tvOS)
+    // The in-process rclone reads the app's own files where they are.
+    return nil
+    #else
     guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else { return nil }
     if file.path.hasPrefix(group.path) { return nil }
     let dir = group.appendingPathComponent("Library/Caches/RCUploadStaging/\(UUID().uuidString)", isDirectory: true)
@@ -201,6 +214,7 @@ private func rcReadableStagingCopy(of file: URL) -> URL? {
         try? FileManager.default.removeItem(at: dir)
         return nil
     }
+    #endif
 }
 
 private func shouldUseNativeMethods() -> Bool {
@@ -283,6 +297,10 @@ private func isRCServerReachable() -> Bool {
 /// This traces through crypt -> alias chains to find the final local path
 /// Returns the local path if the remote ultimately points to a local filesystem, nil otherwise
 private func getUnderlyingLocalPath(for remoteName: String) -> String? {
+    #if os(tvOS)
+    // No security-scoped local folders on Apple TV.
+    return nil
+    #else
     // Get the rclone config file path from App Group
     guard let appGroupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else {
         print("❌ [SecurityScope] Failed to get App Group container URL")
@@ -295,6 +313,7 @@ private func getUnderlyingLocalPath(for remoteName: String) -> String? {
         return nil
     }
     return underlyingLocalPath(inConfig: configContent, for: remoteName)
+    #endif
 }
 
 /// The local directory a remote ultimately points at, followed through
@@ -1398,7 +1417,7 @@ extension RemoteFiles {
 
                     // Step 1: Read from source to temp file
                     print("📥 Step 1/3: Reading from source: \(srcRemotePath)")
-                    let readProgressPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?.appendingPathComponent(".download_progress_\(UUID().uuidString)").path ?? ""
+                    let readProgressPath = progressFilesDirectory()?.appendingPathComponent(".download_progress_\(UUID().uuidString)").path ?? ""
                     let readError = rclone.readFileNative(remotePath: srcRemotePath, destPath: tempFileURL.path, progressPath: readProgressPath)
                     try? FileManager.default.removeItem(atPath: readProgressPath)
                     if let error = readError {
@@ -1408,7 +1427,7 @@ extension RemoteFiles {
                     }
 
                     print("📤 Step 2/3: Writing to destination: \(dstRemotePath)")
-                    let uploadProgressPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?.appendingPathComponent(".upload_progress_\(UUID().uuidString)").path ?? ""
+                    let uploadProgressPath = progressFilesDirectory()?.appendingPathComponent(".upload_progress_\(UUID().uuidString)").path ?? ""
 
                     let dstBackupDir: String
                     if SharedData.isVersioningEnabled(for: dstRemote) {
@@ -2160,7 +2179,7 @@ extension RemoteFiles {
             let uploadHashString = uploadHash.prefix(4).map { String(format: "%02x", $0) }.joined()
 
             // Progress files are written to app group container by Go code
-            guard let uploadAppGroupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else {
+            guard let uploadAppGroupURL = progressFilesDirectory() else {
                 print("❌ [Swift] Failed to get app group container URL for upload")
                 completion(NSFileProviderError(.cannotSynchronize))
                 return
@@ -2827,7 +2846,7 @@ extension RemoteFiles {
             let hashString = hash.prefix(4).map { String(format: "%02x", $0) }.joined()
 
             // Progress files are written to app group container by Go code
-            guard let appGroupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id) else {
+            guard let appGroupURL = progressFilesDirectory() else {
                 print("❌ [Swift] Failed to get app group container URL")
                 completion(NSFileProviderError(.cannotSynchronize))
                 return

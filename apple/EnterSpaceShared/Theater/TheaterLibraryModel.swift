@@ -129,7 +129,128 @@ nonisolated public struct TheaterMatchOverride: Codable, Equatable, Sendable {
 /// is MainActor-isolated in the tvOS target and Theater code is
 /// nonisolated Foundation code.
 nonisolated enum TheaterDefaults {
+    #if os(tvOS) && DEBUG
+    /// Unit tests only: a private suite in place of the app group, so a test
+    /// never reads, moves or drops the real Theater values.
+    nonisolated(unsafe) static var testGroup: UserDefaults?
+    private static let appGroup = UserDefaults(suiteName: ESAppGroup.id)
+    static var group: UserDefaults? { testGroup ?? appGroup }
+    #else
     static let group = UserDefaults(suiteName: ESAppGroup.id)
+    #endif
+}
+
+/// Where Theater's growing blobs live (library snapshot, watch records,
+/// episode splits, match corrections).
+///
+/// iOS/macOS: the passed defaults, unchanged. tvOS: files in Caches, because
+/// Apple TV caps UserDefaults at about 1 MB and terminates an app that goes
+/// over. Small user-made choices may stay in defaults (`keepInDefaultsUpTo`)
+/// so a Caches purge cannot lose them.
+nonisolated enum TheaterBlobStore {
+    static let smallChoiceLimit = 64 * 1024
+
+    #if os(tvOS)
+    #if DEBUG
+    /// Unit tests only: keep the files in a temp directory.
+    nonisolated(unsafe) static var testDirectory: URL?
+    #endif
+
+    /// The folder holding every suite's files. `TVUserScope` deletes it when
+    /// the Apple TV user changes.
+    static var rootURL: URL {
+        #if DEBUG
+        if let testDirectory { return testDirectory }
+        #endif
+        return (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory)
+            .appendingPathComponent("TheaterState", isDirectory: true)
+    }
+
+    /// The file behind `key`. Each defaults suite gets its own folder, so a
+    /// test suite never reads the app's files.
+    static func fileURL(forKey key: String, in defaults: UserDefaults) -> URL {
+        var namespace = "shared"
+        if defaults !== TheaterDefaults.group {
+            let idKey = "theaterBlobNamespace"
+            if let id = defaults.string(forKey: idKey) {
+                namespace = id
+            } else {
+                namespace = UUID().uuidString
+                defaults.set(namespace, forKey: idKey)
+            }
+        }
+        return rootURL.appendingPathComponent(namespace, isDirectory: true)
+            .appendingPathComponent(key + ".json")
+    }
+
+    private static func write(_ data: Data, to url: URL, key: String) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+            return true
+        } catch {
+            tvEvidenceLog("[TheaterStore] file write failed key=\(key) bytes=\(data.count) "
+                + "code=\((error as NSError).code)")
+            return false
+        }
+    }
+    #endif
+
+    static func data(forKey key: String, in defaults: UserDefaults?,
+                     keepInDefaultsUpTo limit: Int = 0) -> Data? {
+        guard let defaults else { return nil }
+        #if os(tvOS)
+        let url = fileURL(forKey: key, in: defaults)
+        let old = defaults.data(forKey: key)
+        if let data = try? Data(contentsOf: url) {
+            if let old {
+                tvEvidenceLog("[TheaterStore] dropping old defaults key=\(key) bytes=\(old.count)")
+                defaults.removeObject(forKey: key)
+            }
+            return data
+        }
+        guard let old, old.count > limit else { return old }
+        tvEvidenceLog("[TheaterStore] moving defaults key=\(key) bytes=\(old.count) to Caches")
+        // If the file cannot be written the only copy stays, unless it is near
+        // the size at which tvOS ends the app.
+        if write(old, to: url, key: key) || old.count > 500_000 {
+            defaults.removeObject(forKey: key)
+        }
+        return old
+        #else
+        return defaults.data(forKey: key)
+        #endif
+    }
+
+    @discardableResult
+    static func set(_ data: Data, forKey key: String, in defaults: UserDefaults?,
+                    keepInDefaultsUpTo limit: Int = 0) -> Bool {
+        guard let defaults else { return false }
+        #if os(tvOS)
+        let url = fileURL(forKey: key, in: defaults)
+        if data.count <= limit {
+            defaults.set(data, forKey: key)
+            try? FileManager.default.removeItem(at: url)
+            return true
+        }
+        guard write(data, to: url, key: key) else { return false }
+        defaults.removeObject(forKey: key)
+        return true
+        #else
+        defaults.set(data, forKey: key)
+        return true
+        #endif
+    }
+
+    static func remove(forKey key: String, in defaults: UserDefaults?) {
+        guard let defaults else { return }
+        #if os(tvOS)
+        try? FileManager.default.removeItem(at: fileURL(forKey: key, in: defaults))
+        #endif
+        defaults.removeObject(forKey: key)
+    }
 }
 
 /// Builds the storage key for an override: remote + path joined by the
@@ -218,15 +339,18 @@ nonisolated public final class AppGroupMatchOverrideStore: MatchOverrideStore, @
     }
 
     private func load() -> [String: TheaterMatchOverride] {
-        guard let data = defaults.data(forKey: storageKey) else { return [:] }
+        guard let data = TheaterBlobStore.data(
+            forKey: storageKey, in: defaults,
+            keepInDefaultsUpTo: TheaterBlobStore.smallChoiceLimit) else { return [:] }
         return (try? JSONDecoder().decode([String: TheaterMatchOverride].self, from: data)) ?? [:]
     }
 
     private func save(_ all: [String: TheaterMatchOverride]) {
         if all.isEmpty {
-            defaults.removeObject(forKey: storageKey)
+            TheaterBlobStore.remove(forKey: storageKey, in: defaults)
         } else if let data = try? JSONEncoder().encode(all) {
-            defaults.set(data, forKey: storageKey)
+            TheaterBlobStore.set(data, forKey: storageKey, in: defaults,
+                                 keepInDefaultsUpTo: TheaterBlobStore.smallChoiceLimit)
         }
     }
 }

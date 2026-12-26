@@ -62,6 +62,11 @@ final class MusicLibrary: ObservableObject {
         var list: @Sendable (_ remote: String, _ folder: String) async -> [(name: String, stamp: String)]
         var download: @Sendable (_ remote: String, _ path: String) async -> Data?
         var upload: @Sendable (_ data: Data, _ remote: String, _ path: String) async -> Bool
+        #if os(tvOS)
+        /// Everything in a folder, folders included. Nil when it could not be
+        /// listed, which proves nothing about what is there.
+        var names: @Sendable (_ remote: String, _ folder: String) async -> [String]? = { _, _ in nil }
+        #endif
     }
     typealias PlayHistoryIOProvider = @MainActor () -> PlayHistoryIO?
 
@@ -119,8 +124,8 @@ final class MusicLibrary: ObservableObject {
          roamsSources: Bool = false,
          playHistoryIO: PlayHistoryIOProvider? = nil) {
         // Only the shared library talks to the user's storage about plays.
-        self.playHistoryIOProvider = playHistoryIO
-            ?? (roamsSources ? MusicLibrary.productionPlayHistoryIO : { nil })
+        let ownPlayHistory: PlayHistoryIOProvider = { roamsSources ? MusicLibrary.productionPlayHistoryIO() : nil }
+        self.playHistoryIOProvider = playHistoryIO ?? ownPlayHistory
         self.scanner = scanner
         self.defaults = defaults
         self.storeProvider = storeProvider
@@ -152,7 +157,7 @@ final class MusicLibrary: ObservableObject {
 
     static func productionPlayHistoryIO() -> PlayHistoryIO? {
         guard !EnterSpaceScreenshotMode.isActive, MusicRemoteCachePreferences.enabled else { return nil }
-        return PlayHistoryIO(
+        let base = PlayHistoryIO(
             device: DeviceIdentifier.shared.id,
             list: { remote, folder in
                 await withCheckedContinuation { continuation in
@@ -190,6 +195,15 @@ final class MusicLibrary: ObservableObject {
                     return false
                 }
             })
+        #if os(tvOS)
+        var io = base
+        io.names = { remote, folder in
+            try? await RcloneRemoteIndexTransport().listEntryNames(remote: remote, remotePath: folder)
+        }
+        return io
+        #else
+        return base
+        #endif
     }
 
     static func productionRemoteCache(_ library: MusicLibrary) async -> MusicRemoteCache? {
@@ -239,7 +253,11 @@ final class MusicLibrary: ObservableObject {
         guard !sources.contains(where: { $0.id == source.id }) else { return }
         sources.append(source)
         persistSources()
+        #if os(tvOS)
+        editRoamedSources(adding: [.init(remote: source.remote, path: source.path)])
+        #else
         publishRoamedSources()
+        #endif
     }
 
     func removeSource(_ source: MusicSource) {
@@ -247,7 +265,11 @@ final class MusicLibrary: ObservableObject {
         adoptRoamedSourcesIfNewer()
         sources.removeAll { $0.id == source.id }
         persistSources()
+        #if os(tvOS)
+        editRoamedSources(removing: [.init(remote: source.remote, path: source.path)])
+        #else
         publishRoamedSources()
+        #endif
         tracksBySource[source.id] = nil
         let orphaned = allPlaylists.values.filter { playlist in
             guard let file = playlist.file else { return false }
@@ -275,18 +297,37 @@ final class MusicLibrary: ObservableObject {
         sources.map { .init(remote: $0.remote, path: $0.path) }
     }
 
+    #if os(tvOS)
+    /// Change one folder in the roamed list without dropping any other, then
+    /// hold the merged list here.
+    private func editRoamedSources(adding: [MediaSourceRoaming.Source] = [],
+                                   removing: [MediaSourceRoaming.Source] = []) {
+        guard roamsSources else { return }
+        MediaSourceRoaming.edit(.music, adding: adding, removing: removing,
+                                local: roamedSnapshot()) { [weak self] merged in
+            self?.replaceSources(Self.sources(fromRoamed: merged))
+        }
+    }
+    #else
     private func publishRoamedSources() {
         guard roamsSources else { return }
         MediaSourceRoaming.publish(roamedSnapshot(), domain: .music)
     }
+    #endif
 
     /// Replaces the local list with a newer one another device published
     /// (removals included). True when the list changed.
     @discardableResult
     private func adoptRoamedSourcesIfNewer() -> Bool {
-        guard roamsSources, let pending = MediaSourceRoaming.pendingAdoption(.music) else { return false }
-        let adopted = Self.sources(fromRoamed: pending.sources)
+        guard roamsSources,
+              let pending = MediaSourceRoaming.listToApply(.music, localIsEmpty: sources.isEmpty)
+        else { return false }
         MediaSourceRoaming.markAdopted(pending.generation, domain: .music)
+        return replaceSources(Self.sources(fromRoamed: pending.sources))
+    }
+
+    @discardableResult
+    private func replaceSources(_ adopted: [MusicSource]) -> Bool {
         guard adopted != sources else { return false }
         let removed = sources.filter { old in !adopted.contains(where: { $0.id == old.id }) }
         sources = adopted
@@ -975,11 +1016,45 @@ extension MusicLibrary {
             guard !file.plays.isEmpty, let data = MusicPlayHistory.encode(file),
                   publishedPlayHistory[source.id] != data else { continue }
             let path = Self.playHistoryFolder(for: source) + "/" + MusicPlayHistory.fileName(device: io.device)
-            if await io.upload(data, source.remote, path) {
+            #if os(tvOS)
+            // The TV may hold only part of the history: add to the published
+            // file, never replace it.
+            guard let whole = await Self.addingPublished(to: file, io: io, source: source),
+                  let outgoing = MusicPlayHistory.encode(whole) else { continue }
+            #else
+            let outgoing = data
+            #endif
+            if await io.upload(outgoing, source.remote, path) {
                 publishedPlayHistory[source.id] = data
             }
         }
     }
+
+    #if os(tvOS)
+    /// `file` plus what this device already published for `source`. Nil when
+    /// that copy exists or may exist but cannot be read.
+    static func addingPublished(to file: MusicPlayHistoryFile, io: PlayHistoryIO,
+                                source: MusicSource) async -> MusicPlayHistoryFile? {
+        let name = MusicPlayHistory.fileName(device: io.device)
+        let folder = playHistoryFolder(for: source)
+        if let data = await io.download(source.remote, folder + "/" + name) {
+            return MusicPlayHistory.decode(data).map { MusicPlayHistory.union(file, with: $0) }
+        }
+        // A failed download proves nothing: confirm absence by listing its
+        // folder, or the nearest parent that can be listed.
+        let levels = [
+            (folder: folder, child: name),
+            (folder: MusicScanner.join(source.path, ".enterspace/music"), child: "plays"),
+            (folder: MusicScanner.join(source.path, ".enterspace"), child: "music"),
+            (folder: MusicScanner.normalize(source.path), child: ".enterspace"),
+        ]
+        for level in levels {
+            guard let names = await io.names(source.remote, level.folder) else { continue }
+            return names.contains(level.child) ? nil : file
+        }
+        return nil
+    }
+    #endif
 
     /// Reads what every device published into each music folder: other
     /// devices' counts are added to the totals, and this device's own file

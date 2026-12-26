@@ -235,7 +235,7 @@ struct SettingsView: View {
                 NSUbiquitousKeyValueStore.gatedDefault.synchronize()
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
-            rcloneManager.reloadConfig()
+            rcloneManager.forceReloadConfig()
             try? await Task.sleep(nanoseconds: 500_000_000)
             let after = visibleRemoteCount
             isSyncing = false

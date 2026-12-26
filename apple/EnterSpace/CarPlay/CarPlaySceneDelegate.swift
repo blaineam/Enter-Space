@@ -364,7 +364,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 let play = queue[index]
                 let label = play.episode.map { "Episode \($0)" } ?? "Episode"
                 let record = TheaterWatchStore.shared.record(for: play.watchIDs)
-                let detail = index == resume ? (record == nil ? "Up next" : "Resume") : (record?.finished == true ? "Watched" : nil)
+                // A watched episode starts from its beginning, so it is "next", not "resume".
+                let detail = index == resume ? (record == nil || record?.finished == true ? "Up next" : "Resume") : (record?.finished == true ? "Watched" : nil)
                 let row = CPListItem(text: label, detailText: detail)
                 if let record, !record.finished { row.playbackProgress = CGFloat(min(max(record.progressFraction, 0), 1)) }
                 row.handler = { [weak self] _, completion in

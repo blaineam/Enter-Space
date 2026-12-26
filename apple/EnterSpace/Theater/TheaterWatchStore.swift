@@ -143,6 +143,39 @@ final class TheaterWatchStore: ObservableObject {
     private static let kvsRecordsKey = "theaterWatchRecords.v1"
     private static let kvsPreferencesKey = "theaterPlaybackPreferences.v1"
     private static let preferencesStorageKey = "theaterPlaybackPreferences"
+    #if os(tvOS)
+    /// The newest records, also in defaults: the full file sits in Caches,
+    /// which the system may purge.
+    static let recentStorageKey = "theaterWatchRecords.recent"
+    /// Set in the app-group suite once its old copy has been taken, so a second
+    /// Apple TV user is not handed the same records.
+    private static let recentCopiedKey = "theaterWatchRecords.recent.copied"
+
+    /// `UserDefaults.standard` is per Apple TV user; the app-group suite may
+    /// not be, or may not persist. A test's own suite holds its own copy.
+    private var recentDefaults: UserDefaults? {
+        #if DEBUG
+        if TheaterDefaults.testGroup != nil { return defaults }
+        #endif
+        return defaults === TheaterDefaults.group ? .standard : defaults
+    }
+
+    /// Copy (never move) the copy an earlier build kept in the app group.
+    static func copyRecent(from old: UserDefaults?, to new: UserDefaults?) {
+        guard let old, let new, old !== new,
+              new.data(forKey: recentStorageKey) == nil,
+              !old.bool(forKey: recentCopiedKey),
+              let data = old.data(forKey: recentStorageKey) else { return }
+        new.set(data, forKey: recentStorageKey)
+        old.set(true, forKey: recentCopiedKey)
+    }
+
+    private func saveRecentCopy() {
+        if let recent = Self.tvNewestData(records, count: 200, limit: TheaterBlobStore.smallChoiceLimit) {
+            recentDefaults?.set(recent, forKey: Self.recentStorageKey)
+        }
+    }
+    #endif
     /// Reserved scope key for the global record. Real scopes are prefixed
     /// ("series:" / "movie:" / "ep:") so this can never collide.
     private static let globalPreferenceScope = "global"
@@ -303,12 +336,15 @@ final class TheaterWatchStore: ObservableObject {
         let dur = (duration.isFinite && duration > 0) ? duration : (existing?.durationSeconds ?? 0)
         let finished = dur > 0 && (position / dur) >= Self.finishedFraction
         let now = Date()
+        // Well into an earlier part of something already watched is a rewatch:
+        // it is in progress again. A brief look or scrub leaves it watched.
+        let rewatching = dur > 0 && !finished && position > Self.promptResumeSeconds
         for id in Self.unique(ids) {
             records[id] = TheaterWatchRecord(
                 id: id,
                 positionSeconds: position,
                 durationSeconds: dur,
-                finished: finished || (records[id]?.finished ?? false),
+                finished: finished || (!rewatching && (records[id]?.finished ?? false)),
                 updatedAt: now
             )
         }
@@ -384,7 +420,9 @@ final class TheaterWatchStore: ObservableObject {
             print("[TheaterPrefs] store load FAILED no-app-group-suite")
             return
         }
-        guard let data = defaults.data(forKey: Self.preferencesStorageKey) else {
+        guard let data = TheaterBlobStore.data(
+            forKey: Self.preferencesStorageKey, in: defaults,
+            keepInDefaultsUpTo: TheaterBlobStore.smallChoiceLimit) else {
             playbackPreferences = [:]
             print("[TheaterPrefs] store load empty")
             return
@@ -407,27 +445,66 @@ final class TheaterWatchStore: ObservableObject {
             print("[TheaterPrefs] store write FAILED no-app-group-suite")
             return
         }
-        defaults.set(data, forKey: Self.preferencesStorageKey)
+        TheaterBlobStore.set(data, forKey: Self.preferencesStorageKey, in: defaults,
+                             keepInDefaultsUpTo: TheaterBlobStore.smallChoiceLimit)
         // Read-back so the device log proves the app-group suite actually
         // accepted the write on this platform (cfprefsd denials are silent).
-        let persisted = defaults.data(forKey: Self.preferencesStorageKey) == data
+        let persisted = TheaterBlobStore.data(
+            forKey: Self.preferencesStorageKey, in: defaults,
+            keepInDefaultsUpTo: TheaterBlobStore.smallChoiceLimit) == data
         print("[TheaterPrefs] store write \(persisted ? "ok" : "FAILED read-back") "
               + "scopes=\(playbackPreferences.count) bytes=\(data.count)")
         pushPreferencesToCloud()
     }
 
     private func load() {
-        guard let data = defaults?.data(forKey: Self.storageKey),
+        #if os(tvOS)
+        Self.copyRecent(from: defaults, to: recentDefaults)
+        #endif
+        guard let data = TheaterBlobStore.data(forKey: Self.storageKey, in: defaults),
               let decoded = try? JSONDecoder().decode([String: TheaterWatchRecord].self, from: data) else {
             records = [:]
+            #if os(tvOS)
+            if let recent = recentDefaults?.data(forKey: Self.recentStorageKey),
+               let kept = try? JSONDecoder().decode([String: TheaterWatchRecord].self, from: recent) {
+                records = kept
+            }
+            #endif
             return
         }
         records = decoded
+        #if os(tvOS)
+        // At once, not at the next change: the file may be purged before then.
+        if !records.isEmpty { saveRecentCopy() }
+        #endif
     }
+
+    private func saveRecords(_ data: Data) {
+        TheaterBlobStore.set(data, forKey: Self.storageKey, in: defaults)
+        #if os(tvOS)
+        saveRecentCopy()
+        #endif
+    }
+
+    #if os(tvOS)
+    /// The newest `count` records encoded, halving until they fit in `limit`.
+    static func tvNewestData(_ records: [String: TheaterWatchRecord],
+                             count: Int, limit: Int) -> Data? {
+        let sorted = records.values.sorted { $0.updatedAt > $1.updatedAt }
+        var keep = count
+        while keep > 0 {
+            let newest = Dictionary(sorted.prefix(keep).map { ($0.id, $0) },
+                                    uniquingKeysWith: { first, _ in first })
+            if let data = try? JSONEncoder().encode(newest), data.count <= limit { return data }
+            keep /= 2
+        }
+        return nil
+    }
+    #endif
 
     private func persist() {
         guard let data = try? JSONEncoder().encode(records) else { return }
-        defaults?.set(data, forKey: Self.storageKey)
+        saveRecords(data)
         pushRecordsToCloud()
     }
 
@@ -500,10 +577,11 @@ final class TheaterWatchStore: ObservableObject {
             }
         }
         if recordsChanged, let data = try? JSONEncoder().encode(records) {
-            defaults?.set(data, forKey: Self.storageKey)
+            saveRecords(data)
         }
         if prefsChanged, let data = try? JSONEncoder().encode(playbackPreferences) {
-            defaults?.set(data, forKey: Self.preferencesStorageKey)
+            TheaterBlobStore.set(data, forKey: Self.preferencesStorageKey, in: defaults,
+                                 keepInDefaultsUpTo: TheaterBlobStore.smallChoiceLimit)
         }
         if recordsChanged || prefsChanged {
             print("[TheaterPrefs] cloud-merge records=\(recordsChanged) prefs=\(prefsChanged)")

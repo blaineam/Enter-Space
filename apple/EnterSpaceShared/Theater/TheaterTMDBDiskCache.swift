@@ -98,7 +98,10 @@ public actor TheaterTMDBResponseStore {
         self.keyProvider = keyProvider
     }
 
-    private static func defaultDirectory() -> URL {
+    static func defaultDirectory() -> URL {
+        #if os(tvOS)
+        return TVStorage.url(.tmdbResponses)
+        #else
         let base: URL
         if let group = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
@@ -108,6 +111,7 @@ public actor TheaterTMDBResponseStore {
                 ?? URL(fileURLWithPath: NSTemporaryDirectory())
         }
         return base.appendingPathComponent("TheaterTMDBCache", isDirectory: true)
+        #endif
     }
 
     private func fileURL(forKey key: String) -> URL {

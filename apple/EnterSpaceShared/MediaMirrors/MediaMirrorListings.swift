@@ -226,6 +226,11 @@ nonisolated struct MirroredTheaterListing: TheaterSourceListing {
     var config: MediaMirrorConfigStore = .shared
     var snapshots: MediaMirrorSnapshotStore = .shared
     var domain: MediaMirrorDomain = .theater
+    #if os(tvOS)
+    /// Called when a copy could be neither listed nor replaced by its last
+    /// listing, so the result may be missing what only that copy holds.
+    var onUnreadableCopy: (@Sendable (any Error) -> Void)?
+    #endif
 
     func listRecursive(remote: String, path: String) async throws -> [TheaterListingEntry] {
         guard let group = config.group(primaryRemote: remote, path: path, domain: domain),
@@ -245,6 +250,11 @@ nonisolated struct MirroredTheaterListing: TheaterSourceListing {
         if roots.allSatisfy({ $0.records == nil }) {
             throw roots.first?.error ?? URLError(.cannotConnectToHost)
         }
+        #if os(tvOS)
+        if let unreadable = roots.first(where: { $0.records == nil }) {
+            onUnreadableCopy?(unreadable.error ?? URLError(.cannotConnectToHost))
+        }
+        #endif
 
         let merged = MediaMirrorMerge.merge(listings: roots.map(\.records),
                                             rootIDs: group.roots.map(\.id))

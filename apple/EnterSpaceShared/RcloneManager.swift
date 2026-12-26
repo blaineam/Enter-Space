@@ -266,7 +266,18 @@ class RcloneManager: ObservableObject {
     /// and reloads the remote list without a full server restart.
     func reloadConfig() {
         let rclone = Rclone.getInstance()
+        #if os(tvOS)
+        // A purged config file, or an empty list over stored remotes, reloads
+        // even when the synced copies have not moved.
+        let seeded = rclone.tvSeedConfigFileIfNeeded()
+        let synced = rclone.updateConfig()
+        let lost = hasAttemptedRemotesLoad && remotes.isEmpty && !rclone.tvStoredRemoteNames.isEmpty
+        // One more forced reload per refresh while the list stays empty.
+        if lost { tvEmptyAnswerReloads = min(tvEmptyAnswerReloads, 2) }
+        let updated = synced || seeded || lost
+        #else
         let updated = rclone.updateConfig()
+        #endif
         if updated {
             print("🔄 [RcloneManager] Config updated on disk, reloading into rclone")
             // Use the native Go binding to reload config from disk into rclone's
@@ -280,6 +291,57 @@ class RcloneManager: ObservableObject {
             print("🔄 [RcloneManager] No config changes detected")
         }
     }
+
+    #if os(tvOS)
+    private var tvEmptyAnswerReloads = 0
+
+    /// Settings > Sync from iCloud: reconcile and reload even if nothing moved.
+    func forceReloadConfig() {
+        tvEmptyAnswerReloads = 0
+        Rclone.getInstance().tvForceReload()
+        loadRemotes()
+        SharedData.shouldRefresh = true
+    }
+
+    /// rclone answered with no remotes. When a stored copy still has some,
+    /// reload and ask again instead of showing nothing. Returns true when the
+    /// empty answer must be ignored.
+    func tvIgnoreEmptyAnswer(retry: @escaping @MainActor () -> Void) -> Bool {
+        let rclone = Rclone.getInstance()
+        let stored = rclone.tvStoredRemoteNames.count
+        guard stored > 0 else { return false }
+        tvEvidenceLog("[LoadRemotes] empty config/dump with \(stored) stored remotes, "
+            + "reloads=\(tvEmptyAnswerReloads) shown=\(remotes.count)")
+        if tvEmptyAnswerReloads < 3 {
+            tvEmptyAnswerReloads += 1
+            rclone.tvForceReload()
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                retry()
+            }
+            return true
+        }
+        // Out of retries: keep the list already on screen, if there is one.
+        return !remotes.isEmpty
+    }
+
+    /// The parsed `config/dump`, or an error. A write built on a failed or
+    /// empty dump would persist fewer remotes than the user has.
+    nonisolated static func tvConfigDictionary(fromDump dump: String?, error: Error?,
+                                               hasStoredRemotes: Bool) throws -> [String: Any] {
+        func failure(_ reason: String) -> NSError {
+            NSError(domain: "RcloneManager", code: -5, userInfo: [
+                NSLocalizedDescriptionKey: String(localized: "Failed to load configuration: \(reason)")])
+        }
+        if let error { throw failure(error.localizedDescription) }
+        guard let data = dump?.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              !(dict.isEmpty && hasStoredRemotes) else {
+            throw failure("config/dump")
+        }
+        return dict
+    }
+    #endif
 
     private func applyBandwidthLimit() {
         struct BwlimitRequest: Encodable {
@@ -490,6 +552,15 @@ class RcloneManager: ObservableObject {
                     // An empty answer is not evidence that the user's remotes
                     // are gone. Same rule as everywhere else in this app:
                     // absence is not deletion.
+                    #if os(tvOS)
+                    if !remotes.isEmpty {
+                        self.tvEmptyAnswerReloads = 0
+                    } else if self.tvIgnoreEmptyAnswer(retry: { self.loadRemotes() }) {
+                        self.hasAttemptedRemotesLoad = true
+                        return
+                    }
+                    #endif
+
                     guard !remotes.isEmpty else {
                         print("⚠️ [LoadRemotes] Empty remote list — leaving the enabled selection alone")
                         self.remotes = remotes
@@ -772,9 +843,18 @@ class RcloneManager: ObservableObject {
     /// This avoids triggering rclone's interactive Config() function which blocks on stdin
     /// for providers like Jottacloud that expect interactive token input.
     func createRemoteDirect(name: String, type: String, parameters: [String: Any] = [:]) async throws {
+        #if os(tvOS)
+        let hasStoredRemotes = !Rclone.getInstance().tvStoredRemoteNames.isEmpty
+        #endif
         // Get current config
         let configDict = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[String: Any], Error>) in
             Rclone.getInstance().request(queryString: "config/dump", timeout: 30) { config, err in
+                #if os(tvOS)
+                continuation.resume(with: Result {
+                    try RcloneManager.tvConfigDictionary(
+                        fromDump: config, error: err, hasStoredRemotes: hasStoredRemotes)
+                })
+                #else
                 guard let configString = config,
                       let configData = configString.data(using: .utf8),
                       let dict = try? JSONSerialization.jsonObject(with: configData) as? [String: Any] else {
@@ -783,6 +863,7 @@ class RcloneManager: ObservableObject {
                     return
                 }
                 continuation.resume(returning: dict)
+                #endif
             }
         }
 
@@ -853,6 +934,16 @@ class RcloneManager: ObservableObject {
         // remotes back with it.) No-op when Go already has these bytes.
         Rclone.getInstance().reloadConfigFromDisk()
 
+        #if os(tvOS)
+        // Until the write lands, nothing may restore this remote from a copy.
+        Rclone.getInstance().tvBeginDelete(remoteName)
+        let report = completion
+        let completion: (NSError?) -> Void = { error in
+            Rclone.getInstance().tvEndDelete(remoteName)
+            report(error)
+        }
+        #endif
+
         let deleteJson: [String: Any] = ["name": remoteName]
         let deleteData = try? JSONSerialization.data(withJSONObject: deleteJson)
 
@@ -896,7 +987,7 @@ class RcloneManager: ObservableObject {
                 print("✅ [DeleteRemote] Step 3 SUCCESS: Converted config to INI")
                 print("🗑️ [DeleteRemote] Step 4: Writing config to disk")
 
-                let writeSuccess = Rclone.getInstance().updateConfig(iniConf)
+                let writeSuccess = Rclone.getInstance().updateConfig(iniConf, deletingRemote: remoteName)
 
                 // Always reload remotes to update UI (remote was deleted from rclone memory in Step 1)
                 print("🗑️ [DeleteRemote] Step 5: Reloading remotes list for UI")
@@ -1340,7 +1431,7 @@ class RcloneManager: ObservableObject {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             // Working-copy location resolved centrally (tvOS: group root is
             // read-only on hardware — RcloneWorkingConfig relocates to the
-            // group's Library/Caches/rclone/).
+            // app's Caches/rclone-working/).
             let configPath = RcloneWorkingConfig.confURL!
             do {
                 try newConfig.write(to: configPath, atomically: true, encoding: .utf8)

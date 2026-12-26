@@ -296,6 +296,7 @@ struct TVMirrorFolderSheet: View {
     @State private var pendingRemoval: MediaMirrorRoot?
     @State private var pendingMerge: TVMediaSourceRow?
     @State private var confirmingUnlink = false
+    @State private var editRefused = false
 
     private var router: MediaMirrorRouter { .shared }
 
@@ -448,6 +449,14 @@ struct TVMirrorFolderSheet: View {
         .onReceive(NotificationCenter.default.publisher(for: .mediaMirrorsDidChange)) { _ in
             config = MediaMirrorConfigStore.shared.current
         }
+        .onReceive(NotificationCenter.default.publisher(for: .mediaMirrorEditRefused)) { _ in
+            editRefused = true
+        }
+        .alert("Change Not Saved", isPresented: $editRefused) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("iCloud isn't answering, so this mirror change wasn't saved. Try again in a moment.")
+        }
         .onReceive(NotificationCenter.default.publisher(for: .mediaMirrorHealthDidChange)) { _ in
             healthTick &+= 1
         }
@@ -530,7 +539,8 @@ struct TVMirrorFolderSheet: View {
 
     private func add(_ mirror: MediaMirrorRoot) {
         let folded = MediaMirrorEditing.addMirror(mirror, to: folder.root, linked: linked.map(\.root), domain: domain)
-        if let folded, let row = linked.first(where: { $0.root == folded }) {
+        // A refused edit saved no mirror, so the folder stays linked.
+        if let folded, isMirror(folded), let row = linked.first(where: { $0.root == folded }) {
             onUnlink(row)
         }
         onChanged()
@@ -538,8 +548,13 @@ struct TVMirrorFolderSheet: View {
 
     private func merge(_ other: TVMediaSourceRow) {
         MediaMirrorEditing.merge(other.root, into: folder.root, domain: domain)
-        onUnlink(other)
+        if isMirror(other.root) { onUnlink(other) }
         onChanged()
+    }
+
+    private func isMirror(_ root: MediaMirrorRoot) -> Bool {
+        MediaMirrorConfigStore.shared.mirrors(
+            primaryRemote: folder.root.remote, path: folder.root.path, domain: domain).contains(root)
     }
 }
 

@@ -1,6 +1,481 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Still loading…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird noch geladen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún cargando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement toujours en cours…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento ancora in corso…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ読み込み中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 로드 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda carregando…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍在载入…"
+          }
+        }
+      }
+    },
+    "The video didn't start. No data is arriving from the storage." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Video wurde nicht gestartet. Vom Speicher kommen keine Daten an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El vídeo no se ha iniciado. No llegan datos del almacenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vidéo n’a pas démarré. Aucune donnée n’arrive du stockage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il video non si è avviato. Non arrivano dati dall’archivio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビデオが開始されませんでした。ストレージからデータが届いていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비디오가 시작되지 않았습니다. 저장 공간에서 데이터가 들어오지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O vídeo não começou. Nenhum dado está chegando do armazenamento."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频未能开始播放。未收到来自存储的数据。"
+          }
+        }
+      }
+    },
+    "The audio didn't start. No data is arriving from the storage." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Audiowiedergabe wurde nicht gestartet. Vom Speicher kommen keine Daten an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio no se ha iniciado. No llegan datos del almacenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio n’a pas démarré. Aucune donnée n’arrive du stockage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audio non si è avviato. Non arrivano dati dall’archivio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオが開始されませんでした。ストレージからデータが届いていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오가 시작되지 않았습니다. 저장 공간에서 데이터가 들어오지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O áudio não começou. Nenhum dado está chegando do armazenamento."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频未能开始播放。未收到来自存储的数据。"
+          }
+        }
+      }
+    },
+    "Enter Space's secure local server isn't running. Quit the app and open it again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der sichere lokale Server von Enter Space läuft nicht. Beende die App und öffne sie erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor local seguro de Enter Space no está en marcha. Cierra la app y ábrela de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur local sécurisé d’Enter Space ne fonctionne pas. Quittez l’app, puis rouvrez-la."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server locale sicuro di Enter Space non è in esecuzione. Chiudi l’app e riaprila."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Spaceの安全なローカルサーバが動作していません。アプリを終了してから、もう一度開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space의 보안 로컬 서버가 실행되고 있지 않습니다. 앱을 종료한 후 다시 여세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor local seguro do Enter Space não está em execução. Feche o app e abra-o novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 的安全本地服务器未运行。请退出 App 后重新打开。"
+          }
+        }
+      }
+    },
+    "This video couldn't be opened." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Video konnte nicht geöffnet werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido abrir este vídeo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir cette vidéo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aprire questo video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このビデオを開けませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 비디오를 열 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir este vídeo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开此视频。"
+          }
+        }
+      }
+    },
+    "This audio couldn't be opened." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Audiodatei konnte nicht geöffnet werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido abrir este audio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ouvrir ce fichier audio."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile aprire questo audio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このオーディオを開けませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 오디오를 열 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir este áudio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开此音频。"
+          }
+        }
+      }
+    },
+    "Can't play this audio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio kann nicht abgespielt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede reproducir este audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire ce fichier audio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile riprodurre questo audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このオーディオは再生できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 오디오를 재생할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível reproduzir este áudio"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法播放此音频"
+          }
+        }
+      }
+    },
+    "Couldn’t scan your library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mediathek konnte nicht gescannt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo escanear tu biblioteca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’analyser votre bibliothèque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile scansionare la libreria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリをスキャンできませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보관함을 스캔할 수 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível escanear sua biblioteca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法扫描图库"
+          }
+        }
+      }
+    },
+    "Couldn’t scan %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht gescannt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo escanear %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’analyser %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile scansionare %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ をスキャンできませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 폴더를 스캔할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível escanear %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法扫描 %@。"
+          }
+        }
+      }
+    },
     "Enter Space Terms" : {
       "localizations" : {
         "de" : {
@@ -674,6 +1149,422 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "…以及另外 %lld 项"
+          }
+        }
+      }
+    },
+    "This remote isn’t on this Apple TV. Choose Sync from iCloud in Settings, or add the remote again, then choose Scan Now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Remote ist auf diesem Apple TV nicht vorhanden. Wähle in den Einstellungen „Aus iCloud synchronisieren“ oder füge das Remote erneut hinzu und wähle dann „Jetzt scannen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este remoto no está en este Apple TV. Elige Sincronizar desde iCloud en Ajustes, o vuelve a añadir el remoto, y luego elige Analizar ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet emplacement distant n’est pas sur cette Apple TV. Choisissez Synchroniser depuis iCloud dans les réglages, ou ajoutez-le à nouveau, puis choisissez Analyser maintenant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo remoto non è su questa Apple TV. Scegli Sincronizza da iCloud in Impostazioni, oppure aggiungi di nuovo il remoto, poi scegli Scansiona ora."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリモートはこの Apple TV にありません。「設定」で「iCloudから同期」を選ぶか、リモートをもう一度追加してから、「今すぐスキャン」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 원격 저장소가 이 Apple TV에 없습니다. 설정에서 ‘iCloud에서 동기화’를 선택하거나 원격 저장소를 다시 추가한 다음 ‘지금 스캔’을 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este remoto não está nesta Apple TV. Escolha Sincronizar do iCloud em Ajustes, ou adicione o remoto novamente, e depois escolha Analisar Agora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Apple TV 上没有这个远程存储。请在“设置”中选择“从 iCloud 同步”，或重新添加该远程存储，然后选择“立即扫描”。"
+          }
+        }
+      }
+    },
+    "The saved remotes are encrypted and their password couldn’t be read on this Apple TV. Restart Enter Space, or choose Sync from iCloud in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die gespeicherten Remotes sind verschlüsselt und das Passwort konnte auf diesem Apple TV nicht gelesen werden. Starte Enter Space neu oder wähle in den Einstellungen „Aus iCloud synchronisieren“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los remotos guardados están cifrados y no se pudo leer su contraseña en este Apple TV. Reinicia Enter Space o elige Sincronizar desde iCloud en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les emplacements distants enregistrés sont chiffrés et leur mot de passe n’a pas pu être lu sur cette Apple TV. Relancez Enter Space ou choisissez Synchroniser depuis iCloud dans les réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I remoti salvati sono cifrati e non è stato possibile leggere la password su questa Apple TV. Riavvia Enter Space o scegli Sincronizza da iCloud in Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存されたリモートは暗号化されており、この Apple TV ではパスワードを読み取れませんでした。Enter Space を再起動するか、「設定」で「iCloudから同期」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 원격 저장소가 암호화되어 있으며 이 Apple TV에서 암호를 읽을 수 없습니다. Enter Space를 다시 시작하거나 설정에서 ‘iCloud에서 동기화’를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os remotos salvos estão criptografados e não foi possível ler a senha nesta Apple TV. Reinicie o Enter Space ou escolha Sincronizar do iCloud em Ajustes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存储的远程存储经过加密，此 Apple TV 无法读取其密码。请重新启动 Enter Space，或在“设置”中选择“从 iCloud 同步”。"
+          }
+        }
+      }
+    },
+    "The remote refused the sign-in, which may have expired. Sign in to it again in Enter Space on your iPhone or Mac, then choose Sync from iCloud in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Remote hat die Anmeldung abgelehnt, sie ist möglicherweise abgelaufen. Melde dich in Enter Space auf deinem iPhone oder Mac erneut an und wähle dann in den Einstellungen „Aus iCloud synchronisieren“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El remoto rechazó el inicio de sesión, que puede haber caducado. Vuelve a iniciar sesión en Enter Space en tu iPhone o Mac y luego elige Sincronizar desde iCloud en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’emplacement distant a refusé la connexion, qui a peut-être expiré. Reconnectez-vous dans Enter Space sur votre iPhone ou Mac, puis choisissez Synchroniser depuis iCloud dans les réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il remoto ha rifiutato l’accesso, che potrebbe essere scaduto. Accedi di nuovo in Enter Space su iPhone o Mac, poi scegli Sincronizza da iCloud in Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートがサインインを拒否しました。有効期限が切れた可能性があります。iPhone または Mac の Enter Space でもう一度サインインしてから、「設定」で「iCloudから同期」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원격 저장소에서 로그인을 거부했습니다. 로그인이 만료되었을 수 있습니다. iPhone 또는 Mac의 Enter Space에서 다시 로그인한 다음 설정에서 ‘iCloud에서 동기화’를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O remoto recusou o login, que pode ter expirado. Faça login novamente no Enter Space no iPhone ou Mac e depois escolha Sincronizar do iCloud em Ajustes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程存储拒绝了登录，登录可能已过期。请在 iPhone 或 Mac 上的 Enter Space 中重新登录，然后在“设置”中选择“从 iCloud 同步”。"
+          }
+        }
+      }
+    },
+    "The folder wasn’t found. It may have been moved or renamed. Choose it again in Manage Folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner wurde nicht gefunden. Vielleicht wurde er verschoben oder umbenannt. Wähle ihn unter „Ordner verwalten“ erneut aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró la carpeta. Puede que se haya movido o cambiado de nombre. Vuelve a elegirla en Gestionar carpetas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier est introuvable. Il a peut-être été déplacé ou renommé. Choisissez-le à nouveau dans Gérer les dossiers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartella non trovata. Potrebbe essere stata spostata o rinominata. Sceglila di nuovo in Gestisci cartelle."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダが見つかりません。移動されたか、名前が変更された可能性があります。「フォルダを管理」でもう一度選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더를 찾을 수 없습니다. 이동했거나 이름이 바뀌었을 수 있습니다. ‘폴더 관리’에서 다시 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pasta não foi encontrada. Ela pode ter sido movida ou renomeada. Escolha-a novamente em Gerenciar pastas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到该文件夹。它可能已被移动或重命名。请在“管理文件夹”中重新选择。"
+          }
+        }
+      }
+    },
+    "The server couldn’t be reached. Check the network connection, then choose Scan Now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server war nicht erreichbar. Prüfe die Netzwerkverbindung und wähle dann „Jetzt scannen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con el servidor. Comprueba la conexión de red y luego elige Analizar ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le serveur. Vérifiez la connexion réseau, puis choisissez Analyser maintenant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere il server. Controlla la connessione di rete, poi scegli Scansiona ora."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバに接続できませんでした。ネットワーク接続を確認してから、「今すぐスキャン」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버에 연결할 수 없습니다. 네트워크 연결을 확인한 다음 ‘지금 스캔’을 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível acessar o servidor. Verifique a conexão de rede e depois escolha Analisar Agora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接到服务器。请检查网络连接，然后选择“立即扫描”。"
+          }
+        }
+      }
+    },
+    "The remote returned an error. Check that the folder opens in Enter Space, then choose Scan Now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Remote hat einen Fehler gemeldet. Prüfe, ob sich der Ordner in Enter Space öffnen lässt, und wähle dann „Jetzt scannen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El remoto devolvió un error. Comprueba que la carpeta se abre en Enter Space y luego elige Analizar ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’emplacement distant a renvoyé une erreur. Vérifiez que le dossier s’ouvre dans Enter Space, puis choisissez Analyser maintenant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il remoto ha restituito un errore. Verifica che la cartella si apra in Enter Space, poi scegli Scansiona ora."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リモートからエラーが返されました。Enter Space でフォルダが開けることを確認してから、「今すぐスキャン」を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "원격 저장소에서 오류를 반환했습니다. Enter Space에서 폴더가 열리는지 확인한 다음 ‘지금 스캔’을 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O remoto retornou um erro. Verifique se a pasta abre no Enter Space e depois escolha Analisar Agora."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程存储返回了错误。请确认该文件夹可以在 Enter Space 中打开，然后选择“立即扫描”。"
+          }
+        }
+      }
+    },
+    "Your saved library and folders were not changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine gespeicherte Mediathek und deine Ordner wurden nicht verändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu biblioteca y tus carpetas guardadas no se han modificado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre bibliothèque et vos dossiers enregistrés n’ont pas été modifiés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La libreria e le cartelle salvate non sono state modificate."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存されているライブラリとフォルダは変更されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 보관함과 폴더는 변경되지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua biblioteca e suas pastas salvas não foram alteradas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存储的图库和文件夹未作任何更改。"
+          }
+        }
+      }
+    },
+    "Titles already in your library from folders that couldn’t be scanned were kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel aus Ordnern, die nicht gescannt werden konnten, bleiben in deiner Mediathek erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los títulos de tu biblioteca que pertenecen a carpetas que no se pudieron escanear se han conservado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les titres de votre bibliothèque provenant de dossiers impossibles à analyser ont été conservés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I titoli già nella libreria provenienti da cartelle che non è stato possibile scansionare sono stati conservati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキャンできなかったフォルダのタイトルは、ライブラリに残されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스캔할 수 없었던 폴더의 타이틀은 보관함에 그대로 유지됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os títulos da sua biblioteca que vêm de pastas que não puderam ser escaneadas foram mantidos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法扫描的文件夹中的影片仍保留在图库中。"
           }
         }
       }
@@ -176337,6 +177228,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按月收费"
+          }
+        }
+      }
+    },
+    "Change Not Saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderung nicht gespeichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambio no guardado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification non enregistrée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica non salvata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更は保存されませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경 사항이 저장되지 않음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alteração não salva"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改未保存"
+          }
+        }
+      }
+    },
+    "iCloud isn't answering, so this mirror change wasn't saved. Try again in a moment." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud antwortet nicht, daher wurde diese Änderung an den Spiegeln nicht gespeichert. Versuche es gleich noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud no responde, así que este cambio en las réplicas no se ha guardado. Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud ne répond pas : cette modification des miroirs n’a pas été enregistrée. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud non risponde, quindi la modifica ai mirror non è stata salvata. Riprova tra poco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudが応答しないため、このミラーの変更は保存されませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud가 응답하지 않아 이 미러 변경 사항이 저장되지 않았습니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iCloud não está respondendo, por isso esta alteração de espelho não foi salva. Tente novamente em instantes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 没有响应，因此此镜像更改未保存。请稍后再试。"
           }
         }
       }

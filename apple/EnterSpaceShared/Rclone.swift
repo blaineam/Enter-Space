@@ -270,17 +270,12 @@ let appGroupLibraryUrl = FileManager.default.containerURL(forSecurityApplication
 /// iOS/macOS: the app-group container ROOT (`<group>/rclone.conf`) —
 /// unchanged historical location, shared with the File Provider Extension.
 ///
-/// tvOS: the app-group container ROOT is READ-ONLY on real hardware (the
-/// simulator is permissive, which hid this — same rule Logger.swift and
-/// MediaIndexStore.defaultURL() document). Only Library/Caches is writable,
-/// including the group container's own `Library/Caches` subdir, so the
-/// working copy lives at `<group>/Library/Caches/rclone/rclone.conf`
-/// (sandbox Caches when the group container is unavailable). The legacy
-/// root file is still READ as a one-time migration/reconcile candidate
-/// (`legacyRootConfURL`) but is NEVER written on tvOS — writing there is
-/// exactly the "[ConfSync] app-group-root conf write failed (permission)"
-/// failure that left the Go library on a stale/absent config and broke
-/// every remote operation on Apple TV.
+/// tvOS: the app cannot create folders in the App Group container on real
+/// hardware (Library/Caches included; the simulator is permissive, which hid
+/// this), so the working copy lives in its own folder of the app's Caches,
+/// `Caches/rclone-working/rclone.conf` (`TVStorage`), apart from the server's
+/// `Caches/rclone.conf`. The legacy group-root file is still READ as a
+/// migration/reconcile candidate (`legacyRootConfURL`), never written.
 ///
 /// CRITICAL invariant: every writer of the working copy AND the path handed
 /// to librclone/Go must resolve through this ONE helper. A half-move that
@@ -293,17 +288,12 @@ enum RcloneWorkingConfig {
         if let testDirectory { return testDirectory }
         #endif
         #if os(tvOS)
-        let base: URL
-        if let group = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
-            base = group.appendingPathComponent("Library/Caches", isDirectory: true)
-        } else if let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
-            base = caches
-        } else {
+        let dir = TVStorage.url(.workingCopy)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
             return nil
         }
-        let dir = base.appendingPathComponent("rclone", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
         #else
         return FileManager.default.containerURL(
@@ -367,7 +357,10 @@ enum RcloneWorkingConfig {
     /// that managed to seed it, e.g. via the permissive simulator); never
     /// written again on tvOS.
     static var legacyRootConfURL: URL? {
-        FileManager.default.containerURL(
+        #if DEBUG
+        if let testDirectory { return testDirectory.appendingPathComponent("legacy-rclone.conf") }
+        #endif
+        return FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
             .appendingPathComponent("rclone.conf")
     }
@@ -2256,7 +2249,7 @@ class Rclone: @unchecked Sendable {
     /// extension) starts in the App Group container. Idempotent and cheap.
     nonisolated public static func activateClientCertificateRoot() {
         // The same directory as the working rclone.conf: the App Group root on
-        // iOS/macOS, Library/Caches/rclone on tvOS (the root is read-only there).
+        // iOS/macOS, Caches/rclone-working on tvOS (the App Group is not writable there).
         // Same fallback as ClientCertificateManager.rootDirectory() so the two always agree.
         let root = RcloneWorkingConfig.directoryURL ?? FileManager.default.temporaryDirectory
         if FileManager.default.currentDirectoryPath != root.path {
@@ -2270,6 +2263,10 @@ class Rclone: @unchecked Sendable {
     /// at bytes it already loaded — a same-path RcloneSetConfigPath still
     /// re-parses the whole config (90 remotes on the reporter's device).
     public func reloadConfigFromDisk() {
+        #if os(tvOS)
+        // Never point Go at a missing or emptied file while a copy exists.
+        tvSeedConfigFileIfNeeded()
+        #endif
         let content = (try? String(contentsOf: configPath, encoding: .utf8)) ?? ""
         let hash = Self.confSHA256(content)
         let skip = confSyncGate.withLock { s -> Bool in
@@ -2526,7 +2523,7 @@ class Rclone: @unchecked Sendable {
     /// The on-disk working copy — the FPE's native-loader file and the
     /// disk-rescue source. Distinct from `configPath`
     /// (`<group>/Documents/rclone.conf`), the RC server's copy.
-    /// iOS/macOS: `<group>/rclone.conf`; tvOS: `<group>/Library/Caches/rclone/`
+    /// iOS/macOS: `<group>/rclone.conf`; tvOS: `Caches/rclone-working/`
     /// because the group root is read-only on real hardware — see
     /// `RcloneWorkingConfig`.
     private var appGroupRootConfURL: URL? { RcloneWorkingConfig.confURL }
@@ -2646,6 +2643,11 @@ class Rclone: @unchecked Sendable {
         /// Trigger label set by the call site right before a reload pass —
         /// names the trigger in the [ConfSync] reload line.
         var pendingTrigger: String?
+        #if os(tvOS)
+        /// Remotes whose delete is under way: gone from rclone's memory but
+        /// not yet written, so no stored copy may bring them back.
+        var tvPendingDeletes: Set<String> = []
+        #endif
         /// Skip bookkeeping for the periodic summary line.
         var skipsSinceSummary = 0
         var lastSummaryAt = Date()
@@ -3051,7 +3053,7 @@ class Rclone: @unchecked Sendable {
     /// consistent (conf, gen) pair from the SAME location.
     ///
     /// tvOS one-time migration: while the relocated working copy
-    /// (`<group>/Library/Caches/rclone/rclone.conf`) doesn't exist yet, fall
+    /// (`Caches/rclone-working/rclone.conf`) doesn't exist yet, fall
     /// back to READING the legacy app-group-root file so an existing
     /// install's last-good config still competes in reconciliation. The
     /// legacy path is never written again on tvOS (the root is read-only on
@@ -3207,10 +3209,13 @@ class Rclone: @unchecked Sendable {
     ///   even though the config text is unchanged).
     /// - Parameter intent: see `ConfigWriteIntent`. Defaults to the SAFE
     ///   value: a write that may not resurrect deleted remotes.
+    /// - Parameter deletingRemote: the remote a delete is removing. tvOS
+    ///   accepts a write with no remotes only when this was the last one.
     @discardableResult
     public func updateConfig(_ config: String? = nil,
                              force: Bool = false,
-                             intent: ConfigWriteIntent = .derived) -> Bool {
+                             intent: ConfigWriteIntent = .derived,
+                             deletingRemote: String? = nil) -> Bool {
         // SCREENSHOT MODE: never persist ANYTHING. The demo dataset flows
         // through the RC interception, so any updateConfig call here would be
         // writing fictional config into the user's REAL sync chain. Keychain
@@ -3344,6 +3349,20 @@ class Rclone: @unchecked Sendable {
                     fputs("[ConfSync] tombstoning \(gone) removed remote(s) at gen \(writeGeneration)\n", stderr)
                 }
             }
+            #if os(tvOS)
+            // A write with no remotes over a config that has some is a broken
+            // rclone view, unless it is the delete of the last remote.
+            let previousNames = Set(ConfigReconcile.sections(previous).map(\.name))
+            if Self.tvRefusesWrite(newConf, previousNames: previousNames, deletingRemote: deletingRemote) {
+                tvEvidenceLog("[ConfSync] refused a write with no remotes over \(previousNames.count) stored")
+                return false
+            }
+            if ConfigReconcile.sections(newConf).isEmpty, let deletingRemote,
+               previousNames.contains(deletingRemote) {
+                writeTombstones[deletingRemote] = ConfigReconcile.Presence(
+                    deleted: true, generation: writeGeneration)
+            }
+            #endif
             fputs("[UpdateConfig] Intentional write → stamping generation \(writeGeneration)\n", stderr)
         } else {
             let keyValueStore = ICloudKVSGate.authoritative
@@ -3497,7 +3516,7 @@ class Rclone: @unchecked Sendable {
                 #endif
 
                 // On-disk WORKING copy (the FPE's file + disk-rescue source;
-                // relocated to <group>/Library/Caches/rclone/ on tvOS where
+                // relocated to Caches/rclone-working/ on tvOS where
                 // the group root is read-only — see RcloneWorkingConfig):
                 // conf first, generation sidecar only if the conf write
                 // landed, so the disk tier can never become a stale copy
@@ -4991,10 +5010,14 @@ public enum RCCertificateBootstrap {
     }
 
     static var certificatesDirectory: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
+        #if os(tvOS)
+        return TVStorage.url(.certificates)
+        #else
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
             .appendingPathComponent("Library", isDirectory: true)
             .appendingPathComponent("Caches", isDirectory: true)
             .appendingPathComponent("Certificates", isDirectory: true)
+        #endif
     }
 
     /// True when a generated certificate and key come from the same
@@ -5124,8 +5147,12 @@ enum RcloneConfigHistory {
     }
 
     static var realDirectory: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
+        #if os(tvOS)
+        return TVStorage.url(.configHistory)
+        #else
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
             .appendingPathComponent("Library/Application Support/rclone-config-history", isDirectory: true)
+        #endif
     }
 
     /// How many replaced configs are kept.
@@ -5285,3 +5312,166 @@ extension Rclone {
         return updateConfig(conf, intent: .creating(Set(adding.map(\.name))))
     }
 }
+
+#if os(tvOS)
+// MARK: - Apple TV: keeping saved remotes visible
+
+/// Apple TV keeps both on-disk copies in purgeable Caches, so an empty answer
+/// from rclone is checked against what is still stored before it is believed.
+extension Rclone {
+    nonisolated static func tvRefusesWrite(_ newConf: String, previousNames: Set<String>,
+                                           deletingRemote: String?) -> Bool {
+        guard !newConf.contains("RCLONE_ENCRYPT_V0:"), !previousNames.isEmpty else { return false }
+        let hasSection = newConf.components(separatedBy: .newlines).contains {
+            let line = $0.trimmingCharacters(in: .whitespaces)
+            return line.hasPrefix("[") && line.hasSuffix("]")
+        }
+        if hasSection { return false }
+        guard let deletingRemote else { return true }
+        return previousNames != [deletingRemote]
+    }
+
+    /// Pair with `tvEndDelete`, around a delete from start to saved.
+    func tvBeginDelete(_ name: String) {
+        confSyncGate.withLock { _ = $0.tvPendingDeletes.insert(name) }
+    }
+
+    func tvEndDelete(_ name: String) {
+        confSyncGate.withLock { _ = $0.tvPendingDeletes.remove(name) }
+    }
+
+    private var tvPendingDeletes: Set<String> {
+        confSyncGate.withLock { $0.tvPendingDeletes }
+    }
+
+    private static func tvHoldsConfig(_ conf: String) -> Bool {
+        conf.contains("RCLONE_ENCRYPT_V0:") || !ConfigReconcile.sections(conf).isEmpty
+    }
+
+    /// True when the file the server reads holds remotes (or is encrypted).
+    var tvServerConfigIsUsable: Bool {
+        Self.tvHoldsConfig((try? String(contentsOf: configPath, encoding: .utf8)) ?? "")
+    }
+
+    /// Names of the remotes any stored copy still holds and nobody deleted.
+    /// Other devices' local-folder bookmarks never show on a TV, so they do
+    /// not count.
+    var tvStoredRemoteNames: Set<String> {
+        var confs = [
+            readDiskTier().conf,
+            KeychainManager.shared.getString(forKey: KeychainManager.rcloneConfigKey) ?? "",
+        ]
+        var tombstones = [diskTombstones(), keychainTombstones()]
+        if !ICloudKVSGate.daemonIsSilent {
+            let kvs = ICloudKVSGate.authoritative
+            confs.append(kvs.string(forKey: Self.kvsConfKey) ?? "")
+            tombstones.append(kvsTombstones(kvs))
+        }
+        let buried = ConfigReconcile.mergeTombstones(tombstones)
+        let deleting = tvPendingDeletes
+        return Set(confs.flatMap { ConfigReconcile.sections($0).map(\.name) }.filter {
+            buried[$0]?.deleted != true && !deleting.contains($0)
+                && !DeviceIdentifier.isDeviceSpecificRemote($0)
+        })
+    }
+
+    /// Rewrite the server's config file from the working copy, or else the
+    /// Keychain, when it is missing or holds no remotes. Runs even when the
+    /// reconcile pass is skipped (silent iCloud daemon, crash guard, gates).
+    @discardableResult
+    func tvSeedConfigFileIfNeeded() -> Bool {
+        if EnterSpaceScreenshotMode.isActive || tvServerConfigIsUsable { return false }
+        let copies = [
+            ("working-copy", readDiskTier().conf),
+            ("keychain", KeychainManager.shared.getString(forKey: KeychainManager.rcloneConfigKey) ?? ""),
+        ]
+        var tombstones = [diskTombstones(), keychainTombstones()]
+        // Includes deletes made on other devices, when iCloud is answering.
+        if !ICloudKVSGate.daemonIsSilent {
+            tombstones.append(kvsTombstones(ICloudKVSGate.authoritative))
+        }
+        let buried = Set(ConfigReconcile.mergeTombstones(tombstones)
+            .filter { $0.value.deleted }.keys)
+            .union(tvPendingDeletes)
+        for (source, conf) in copies where ConfigReconcile.isUsable(conf) {
+            let seed = ConfigReconcile.removingSections(buried, from: conf)
+            guard ConfigReconcile.isUsable(seed) else { continue }
+            do {
+                try FileManager.default.createDirectory(
+                    at: configPath.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try seed.write(to: configPath, atomically: true, encoding: .utf8)
+                try? FileManager.default.setAttributes(
+                    [.posixPermissions: 0o600], ofItemAtPath: configPath.path)
+            } catch {
+                tvEvidenceLog("[ConfSync] could not seed rclone.conf code=\((error as NSError).code)")
+                return false
+            }
+            // The next full pass must rewrite (and re-encrypt) it.
+            confSyncGate.withLock { $0.hasCompletedFullPass = false }
+            tvEvidenceLog("[ConfSync] seeded rclone.conf from \(source) "
+                + "remotes=\(ConfigReconcile.sections(seed).count)")
+            return true
+        }
+        return false
+    }
+
+    /// A full reconcile and a Go reload, whatever the gates remember.
+    func tvForceReload() {
+        // A pass now would write the remote being deleted back.
+        guard tvPendingDeletes.isEmpty else { return }
+        updateConfig(force: true)
+        confSyncGate.withLock { $0.lastGoLoadedHash = nil }
+        reloadConfigFromDisk()
+    }
+
+    /// Launch evidence: remote count, generation and size of each config tier,
+    /// and the size of the large defaults keys. No names, no contents.
+    func tvLaunchEvidence() -> [String] {
+        func tier(_ label: String, _ conf: String, _ gen: Int64) -> String {
+            "[Launch] tier=\(label) remotes=\(countIniSections(conf)) gen=\(gen) bytes=\(conf.utf8.count)"
+        }
+        var lines: [String] = []
+        if ICloudKVSGate.daemonIsSilent {
+            lines.append("[Launch] tier=kvs daemon not answering")
+        } else {
+            let kvs = ICloudKVSGate.authoritative
+            lines.append(tier("kvs", kvs.string(forKey: Self.kvsConfKey) ?? "", kvsConfGen(kvs)))
+            let all = kvs.dictionaryRepresentation
+            lines.append("[Launch] kvs keys=\(all.count) "
+                + "bytes=\(all.values.reduce(0) { $0 + Self.tvStoredSize($1) })")
+        }
+        lines.append(tier("keychain",
+                          KeychainManager.shared.getString(forKey: KeychainManager.rcloneConfigKey) ?? "",
+                          keychainConfGen()))
+        let disk = readDiskTier()
+        lines.append(tier("working-copy", disk.conf, disk.gen))
+        lines.append(tier("server-copy", (try? String(contentsOf: configPath, encoding: .utf8)) ?? "", 0))
+
+        // Only fixed key names are written; others can embed remote names or paths.
+        let knownKeys: Set<String> = [
+            "theaterLibraryCacheV1", "theaterWatchRecords", "theaterWatchRecords.recent",
+            "theaterPlaybackPreferences",
+            "theaterDiscLayouts.v2", "theaterDiscRefined.v2", "theaterLengthChecks.v1",
+            "theaterEpisodeChoices.v1", AppGroupMatchOverrideStore.defaultStorageKey,
+        ]
+        for (label, domain) in [("standard", Bundle.main.bundleIdentifier ?? ""), ("group", ESAppGroup.id)] {
+            let values = UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
+            let sizes = values.map { (key: $0.key, bytes: Self.tvStoredSize($0.value)) }
+            lines.append("[Launch] defaults=\(label) keys=\(sizes.count) "
+                + "bytes=\(sizes.reduce(0) { $0 + $1.bytes })")
+            for entry in sizes where entry.bytes >= 16_384 {
+                let name = knownKeys.contains(entry.key) ? entry.key : "other"
+                lines.append("[Launch] defaults=\(label) large key=\(name) bytes=\(entry.bytes)")
+            }
+        }
+        return lines
+    }
+
+    private static func tvStoredSize(_ value: Any) -> Int {
+        if let data = value as? Data { return data.count }
+        if let string = value as? String { return string.utf8.count }
+        return (try? PropertyListSerialization.data(
+            fromPropertyList: [value], format: .binary, options: 0))?.count ?? 0
+    }
+}
+#endif

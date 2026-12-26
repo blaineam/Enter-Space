@@ -226,6 +226,9 @@ final class TheaterPlayerModel: ObservableObject {
 
     private let queue: [TheaterPlayItem]
     private var index: Int
+    /// The queue index of the item in the player. `index` moves first, so this
+    /// keeps one episode's position from being saved against the next.
+    private var playingIndex: Int?
     /// Explicit start position for the FIRST loaded item (nil ⇒ 0). Handed in
     /// by the presenter after its Resume-or-Start-Over decision; auto-advanced
     /// episodes always start at 0.
@@ -342,6 +345,7 @@ final class TheaterPlayerModel: ObservableObject {
     /// implicitly resume, so Start Over can't flash the resume frame).
     private func loadCurrent(startAt: TimeInterval?, autoplay: Bool) async {
         guard let item = currentItem else { failed = true; return }
+        let loading = index
         // Catch a selection/rate change made on the OUTGOING item in the
         // final seconds before an auto-advance replaces it (the periodic
         // tick may not have run since).
@@ -395,6 +399,7 @@ final class TheaterPlayerModel: ObservableObject {
             created.actionAtItemEnd = .pause
             player = created
         }
+        playingIndex = loading
 
         subtitles.timeOffset = item.segment?.lowerBound ?? 0
         if let player, let prepared, let asset, let subtitleSource {
@@ -534,14 +539,14 @@ final class TheaterPlayerModel: ObservableObject {
     }
 
     private func markCurrentFinished() {
-        guard let item = currentItem else { return }
+        guard playingIndex == index, let item = currentItem else { return }
         store.markFinished(ids: item.watchIDs)
     }
 
     // MARK: - Progress persistence
 
     func saveProgress() {
-        guard let item = currentItem, let (position, duration) = episodeClock() else { return }
+        guard playingIndex == index, let item = currentItem, let (position, duration) = episodeClock() else { return }
         guard position.isFinite, position > 0 else { return }
         store.record(ids: item.watchIDs, position: position,
                      duration: duration.isFinite ? duration : 0)

@@ -101,11 +101,9 @@ struct HomeView: View {
                                     ScrollView(.horizontal, showsIndicators: false) {
                                         LazyHStack(spacing: 40) {
                                             ForEach(theaterContinueWatching) { entry in
-                                                NavigationLink(value: entry) {
-                                                    TVTheaterCard(entry: entry,
-                                                                  watchStore: theaterLibrary.watchStore)
-                                                }
-                                                .buttonStyle(.tvRoundedCard)
+                                                TVContinueWatchingCard(entry: entry,
+                                                                       library: theaterLibrary,
+                                                                       navigationPath: $navigationPath)
                                             }
                                         }
                                         .padding(.horizontal, 48)

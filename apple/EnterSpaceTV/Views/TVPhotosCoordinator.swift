@@ -82,6 +82,8 @@ final class TVPhotosCoordinator: ObservableObject {
     private var remoteCacheBuilt = false
     private var remoteCacheValue: RemoteIndexCache?
     private var loadTask: Task<Void, Never>?
+    /// The last queued change of the store's folder list.
+    private var applyTask: Task<Bool, Never>?
     /// In-flight filter-change query — cancelled and replaced when the user
     /// moves to another chip before the previous query settles, so stale
     /// results can never clobber the newer filter's sections.
@@ -238,6 +240,23 @@ final class TVPhotosCoordinator: ObservableObject {
         remoteCacheValue = RemoteIndexCache(store: store, key: key, thumbnailSource: nil)
         remoteCacheBuilt = true
         return remoteCacheValue
+    }
+
+    /// One launch line: whether the photo index opens, and how many folders it
+    /// holds. Never creates a key, and never leaves a failed open latched.
+    func logLaunchEvidence() async {
+        guard storeCache != nil || StableLocalDBKEK.existingKEKSource(for: .mediaIndex) != nil else {
+            tvEvidenceLog("[Launch] photoIndex opened=no key=none")
+            return
+        }
+        guard let store else {
+            storeInitFailed = false
+            failureMessage = nil
+            tvEvidenceLog("[Launch] photoIndex opened=no")
+            return
+        }
+        let count = (try? await store.sources().count) ?? -1
+        tvEvidenceLog("[Launch] photoIndex opened=yes sources=\(count)")
     }
 
     // MARK: - Load / refresh
@@ -434,7 +453,8 @@ final class TVPhotosCoordinator: ObservableObject {
     /// no longer listed (which prunes their indexed rows).
     private func adoptRoamedSourcesIfNewer() async {
         guard store != nil,
-              let pending = MediaSourceRoaming.pendingAdoption(.photos) else { return }
+              let pending = MediaSourceRoaming.listToApply(.photos, localIsEmpty: sources.isEmpty)
+        else { return }
         guard await apply(roamedSources: pending.sources) else {
             // Leave the adopted marker untouched — retry on the next pass.
             return
@@ -448,7 +468,24 @@ final class TVPhotosCoordinator: ObservableObject {
     /// lacks, at any depth on the remote, and remove the ones no longer
     /// listed. Returns false when the store refused a change.
     func apply(roamedSources: [MediaSourceRoaming.Source]) async -> Bool {
+        await enqueueApply(roamedSources).value
+    }
+
+    /// Lists are applied one at a time, in the order they were queued: two
+    /// running together would undo each other's folders.
+    func enqueueApply(_ roamedSources: [MediaSourceRoaming.Source]) -> Task<Bool, Never> {
+        let previous = applyTask
+        let task: Task<Bool, Never> = Task { [weak self] in
+            _ = await previous?.value
+            return await self?.applyNow(roamedSources) ?? false
+        }
+        applyTask = task
+        return task
+    }
+
+    private func applyNow(_ roamedSources: [MediaSourceRoaming.Source]) async -> Bool {
         guard let store else { return false }
+        await refreshSources()
         let desired = Set(roamedSources.map(\.normalizedID))
         let localIDs = Set(sources.map {
             MediaSourceRoaming.Source(remote: $0.remote, path: $0.path).normalizedID
@@ -469,13 +506,27 @@ final class TVPhotosCoordinator: ObservableObject {
         return true
     }
 
-    /// Publish the store's current source list — called after the user
-    /// edits sources ON the TV (the TV is a first-class publisher).
-    private func publishRoamedSources() {
-        MediaSourceRoaming.publish(
-            sources.map { MediaSourceRoaming.Source(remote: $0.remote, path: $0.path) },
-            domain: .photos
-        )
+    /// Change one folder in the roamed list (the TV is a first-class
+    /// publisher) without dropping any other, then make the local store match
+    /// the merged list.
+    private func editRoamedSources(adding: [MediaSourceRoaming.Source] = [],
+                                   removing: [MediaSourceRoaming.Source] = [],
+                                   then: @escaping @MainActor () async -> Void) {
+        let local = sources.map { MediaSourceRoaming.Source(remote: $0.remote, path: $0.path) }
+        // When iCloud is not answering the edit runs later.
+        let waiting = ICloudKVSGate.shouldAvoidOnThisThread
+        MediaSourceRoaming.edit(.photos, adding: adding, removing: removing, local: local) { [weak self] merged in
+            guard let applying = self?.enqueueApply(merged) else { return }
+            Task {
+                // Not applied: forget the marker so the next load retries.
+                if await !applying.value {
+                    MediaSourceRoaming.markAdopted(0, domain: .photos)
+                }
+                await then()
+            }
+        }
+        // Show the local change meanwhile.
+        if waiting { Task { await then() } }
     }
 
     // MARK: - On-TV source editing
@@ -493,8 +544,10 @@ final class TVPhotosCoordinator: ObservableObject {
                 return
             }
             await self.refreshSources()
-            self.publishRoamedSources()
-            self.reload(remoteNames: self.lastRemoteNames)
+            self.editRoamedSources(adding: [.init(remote: remote, path: path)]) { [weak self] in
+                guard let self else { return }
+                self.reload(remoteNames: self.lastRemoteNames)
+            }
         }
     }
 
@@ -514,9 +567,11 @@ final class TVPhotosCoordinator: ObservableObject {
                 return
             }
             await self.refreshSources()
-            self.publishRoamedSources()
-            await self.refreshSections()
-            self.reloadToken &+= 1
+            self.editRoamedSources(removing: [.init(remote: source.remote, path: source.path)]) { [weak self] in
+                guard let self else { return }
+                await self.refreshSections()
+                self.reloadToken &+= 1
+            }
         }
     }
 

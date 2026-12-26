@@ -121,6 +121,8 @@ struct TVTheaterPoster: View {
             image = decoded
             return
         }
+        // Scrolled away mid-grab: not a failure, the next appearance retries.
+        if Task.isCancelled { return }
         loadFailed = true
     }
 }

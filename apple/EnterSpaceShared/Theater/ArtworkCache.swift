@@ -20,6 +20,9 @@
 
 import Foundation
 import CryptoKit
+#if os(tvOS)
+import os
+#endif
 #if canImport(ImageIO)
 import ImageIO
 #endif
@@ -93,7 +96,10 @@ public actor ArtworkCache {
         memory.totalCostLimit = 64 * 1024 * 1024
     }
 
-    private static func defaultDirectory() -> URL {
+    static func defaultDirectory() -> URL {
+        #if os(tvOS)
+        return TVStorage.url(.artwork)
+        #else
         let base: URL
         if let group = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
@@ -103,6 +109,7 @@ public actor ArtworkCache {
                 ?? URL(fileURLWithPath: NSTemporaryDirectory())
         }
         return base.appendingPathComponent("TheaterArtwork", isDirectory: true)
+        #endif
     }
 
     // MARK: Keys → filenames
@@ -129,16 +136,44 @@ public actor ArtworkCache {
     // MARK: Store / load
 
     /// Seal and persist artwork bytes. Atomic write, like every other
-    /// encrypted cache in the app.
+    /// encrypted cache in the app. On tvOS the memory cache is filled first,
+    /// so a failed save still leaves the picture for this run.
     public func store(_ data: Data, forPath tmdbPath: String, size: TMDBClient.ImageSize) async throws {
+        #if os(tvOS)
+        memory.setObject(data as NSData, forKey: memoryKey(tmdbPath, size), cost: data.count)
+        do {
+            try await persist(data, forPath: tmdbPath, size: size)
+        } catch {
+            Self.noteSaveFailure(error)
+            throw error
+        }
+        #else
+        try await persist(data, forPath: tmdbPath, size: size)
+        memory.setObject(data as NSData, forKey: memoryKey(tmdbPath, size), cost: data.count)
+        #endif
+    }
+
+    private func persist(_ data: Data, forPath tmdbPath: String, size: TMDBClient.ImageSize) async throws {
         let key = try await encryptionKey()
         let sealed = try AES.GCM.seal(data, using: key)
         guard let combined = sealed.combined else { throw ArtworkCacheError.encryptionFailed }
 
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try combined.write(to: fileURL(forPath: tmdbPath, size: size), options: .atomic)
-        memory.setObject(data as NSData, forKey: memoryKey(tmdbPath, size), cost: data.count)
     }
+
+    #if os(tvOS)
+    private static let saveFailureLogged = OSAllocatedUnfairLock(initialState: false)
+
+    /// Once per launch, the error code only.
+    private static func noteSaveFailure(_ error: Error) {
+        let first = saveFailureLogged.withLock { logged in
+            defer { logged = true }
+            return !logged
+        }
+        if first { tvEvidenceLog("[Artwork] save failed code=\((error as NSError).code)") }
+    }
+    #endif
 
     /// Decrypted artwork bytes, or nil on miss. Undecryptable files (key
     /// changed, corruption) are deleted so they re-fetch cleanly instead
@@ -181,7 +216,12 @@ public actor ArtworkCache {
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
             throw TMDBError.http(status: http.statusCode)
         }
+        #if os(tvOS)
+        // The download is good whether or not it could be saved.
+        try? await store(data, forPath: tmdbPath, size: size)
+        #else
         try await store(data, forPath: tmdbPath, size: size)
+        #endif
         return data
     }
 

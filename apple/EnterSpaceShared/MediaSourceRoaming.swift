@@ -80,7 +80,10 @@ enum MediaSourceRoaming {
 
     /// App-group defaults — the local fallback tier + the adopted marker.
     private static var groupDefaults: UserDefaults? {
-        UserDefaults(suiteName: ESAppGroup.id)
+        #if os(tvOS) && DEBUG
+        if let testGroup = TheaterDefaults.testGroup { return testGroup }
+        #endif
+        return UserDefaults(suiteName: ESAppGroup.id)
     }
 
     // MARK: - Generations
@@ -184,6 +187,53 @@ enum MediaSourceRoaming {
             publishNow(sources, domain: domain)
         }
     }
+
+    /// The roamed list this device should apply now, or nil. On Apple TV an
+    /// empty local list takes the roamed one whatever the adopted marker says:
+    /// the store can be purged, or move, while the marker survives.
+    static func listToApply(_ domain: Domain, localIsEmpty: Bool) -> (sources: [Source], generation: Int64)? {
+        #if os(tvOS)
+        if localIsEmpty { return roamed(domain) }
+        #endif
+        return pendingAdoption(domain)
+    }
+
+    #if os(tvOS)
+    /// An add/remove made on an Apple TV, which may not hold the whole list:
+    /// read-modify-write of the roamed list, so only the folders named here
+    /// change. Waits for iCloud to answer. `apply` gets the list published.
+    static func edit(_ domain: Domain, adding: [Source] = [], removing: [Source] = [],
+                     local: [Source], apply: @escaping @MainActor ([Source]) -> Void) {
+        if EnterSpaceScreenshotMode.isActive { return }
+        ICloudKVSGate.whenResponsive {
+            let kvs = NSUbiquitousKeyValueStore.gatedDefault
+            kvs.synchronize()
+            var base: [Source]
+            if let data = kvs.data(forKey: payloadKey(domain)) {
+                // A list this build cannot read is not one to replace.
+                guard let list = try? JSONDecoder().decode([Source].self, from: data) else {
+                    apply(local)
+                    return
+                }
+                base = list
+            } else {
+                // iCloud holds none: everything this TV knows of.
+                base = groupDefaults?.data(forKey: payloadKey(domain))
+                    .flatMap { try? JSONDecoder().decode([Source].self, from: $0) } ?? []
+                for source in local where !base.contains(where: { $0.normalizedID == source.normalizedID }) {
+                    base.append(source)
+                }
+            }
+            let removed = Set(removing.map(\.normalizedID))
+            base.removeAll { removed.contains($0.normalizedID) }
+            for source in adding where !base.contains(where: { $0.normalizedID == source.normalizedID }) {
+                base.append(source)
+            }
+            publishNow(base, domain: domain)
+            apply(base)
+        }
+    }
+    #endif
 
     // MARK: - Change hook
 

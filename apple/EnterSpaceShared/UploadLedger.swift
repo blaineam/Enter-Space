@@ -53,9 +53,13 @@ enum UploadLedger {
     /// The ledger folder inside the App Group container; nil when this
     /// process isn't in the group.
     static func defaultDirectory() -> URL? {
-        FileManager.default
+        #if os(tvOS)
+        return TVStorage.url(.uploadLedger)
+        #else
+        return FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)?
             .appendingPathComponent("UploadLedger", isDirectory: true)
+        #endif
     }
 
     static func fileName(forKey key: String) -> String {

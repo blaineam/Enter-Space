@@ -77,14 +77,14 @@ actor MusicIndexStore {
 
     nonisolated static func defaultURL() -> URL {
         #if os(tvOS)
-        // On a real Apple TV only Library/Caches is writable. The index is
-        // purgeable there: the TV reads the tags again on its next scan.
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        // On a real Apple TV only the app's own Caches is writable. The index
+        // is purgeable there: the TV reads the tags again on its next scan.
+        let directory = TVStorage.url(.musicIndex)
         #else
         let base = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        #endif
         let directory = base.appendingPathComponent("MusicIndex", isDirectory: true)
+        #endif
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory.appendingPathComponent("music-index.sqlite")
     }

@@ -48,13 +48,17 @@ struct TVTheaterPlayerView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let player = model.player {
+            if let failure = model.failure {
+                TVPlaybackErrorView(failure: failure,
+                                    retry: { model.retry() }, close: { dismiss() })
+            } else if let player = model.player {
                 TVTheaterCustomPlayer(model: model, player: player, onDismiss: { dismiss() })
                     .ignoresSafeArea()
-            } else if model.failed {
-                unavailable
             } else {
                 ProgressView().tint(.white)
+            }
+            if model.isSlow, model.failure == nil {
+                TVStillLoadingCaption()
             }
         }
         .task { await model.start() }
@@ -62,25 +66,13 @@ struct TVTheaterPlayerView: View {
         // Menu routing for the loading/failed states only. While the custom
         // player is up it reads Menu straight from the remote
         // (TVRemotePressReader): panel → controls → dismiss.
-        .onExitCommand(perform: model.player == nil ? { dismiss() } : nil)
+        .onExitCommand(perform: model.player == nil || model.failure != nil ? { dismiss() } : nil)
         // Playback is full-screen: hide ALL surrounding chrome. Without
         // this the TabView's top tab bar stayed visible over the video.
         // Applied here (not at the navigationDestination) so every stack
         // that pushes the player — Theater home AND Search — gets it.
         .toolbar(.hidden, for: .tabBar)
         .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var unavailable: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 54))
-            Text("Can't play this video")
-                .font(.title2.weight(.semibold))
-            Button("Close") { dismiss() }
-                .padding(.top, 8)
-        }
-        .foregroundStyle(.white.opacity(0.9))
     }
 }
 
@@ -998,7 +990,10 @@ private struct TVScrubBar: View {
 final class TVTheaterPlayerModel: ObservableObject {
 
     @Published private(set) var player: AVPlayer?
-    @Published private(set) var failed = false
+    /// Why the current item is not playing; the player is gone when set.
+    @Published private(set) var failure: TVPlaybackFailure?
+    /// The current item has been loading long enough to say so.
+    @Published private(set) var isSlow = false
     /// The streamed file's URL (as the stream engine knows it), nil when
     /// playing a local copy: the player's asset may be a composition.
     @Published private(set) var streamAssetURL: URL?
@@ -1020,6 +1015,21 @@ final class TVTheaterPlayerModel: ObservableObject {
 
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
+
+    /// The one load in flight. A newer load, a failure or closing the player
+    /// cancels it and moves `generation`, which it checks after every await.
+    private var loadTask: Task<Void, Never>?
+    private var generation = 0
+    private let watch = TVPlaybackWatch()
+    private var pendingAsset: AVAsset?
+    private var pendingItem: AVPlayerItem?
+    private var playRequested = false
+    /// The queue index of the item in the player, nil while another loads, so
+    /// one item's position is never saved against another.
+    private var playingIndex: Int?
+    private var requestedStart: TimeInterval?
+    private var lastTickPosition: TimeInterval?
+    private var retryPosition: TimeInterval?
 
     /// Idle guard: pause after this long with no interaction while playing.
     private static let idleLimit: TimeInterval = 4 * 60 * 60
@@ -1049,7 +1059,7 @@ final class TVTheaterPlayerModel: ObservableObject {
     func skipToPrevious() {
         guard index > 0 else { return }
         index -= 1
-        Task { await loadCurrent(startAt: nil, autoplay: true) }
+        load(startAt: nil, autoplay: true)
     }
     /// Seeks/toggles from the custom controls count as interaction for the
     /// 4-hour idle guard.
@@ -1065,12 +1075,18 @@ final class TVTheaterPlayerModel: ObservableObject {
     // MARK: - Lifecycle
 
     func start() async {
-        guard !queue.isEmpty else { failed = true; return }
+        guard !queue.isEmpty else { failure = .cannotOpen; return }
         // One thing plays at a time: a song from the Music tab stops for a film.
         MusicPlayer.shared.pause()
         Self.setMusicRemoteCommands(enabled: false)
-        await loadCurrent(startAt: startAt, autoplay: true)
+        // Before the await: the player can close while the item loads.
         startIdleTimer()
+        await load(startAt: startAt, autoplay: true).value
+    }
+
+    /// Try Again on the error screen.
+    func retry() {
+        load(startAt: retryPosition, autoplay: true)
     }
 
     func teardown() {
@@ -1079,9 +1095,15 @@ final class TVTheaterPlayerModel: ObservableObject {
         if let player { playbackPreferences.captureChanges(player: player) }
         playbackPreferences.playerClosing()
         saveProgress()
+        cancelLoad()
         stopIdleTimer()
         removeItemObservers()
         subtitles.detach()
+        pendingAsset?.cancelLoading()
+        pendingAsset = nil
+        pendingItem = nil
+        playingIndex = nil
+        isSlow = false
         player?.pause()
         player = nil
         Self.setMusicRemoteCommands(enabled: true)
@@ -1099,14 +1121,83 @@ final class TVTheaterPlayerModel: ObservableObject {
 
     // MARK: - Loading
 
-    /// `startAt` is the explicit start position for THIS item (nil ⇒ start at
-    /// 0 — never implicitly resume, so Start Over can't flash the resume frame).
-    private func loadCurrent(startAt: TimeInterval?, autoplay: Bool) async {
-        guard let item = currentItem else { failed = true; return }
+    private func cancelLoad() {
+        loadTask?.cancel()
+        loadTask = nil
+        generation += 1
+        watch.stop()
+    }
+
+    /// Replace whatever is loading or playing with the item at `index`.
+    @discardableResult
+    private func load(startAt: TimeInterval?, autoplay: Bool) -> Task<Void, Never> {
+        cancelLoad()
         // Catch a selection/rate change made on the OUTGOING item in the
         // final seconds before an auto-advance replaces it (the periodic
         // tick may not have run since).
-        if let player { playbackPreferences.captureChanges(player: player) }
+        if let player {
+            playbackPreferences.captureChanges(player: player)
+            player.pause()
+        }
+        removeItemObservers()
+        pendingAsset?.cancelLoading()
+        pendingAsset = nil
+        pendingItem = nil
+        playingIndex = nil
+        playRequested = false
+        streamAssetURL = nil
+        requestedStart = startAt
+        lastTickPosition = nil
+        failure = nil
+        isSlow = false
+        startWatch()
+        let started = generation
+        let task = Task { await loadCurrent(startAt: startAt, autoplay: autoplay, generation: started) }
+        loadTask = task
+        return task
+    }
+
+    private func startWatch() {
+        watch.start(subject: { [weak self] in
+            guard let self else { return nil }
+            return TVPlaybackWatch.Subject(item: pendingItem, player: player,
+                                           streamURL: streamAssetURL, playRequested: playRequested)
+        }, onSlow: { [weak self] slow in
+            self?.isSlow = slow
+        }, onFailure: { [weak self] reason, error, status in
+            self?.fail(reason, error: error, status: status)
+        })
+    }
+
+    /// Stop everything for the current item and show why.
+    private func fail(_ reason: TVPlaybackFailure, error: Error? = nil, status: Int = -1) {
+        print(TVPlaybackWatch.logLine(surface: "theater", failure: reason, status: status, error: error))
+        var position = lastTickPosition ?? requestedStart
+        if playingIndex == index, let now = player?.currentTime().seconds, now.isFinite, now > 0 {
+            position = now
+        }
+        retryPosition = position
+        cancelLoad()
+        removeItemObservers()
+        playbackPreferences.playerClosing()
+        subtitles.detach()
+        pendingAsset?.cancelLoading()
+        pendingAsset = nil
+        pendingItem = nil
+        playingIndex = nil
+        player?.pause()
+        player?.replaceCurrentItem(with: nil)
+        isSlow = false
+        failure = reason
+        player = nil
+    }
+
+    /// `startAt` is the explicit start position for THIS item (nil ⇒ start at
+    /// 0 — never implicitly resume, so Start Over can't flash the resume frame).
+    private func loadCurrent(startAt: TimeInterval?, autoplay: Bool, generation: Int) async {
+        // A superseded load must not touch the player.
+        guard generation == self.generation else { return }
+        guard let item = currentItem else { fail(.cannotOpen); return }
         // Offline first: when this exact file is stored, play the decrypted
         // local copy instead of the RC stream. Checked PER QUEUE ITEM — an
         // auto-advance can cross from a downloaded episode to a streamed one.
@@ -1118,25 +1209,33 @@ final class TVTheaterPlayerModel: ObservableObject {
             subtitleSource = ((overridden.asset as? AVURLAsset)?.url).flatMap { $0.isFileURL ? .local($0) : nil }
         } else if let localURL = await TheaterOfflineMedia.offlineFileURL(
             remote: item.remote, path: item.fullPath) {
+            guard generation == self.generation else { return }
             asset = AVURLAsset(url: localURL)
             subtitleSource = .local(localURL)
         } else if let streamed = Self.makeStreamAsset(remote: item.remote, path: item.fullPath) {
+            guard generation == self.generation else { return }
+            // Streams are HTTPS only: without it nothing would ever arrive.
+            guard Self.serverIsSecure else { fail(.serverNotSecure); return }
             asset = streamed
             subtitleSource = Self.streamSource(remote: item.remote, path: item.fullPath)
             streamURL = streamed.url
         } else {
-            failed = true
+            guard generation == self.generation else { return }
+            fail(.cannotOpen)
             return
         }
+        // Before the awaits below, so the watch can see the bytes arriving.
+        pendingAsset = asset
+        streamAssetURL = streamURL
         // Text subtitles are drawn by the app and the player gets only the
         // video and audio (see TheaterSubtitleRenderer: a subtitle track stored
         // far from the video wrecks the player's buffering).
         // One episode of a file holding several plays as the episode alone.
         let prepared = subtitleSource == nil && item.segment == nil
             ? nil : await TheaterSubtitleComposition.prepare(asset, segment: item.segment)
+        guard generation == self.generation else { return }
         let playerItem = AVPlayerItem(asset: prepared?.composition ?? asset)
         playbackPreferences.detached = prepared?.selection
-        streamAssetURL = streamURL
 
         TheaterSubtitleStyle.apply(to: playerItem)
         removeItemObservers()
@@ -1148,6 +1247,8 @@ final class TVTheaterPlayerModel: ObservableObject {
             created.actionAtItemEnd = .pause
             player = created
         }
+        pendingItem = playerItem
+        playingIndex = index
 
         // tvOS over a localhost rclone HTTPS server benefits from a forward
         // buffer (same as TVMediaGalleryView) to smooth out stalls.
@@ -1176,18 +1277,21 @@ final class TVTheaterPlayerModel: ObservableObject {
         }
 
         if let startAt, startAt > 0 {
-            await seekWhenReady(to: startAt)
+            await seekWhenReady(to: startAt, generation: generation)
+            guard generation == self.generation else { return }
         }
 
         addItemObservers(for: playerItem)
         if autoplay { player?.play() }
+        playRequested = true
     }
 
-    private func seekWhenReady(to seconds: Double) async {
+    private func seekWhenReady(to seconds: Double, generation: Int) async {
         guard let player, let item = player.currentItem else { return }
         for _ in 0..<40 { // ~4s max
             if item.status == .readyToPlay { break }
             try? await Task.sleep(nanoseconds: 100_000_000)
+            guard generation == self.generation else { return }
         }
         await player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
                           toleranceBefore: .zero, toleranceAfter: .positiveInfinity)
@@ -1219,6 +1323,7 @@ final class TVTheaterPlayerModel: ObservableObject {
     private func onTick() {
         // Any forward progress counts as interaction for the idle guard.
         lastInteraction = Date()
+        if let now = player?.currentTime().seconds, now.isFinite, now > 0 { lastTickPosition = now }
         saveProgress()
         // Capture audio/subtitle/rate changes (no AVKit callback exists —
         // polled against the post-apply baseline, so only user changes stick).
@@ -1237,13 +1342,14 @@ final class TVTheaterPlayerModel: ObservableObject {
     private func advanceToNext() {
         guard hasNext else { return }
         index += 1
-        Task { await loadCurrent(startAt: nil, autoplay: true) }
+        load(startAt: nil, autoplay: true)
     }
 
     // MARK: - Progress persistence
 
     func saveProgress() {
-        guard let player, let item = currentItem, let current = player.currentItem else { return }
+        guard playingIndex == index,
+              let player, let item = currentItem, let current = player.currentItem else { return }
         let position = CMTimeGetSeconds(player.currentTime())
         let duration = CMTimeGetSeconds(current.duration)
         guard position.isFinite, position > 0 else { return }
@@ -1285,7 +1391,13 @@ final class TVTheaterPlayerModel: ObservableObject {
     }
     /// Lets tests observe when the post-ready apply pass has armed capture.
     var testPlaybackPreferences: TheaterPlaybackPreferenceApplier { playbackPreferences }
+    /// Lets tests stand in for the local server's scheme.
+    static var rcSchemeOverride: String?
+    private static var serverIsSecure: Bool {
+        (rcSchemeOverride ?? Rclone.getInstance().appRcUrl.scheme) == "https"
+    }
     #else
+    private static var serverIsSecure: Bool { Rclone.getInstance().appRcUrl.scheme == "https" }
     private static func testItem(for item: TheaterPlayItem) -> AVPlayerItem? { nil }
     #endif
 

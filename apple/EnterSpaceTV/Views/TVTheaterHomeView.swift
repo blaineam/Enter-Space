@@ -168,6 +168,9 @@ struct TVTheaterHomeView: View {
 
                 if library.scanProgress.isActive {
                     scanProgressLine
+                } else if let failure = library.scanFailure, !library.isBusy {
+                    scanFailureText(failure)
+                        .padding(.horizontal, Self.rowMargin)
                 }
 
                 ForEach(library.shelves) { shelf in
@@ -290,6 +293,10 @@ struct TVTheaterHomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 36) {
                     ForEach(shelf.entries) { entry in
+                        if shelf.id == "continue" {
+                            TVContinueWatchingCard(entry: entry, library: library,
+                                                   navigationPath: $navigationPath)
+                        } else {
                         NavigationLink(value: entry) {
                             TVTheaterCard(entry: entry, watchStore: library.watchStore,
                                           showsDownloadState: shelf.id == "downloaded")
@@ -308,6 +315,7 @@ struct TVTheaterHomeView: View {
                                     onDownload: { TheaterOfflineMedia.download(entry: entry) },
                                     onRemove: { TheaterOfflineMedia.removeDownload(entry: entry) })
                             }
+                        }
                         }
                     }
                 }
@@ -335,6 +343,23 @@ struct TVTheaterHomeView: View {
         .padding(.horizontal, Self.rowMargin)
     }
 
+    private func scanFailureText(_ failure: TVScanFailure) -> some View {
+        VStack(spacing: 10) {
+            Text(failure.title)
+                .font(.headline)
+            Text(failure.reason.advice)
+            if failure.othersListed {
+                Text("Titles already in your library from folders that couldn’t be scanned were kept.")
+            } else {
+                Text("Your saved library and folders were not changed.")
+            }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+
     private var theaterAttribution: some View {
         Text(TheaterConfiguration.tmdbAttribution)
             .font(.caption)
@@ -352,17 +377,21 @@ struct TVTheaterHomeView: View {
                     .font(.headline)
                     .foregroundStyle(.secondary)
             } else {
-                Image(systemName: "film.stack")
-                    .font(.system(size: 64))
-                    .foregroundStyle(.secondary)
-                Text("Your library is empty")
-                    .font(.title2.weight(.semibold))
-                if library.scanProgress.isError && !library.scanProgress.message.isEmpty {
-                    Text(library.scanProgress.message)
-                        .font(.callout)
+                // A failed scan says nothing about what the library holds.
+                if let failure = library.scanFailure {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 64))
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 720)
+                    Text("Couldn’t scan your library")
+                        .font(.title2.weight(.semibold))
+                    scanFailureText(failure)
+                        .frame(maxWidth: 900)
+                } else {
+                    Image(systemName: "film.stack")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.secondary)
+                    Text("Your library is empty")
+                        .font(.title2.weight(.semibold))
                 }
                 scanNoticeLine
                     .multilineTextAlignment(.center)
@@ -415,6 +444,45 @@ struct TVTheaterHomeView: View {
     }
 }
 
+// MARK: - Continue Watching card
+
+/// A Continue Watching card plays from where the title was left, as on iPhone
+/// and Mac. Press and hold for its details page.
+struct TVContinueWatchingCard: View {
+    let entry: TheaterEntry
+    let library: TheaterLibrary
+    @Binding var navigationPath: NavigationPath
+
+    /// What pressing the card plays; nil when there is nothing to continue.
+    static func session(for entry: TheaterEntry, in library: TheaterLibrary) -> TheaterPlaySession? {
+        // A newer position may have come from another device.
+        library.watchStore.refreshFromCloud()
+        return library.continuation(for: entry).map {
+            TheaterPlaySession(queue: $0.queue, startIndex: $0.startIndex, startAt: $0.startAt)
+        }
+    }
+
+    var body: some View {
+        Button {
+            if let session = Self.session(for: entry, in: library) {
+                navigationPath.append(session)
+            } else {
+                navigationPath.append(entry)
+            }
+        } label: {
+            TVTheaterCard(entry: entry, watchStore: library.watchStore, showsEpisode: true)
+        }
+        .buttonStyle(.tvRoundedCard)
+        .contextMenu {
+            Button {
+                navigationPath.append(entry)
+            } label: {
+                Label("Details", systemImage: "info.circle")
+            }
+        }
+    }
+}
+
 // MARK: - Poster card
 
 /// A focusable Theater poster card for a shelf. Shows a resume-progress bar for
@@ -425,30 +493,29 @@ struct TVTheaterCard: View {
     /// Downloaded shelf only: draw the queue state (bar + line) under the
     /// title so an in-progress title is legible from the couch.
     var showsDownloadState = false
+    /// Continue Watching only: name the episode it will play.
+    var showsEpisode = false
 
     @ObservedObject private var offline = TheaterOfflineMedia.manager
     @Environment(\.isFocused) private var isFocused
 
     private let cardWidth: CGFloat = 260
 
-    /// Resume fraction for the Continue Watching progress bar (movies key on the
-    /// entry; shows key on the newest in-progress episode).
+    /// The episode a show continues from.
+    private var continueItem: TheaterPlayItem? {
+        guard entry.kind == .show else { return nil }
+        let queue = theaterEpisodeQueue(for: entry)
+        let point = TheaterPlayItem.continuePoint(in: queue) { watchStore.record(for: $0.watchIDs) }
+        return point.map { queue[$0.index] }
+    }
+
+    /// Progress bar: the movie, or the episode the show continues from.
     private var resumeFraction: Double? {
-        if entry.kind == .movie {
-            guard let item = TheaterPlayItem.movie(from: entry),
-                  let record = watchStore.record(for: item.watchIDs),
-                  record.progressFraction > 0 else { return nil }
-            return record.progressFraction
-        }
-        // Show: any in-progress episode's fraction.
-        for file in entry.episodeFiles {
-            let item = TheaterPlayItem.episode(file, showTitle: entry.title, tmdbID: entry.tmdbID)
-            if let record = watchStore.record(for: item.watchIDs), !record.finished,
-               record.progressFraction > 0 {
-                return record.progressFraction
-            }
-        }
-        return nil
+        let item = entry.kind == .movie ? TheaterPlayItem.movie(from: entry) : continueItem
+        guard let item, watchStore.resumePosition(for: item.watchIDs) != nil,
+              let record = watchStore.record(for: item.watchIDs),
+              record.progressFraction > 0 else { return nil }
+        return record.progressFraction
     }
 
     var body: some View {
@@ -486,6 +553,10 @@ struct TVTheaterCard: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                } else if showsEpisode, let code = continueItem?.episodeCode {
+                    Text(verbatim: code)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 } else if let year = entry.year {
                     Text(String(year))
                         .font(.caption)

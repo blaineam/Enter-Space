@@ -141,3 +141,72 @@ private func normalizedSeason(_ season: Int?) -> Int {
     guard let season else { return Int.max - 1 }
     return season == 0 ? Int.max - 2 : season
 }
+
+// MARK: - Continue Watching
+
+/// Where a show picks up again.
+struct TheaterContinuePoint: Equatable, Sendable {
+    /// Index into the show's play queue.
+    var index: Int
+    /// When the show was last watched (orders the Continue Watching shelf).
+    var watchedAt: Date
+}
+
+extension TheaterPlayItem {
+    /// A show continues from the episode watched last, wherever in the show
+    /// that is, or from the one after it once that one is done. nil when
+    /// nothing was watched, or the episode just done was the last one.
+    @MainActor
+    static func continuePoint(
+        in queue: [TheaterPlayItem],
+        record: (TheaterPlayItem) -> TheaterWatchRecord?
+    ) -> TheaterContinuePoint? {
+        // The episode watched last, among those that pass `counts`.
+        func latest(where counts: (TheaterPlayItem) -> Bool)
+            -> (index: Int, record: TheaterWatchRecord)? {
+            var last: (index: Int, record: TheaterWatchRecord)?
+            for (index, item) in queue.enumerated() where counts(item) {
+                guard let found = record(item) else { continue }
+                // A few seconds in is a look, not watching, even on an episode
+                // already marked watched. (Marked watched unplayed sits at 0.)
+                guard found.positionSeconds > TheaterWatchStore.minimumResumeSeconds
+                        || (found.finished && found.positionSeconds == 0) else { continue }
+                if let last, found.updatedAt <= last.record.updatedAt { continue }
+                last = (index, found)
+            }
+            return last
+        }
+        guard var last = latest(where: { _ in true }) else { return nil }
+        // A finished special is a detour: the show goes on from where its
+        // regular episodes were.
+        if queue[last.index].season == 0, last.record.finished,
+           let regular = latest(where: { $0.season != 0 }) {
+            let watchedAt = last.record.updatedAt
+            last = regular
+            last.record.updatedAt = watchedAt
+        }
+
+        // A watched episode that was just opened again still says "finished",
+        // but its position is back inside the episode.
+        let rewatching = last.record.positionSeconds > TheaterWatchStore.minimumResumeSeconds
+            && last.record.durationSeconds > 0
+            && last.record.progressFraction < TheaterWatchStore.finishedFraction
+        if !last.record.finished || rewatching {
+            return TheaterContinuePoint(index: last.index, watchedAt: last.record.updatedAt)
+        }
+
+        let done = queue[last.index]
+        let next = queue.indices.dropFirst(last.index + 1).first { index in
+            let item = queue[index]
+            // Another copy of the episode, or the same file again, is not next.
+            if let season = item.season, let episode = item.episode,
+               season == done.season, episode == done.episode { return false }
+            return item.remote != done.remote || item.fullPath != done.fullPath
+                || item.segmentStart != done.segmentStart
+        }
+        // Specials sit at the end of the queue; finishing the show does not
+        // carry on into them.
+        guard let next, queue[next].season != 0 || done.season == 0 else { return nil }
+        return TheaterContinuePoint(index: next, watchedAt: last.record.updatedAt)
+    }
+}

@@ -38,11 +38,19 @@ struct EnterSpaceTVApp: App {
         // Runs as the current Apple TV user: drop any on-disk rclone state
         // written by a different user BEFORE anything reads the config, so
         // one user's remotes can never be reconciled into another's iCloud.
-        TVUserScope.enforceAtLaunch()
+        let userScope = TVUserScope.enforceAtLaunch()
 
         #if DEBUG
         ESUITestMode.prepareLaunch()
         #endif
+
+        // Evidence for "my remotes are gone" reports, taken before Theater
+        // can move or drop anything. Counts and sizes only.
+        if !EnterSpaceScreenshotMode.isActive {
+            tvEvidenceLog("[Launch] userScope=\(userScope == .keep ? "keep" : "wiped")")
+            Rclone.getInstance().tvLaunchEvidence().forEach { tvEvidenceLog($0) }
+            TVLaunchEvidence.storage().forEach { tvEvidenceLog($0) }
+        }
 
         // MediaStream configuration is deferred to startServicesIfSubscribed()
         // to prevent any backend work without an active subscription.
@@ -122,6 +130,7 @@ struct EnterSpaceTVApp: App {
         // → CloudKit pushes to us via APNs → TVPushDelegate routes
         // it through. Bypasses the slow iCloud KVS path.
         TVUnlockCloudKit.shared.registerLockSubscriptionIfNeeded()
+        Task { await TVPhotosCoordinator.shared.logLaunchEvidence() }
         configureMediaStreamForTV()
         EnterSpaceEncryptionProvider.configureMediaStream()
         pollForConfEncryptionPassword()
@@ -251,5 +260,31 @@ struct EnterSpaceTVApp: App {
                 }
             }
         }
+    }
+}
+
+/// Launch evidence for "my pictures are gone" reports: yes/no and counts only,
+/// never names or contents.
+enum TVLaunchEvidence {
+    static func storage() -> [String] {
+        func flag(_ url: URL?) -> String { url.map(TVStorage.isWritable) == true ? "yes" : "no" }
+        return [
+            "[Launch] writable working=\(flag(RcloneWorkingConfig.directoryURL)) "
+                + "certificates=\(flag(RCCertificateBootstrap.certificatesDirectory)) "
+                + "artwork=\(flag(ArtworkCache.defaultDirectory()))",
+            "[Launch] tmdbKey=\(TheaterConfiguration.tmdbAPIKey == nil ? "no" : "yes") "
+                + "entriesWithPoster=\(entriesWithPoster())",
+        ]
+    }
+
+    /// Saved Theater entries that name a poster. Read in place: nothing moves.
+    static func entriesWithPoster(at file: URL? = nil) -> Int {
+        guard let url = file ?? TheaterDefaults.group.map({
+            TheaterBlobStore.fileURL(forKey: "theaterLibraryCacheV1", in: $0)
+        }),
+              let data = try? Data(contentsOf: url),
+              let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let entries = root["entries"] as? [[String: Any]] else { return 0 }
+        return entries.filter { $0["posterPath"] is String }.count
     }
 }

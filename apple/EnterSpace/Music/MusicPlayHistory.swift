@@ -119,6 +119,26 @@ nonisolated enum MusicPlayHistory {
         return file
     }
 
+    #if os(tvOS)
+    /// `file` with everything `old` (this device's published copy) holds:
+    /// every song and year of either, the higher count and the later play.
+    static func union(_ file: MusicPlayHistoryFile, with old: MusicPlayHistoryFile) -> MusicPlayHistoryFile {
+        var rows: [String: MusicPlayRecord] = [:]
+        for record in old.plays + file.plays {
+            let key = "\(record.path)\u{1F}\(record.year)"
+            var merged = record
+            if let existing = rows[key] {
+                merged.count = max(existing.count, record.count)
+                merged.last = max(existing.last, record.last)
+            }
+            rows[key] = merged
+        }
+        var result = file
+        result.plays = rows.values.sorted { ($0.path, $0.year) < ($1.path, $1.year) }
+        return result
+    }
+    #endif
+
     // MARK: - Merging
 
     /// Result of merging one device's file.

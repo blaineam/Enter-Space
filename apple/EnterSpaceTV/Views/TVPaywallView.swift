@@ -15,6 +15,7 @@ struct TVPaywallView: View {
     @State private var isPurchasing = false
     @State private var showError = false
     @State private var errorMessage = ""
+    @State private var showingTerms = false
 
     private let features: [(icon: String, title: String)] = [
         ("cloud.fill", "90+ Cloud Providers"),
@@ -189,6 +190,8 @@ struct TVPaywallView: View {
                         }
                         .padding(.top, 10)
 
+                        Button("Terms of Use") { showingTerms = true }
+
                         VStack(spacing: 6) {
                             Text("Payment charged to your Apple ID at confirmation.")
                             Text("Subscriptions auto-renew unless cancelled 24h before period end.")
@@ -205,6 +208,9 @@ struct TVPaywallView: View {
                 .frame(maxWidth: 600)
             }
             .padding(80)
+        }
+        .fullScreenCover(isPresented: $showingTerms) {
+            TVLegalTextView(title: "Terms of Use", text: LegalText.terms())
         }
         .alert("Purchase Error", isPresented: $showError) {
             Button("OK") { }

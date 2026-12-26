@@ -1681,8 +1681,12 @@ class SharedData {
         #if DEBUG
         if let testRcServerConfURL { return testRcServerConfURL.path }
         #endif
+        #if os(tvOS)
+        return TVStorage.cachesDirectory.appendingPathComponent("rclone.conf").path
+        #else
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ESAppGroup.id)?
             .appendingPathComponent("Documents/rclone.conf").path
+        #endif
     }
 
     #if DEBUG

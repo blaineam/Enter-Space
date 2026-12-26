@@ -170,7 +170,10 @@ nonisolated struct TheaterRemoteCache: Sendable {
 
     /// Theater's own mirror directory — never shared with the Photos mirror
     /// (different namespace, different key).
-    private static func mirrorDirectory() -> URL {
+    static func mirrorDirectory() -> URL {
+        #if os(tvOS)
+        return TVStorage.url(.theaterThumbs)
+        #else
         let base: URL
         if let group = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: ESAppGroup.id) {
@@ -180,6 +183,7 @@ nonisolated struct TheaterRemoteCache: Sendable {
                 ?? URL(fileURLWithPath: NSTemporaryDirectory())
         }
         return base.appendingPathComponent("TheaterRemoteThumbs", isDirectory: true)
+        #endif
     }
 
     /// HKDF subkey (off the stable, never-rolling theater KEK) for the local
