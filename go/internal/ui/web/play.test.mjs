@@ -10,7 +10,9 @@ import { BUYING } from '../../../../android/tools/play-words.mjs';
 const read = (f) => readFileSync(new URL('./' + f, import.meta.url), 'utf8');
 // The same two steps as playPage in ui.go.
 const PLAY_PAGE = read('index.html').replace(/[ \t]*<!--full-->[\s\S]*?<!--\/full-->\n?/g, '').replace(/[ \t]*<!--play\n([\s\S]*?)[ \t]*play-->\n?/g, '$1');
-const FULL_PAGE = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
+// Repeated until stable, so no comment can be left behind by a removal.
+const noComments = (s) => { let out = s, prev; do { prev = out; out = out.replace(/<!--[\s\S]*?-->/g, ''); } while (out !== prev); return out; };
+const FULL_PAGE = noComments(read('index.html'));
 const SCRIPTS = { play: ['app.js', 'play.js'], direct: ['app.js', 'packs.js', 'freetier.js', 'plans.js'] };
 
 // ---------- a stand-in for the few DOM calls the window makes ----------
