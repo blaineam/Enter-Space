@@ -120,6 +120,9 @@ func (m *Manager) UpdateRevocations(doc string) error {
 
 // Has reports whether f is unlocked right now. Expiry is judged at call time.
 func (m *Manager) Has(f Feature) bool {
+	if NoPurchases() { // the Google Play build unlocks nothing, not even with a licence left by the direct build
+		return false
+	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	if m.token == "" || m.err != nil {
@@ -174,7 +177,7 @@ func (m *Manager) Status() Status {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	st := Status{Features: []Feature{}}
-	if m.token == "" {
+	if m.token == "" || NoPurchases() {
 		return st
 	}
 	if m.err != nil {

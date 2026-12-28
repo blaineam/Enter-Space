@@ -178,6 +178,37 @@ type Verdict struct {
 	Reason string
 }
 
+// OneAccount is the one-account limit in the Google Play edition's words.
+const OneAccount = "Enter Space works with one storage account at a time. You can switch it once a day."
+
+// say picks the sentence for this build. The Google Play edition has nothing
+// to buy, so its sentence states the limit and stops: no "free", no "paid".
+func say(direct, play string) string {
+	if license.NoPurchases() {
+		return play
+	}
+	return direct
+}
+
+// SecondAccount refuses setting up another storage account.
+func SecondAccount() Verdict {
+	return Verdict{Feature: FeatureRemotes, Reason: say(
+		"The free app works with one storage account. Another account is a paid feature.",
+		"Enter Space works with one storage account at a time, and you can switch it once a day. To use another, delete the current remote first.")}
+}
+
+// KeptLimit refuses widening a drive or job that predates the free tier.
+func KeptLimit() Verdict {
+	return Verdict{Feature: FeatureRemotes, Reason: say(
+		"This was set up before the free tier and keeps working as it is. Pointing it at another storage account or making it run by itself is a paid feature.",
+		"This was set up in an earlier version and keeps working as it is. It can't move to another storage account or be given a schedule.")}
+}
+
+// TooSoon is ErrTooSoon in this build's words.
+func TooSoon() string {
+	return say(ErrTooSoon.Error(), "You can switch the storage account once a day.")
+}
+
 // Remotes judges a use of the given roots. free is the account the free
 // allowance is already pinned to ("" if none yet). paid means the licence
 // grants FeatureRemotes. The first account ever used is pinned as the free
@@ -190,11 +221,13 @@ func Remotes(free string, roots []string, paid bool) Verdict {
 		if len(roots) == 1 {
 			return Verdict{OK: true, Claim: roots[0]}
 		}
-		return Verdict{Feature: FeatureRemotes, Reason: "Using more than one storage account together is a paid feature."}
+		return Verdict{Feature: FeatureRemotes, Reason: say("Using more than one storage account together is a paid feature.", OneAccount)}
 	}
 	for _, r := range roots {
 		if r != free {
-			return Verdict{Feature: FeatureRemotes, Reason: "The free app works with one storage account (" + display(free) + "). Another account is a paid feature."}
+			return Verdict{Feature: FeatureRemotes, Reason: say(
+				"The free app works with one storage account ("+display(free)+"). Another account is a paid feature.",
+				"Enter Space works with one storage account at a time ("+display(free)+"). You can switch it once a day.")}
 		}
 	}
 	return Verdict{OK: true}
@@ -214,10 +247,10 @@ func IsAutomation(t settings.Triggers) bool {
 // paid is the licence's check for a feature.
 func Job(j settings.Job, paid func(license.Feature) bool) Verdict {
 	if IsAutomation(j.Triggers) && !paid(FeatureAutomation) {
-		return Verdict{Feature: FeatureAutomation, Reason: "Anything that runs by itself is a paid feature."}
+		return Verdict{Feature: FeatureAutomation, Reason: say("Anything that runs by itself is a paid feature.", "Syncs run when you start them, not on a schedule.")}
 	}
 	if j.Backup != nil && !paid(FeatureSync) {
-		return Verdict{Feature: FeatureSync, Reason: "Backups with version history are a paid feature."}
+		return Verdict{Feature: FeatureSync, Reason: say("Backups with version history are a paid feature.", "This app opens and restores backups. It doesn't make them.")}
 	}
 	return Verdict{OK: true}
 }
@@ -231,7 +264,7 @@ func MoreJobs(n int, paid func(license.Feature) bool) Verdict {
 	if n < FreeJobLimit || paid(FeatureSync) {
 		return Verdict{OK: true}
 	}
-	return Verdict{Feature: FeatureSync, Reason: "The free app keeps up to two saved jobs. More are a paid feature."}
+	return Verdict{Feature: FeatureSync, Reason: say("The free app keeps up to two saved jobs. More are a paid feature.", "Enter Space keeps up to two saved syncs. Delete one to add another.")}
 }
 
 // ManualRunInterval is the shortest time between two runs of one saved job in
@@ -244,7 +277,7 @@ func ManualRun(last, now time.Time, paid func(license.Feature) bool) (Verdict, t
 	if last.IsZero() || now.Sub(last) >= ManualRunInterval || paid(FeatureAutomation) {
 		return Verdict{OK: true}, time.Time{}
 	}
-	return Verdict{Feature: FeatureAutomation, Reason: "The free app runs each saved job once a day. Running it more often is a paid feature."}, last.Add(ManualRunInterval)
+	return Verdict{Feature: FeatureAutomation, Reason: say("The free app runs each saved job once a day. Running it more often is a paid feature.", "Each saved sync can run once a day.")}, last.Add(ManualRunInterval)
 }
 
 // FreeRemoteCooldown is how often the free account may be changed.

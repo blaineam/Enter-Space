@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Google Play edition's wording (see src/main/res/values/strings.xml). -->
+<resources>
+    <string name="channel_alerts">Sync problems</string>
+    <string name="why_files">Needed to sync a folder on this phone or a USB drive, and to restore files into one. Cloud drives work without it.</string>
+    <string name="why_notifications">So you hear about a sync that failed or a restore that finished.</string>
+</resources>

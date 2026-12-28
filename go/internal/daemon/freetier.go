@@ -95,8 +95,7 @@ func rootsOf(specs ...string) []string {
 // keptEdit judges an edit to a drive or job that existed before the free tier.
 func keptEdit(oldSpecs, newSpecs []string, oldAuto, newAuto bool) error {
 	if !entitle.KeptEditOK(rootsOf(oldSpecs...), rootsOf(newSpecs...), oldAuto, newAuto) {
-		return gateError{entitle.Verdict{Feature: license.FeatureRemotes,
-			Reason: "This was set up before the free tier and keeps working as it is. Pointing it at another storage account or making it run by itself is a paid feature."}}
+		return gateError{entitle.KeptLimit()}
 	}
 	return nil
 }
@@ -231,7 +230,7 @@ func (d *Daemon) configGate(typ string, params map[string]string) entitle.Verdic
 		return ok
 	}
 	if len(entitle.Accounts(rcloneConf{})) >= 1 {
-		return entitle.Verdict{Feature: license.FeatureRemotes, Reason: "The free app works with one storage account. Another account is a paid feature."}
+		return entitle.SecondAccount()
 	}
 	return ok
 }
@@ -278,7 +277,7 @@ func (d *Daemon) putFreeRemote(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, entitle.ErrTooSoon) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusTooManyRequests)
-		writeJSONBody(w, map[string]any{"error": err.Error(), "retryAt": next})
+		writeJSONBody(w, map[string]any{"error": entitle.TooSoon(), "retryAt": next})
 		return
 	}
 	if err != nil {

@@ -1,1 +1,1 @@
-Deine Cloud-Laufwerke in der Dateien-App, plus Backups mit alten Versionen.
+Dein Cloud-Speicher als Laufwerk in der Dateien-App, plus Syncs von Hand.

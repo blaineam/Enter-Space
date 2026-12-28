@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Enter Space</string>
+    <!-- src/play has its own wording of these: that edition opens backups but doesn't make them. -->
+    <string name="channel_alerts">Backup and sync problems</string>
+    <string name="why_files">Needed to back up the phone’s files or USB drives, or to sync into a folder on the phone. Cloud drives work without it.</string>
+    <string name="why_notifications">So you hear about a backup that failed or was stopped to protect your files.</string>
 </resources>

@@ -13,7 +13,7 @@ class App : Application() {
                 .apply { setShowBadge(false) },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALERTS, "Backup and sync problems", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL_ALERTS, getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 

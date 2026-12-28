@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/blaineam/enter-space/go/internal/license"
 	"github.com/blaineam/enter-space/go/internal/rcl"
 	"github.com/blaineam/enter-space/go/internal/settings"
 	"github.com/blaineam/enter-space/go/internal/tune"
@@ -500,6 +501,9 @@ func (mg *Manager) SetWant(id string, want bool) error {
 		return fmt.Errorf("no mount %q", id)
 	}
 	if want && mg.hidden(m) {
+		if license.NoPurchases() {
+			return errors.New("Enter Space works with one storage account at a time")
+		}
 		return fmt.Errorf("this storage account needs a subscription")
 	}
 	mg.mu.Lock()

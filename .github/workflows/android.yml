@@ -36,9 +36,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Google Play store text says only what that edition does
+        run: |
+          node --test android/tools/play-words.test.mjs
+          node android/tools/play-words.mjs
       # The device tests need an emulator; Soren runs those (soren.config.mjs).
       - name: Build the engine and the APK
         run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" android/scripts/build-android.sh 0.0.0-ci debug
       - name: Lint, and compile the device tests
         working-directory: android
         run: ./gradlew --no-daemon -q lintDebug assembleDebugAndroidTest
+      # Unsigned, and uploaded nowhere: build-android.sh refuses a Play bundle that isn't the free-only
+      # edition or has words about buying in it.
+      - name: Build and check the Google Play bundle
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" android/scripts/build-android.sh 0.0.0-ci play
