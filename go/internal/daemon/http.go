@@ -313,6 +313,8 @@ type Status struct {
 	Jobs    []jobView        `json:"jobs"`
 	Volumes []volumes.Volume `json:"volumes"`
 	Android *androidStatus   `json:"android,omitempty"`
+	// Play is true in the Google Play edition, which hides what it doesn't have.
+	Play bool `json:"play,omitempty"`
 }
 
 func (d *Daemon) snapshot() Status {
@@ -380,6 +382,7 @@ func (d *Daemon) snapshot() Status {
 		s.Volumes = []volumes.Volume{}
 	}
 	s.Android = androidSnapshot()
+	s.Play = license.NoPurchases()
 	return s
 }
 

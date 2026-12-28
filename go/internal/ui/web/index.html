@@ -7,22 +7,34 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<!--full-->
 <script src="packs.js" defer></script>
 <script src="freetier.js" defer></script>
 <script src="plans.js" defer></script>
+<!--/full-->
+<!--play
+<script src="play.js" defer></script>
+play-->
 </head>
 <body>
 <header class="top">
   <div class="brand"><img src="icon.png" alt="" width="28" height="28"><span>Enter Space</span></div>
   <nav id="tabs" aria-label="Sections">
     <button data-tab="drives" class="on">Drives</button>
+    <!--full-->
     <button data-tab="syncs">Syncs &amp; Backups</button>
+    <!--/full-->
+    <!--play
+    <button data-tab="syncs">Syncs</button>
+    play-->
     <button data-tab="portal">Time Portal</button>
+    <!--full-->
     <button data-tab="photos">Photos</button>
     <button data-tab="music">Music</button>
     <button data-tab="theater">Theater</button>
     <button data-tab="doppel">Doppel</button>
     <button data-tab="inspector">Space Inspector</button>
+    <!--/full-->
     <button data-tab="remotes">Remotes</button>
     <button data-tab="settings">Settings</button>
     <button data-tab="log">Log</button>
@@ -36,20 +48,34 @@
     <div id="drive-list" class="list"></div>
   </section>
   <section id="syncs" class="tab">
+    <!--full-->
     <div class="head"><h1>Syncs &amp; Backups</h1><div class="row"><button id="add-sync">Add sync</button><button class="primary" id="add-backup">Set up a backup</button></div></div>
     <p class="lede" id="syncs-lede">Backups keep earlier versions of changed and deleted files so you can go back in time. Syncs copy or mirror folders. Both run on a schedule, at sign-in, or when a particular USB drive is plugged in, and retry on their own.</p>
+    <!--/full-->
+    <!--play
+    <div class="head"><h1>Syncs</h1><button class="primary" id="add-sync">Add sync</button></div>
+    <p class="lede" id="syncs-lede">A sync copies or mirrors a folder between your storage account and this phone. Save up to two, and start each one yourself up to once a day.</p>
+    play-->
     <div id="sync-list" class="list"></div>
   </section>
   <section id="portal" class="tab">
+    <!--full-->
     <div class="head"><h1>Time Portal</h1><div class="row"><select id="portal-pick" aria-label="Backup"></select><button id="portal-other">Open another backup…</button></div></div>
     <p class="lede">Browse a backup as it was at any earlier moment and bring back files, including ones that were deleted. Backups made by Enter Space on a Mac, iPhone or iPad open here too.</p>
+    <!--/full-->
+    <!--play
+    <div class="head"><h1>Time Portal</h1><div class="row"><select id="portal-pick" aria-label="Backup"></select><button id="portal-other">Open a backup…</button></div></div>
+    <p class="lede">Open a backup that Enter Space made on another device, see it as it was at any earlier moment, and bring back files, including ones that were deleted.</p>
+    play-->
     <div id="portal-body"></div>
   </section>
+  <!--full-->
   <section id="photos" class="tab"></section>
   <section id="music" class="tab"></section>
   <section id="theater" class="tab"></section>
   <section id="doppel" class="tab"></section>
   <section id="inspector" class="tab"></section>
+  <!--/full-->
   <section id="remotes" class="tab">
     <div class="head"><h1>Remotes</h1><div class="row"><button id="edit-conf">Edit rclone.conf</button><button class="primary" id="add-remote">Add remote</button></div></div>
     <p class="lede" id="conf-path"></p>
@@ -59,8 +85,8 @@
     <h1>Settings</h1>
     <form id="prefs" class="card form">
       <label class="check"><input type="checkbox" id="pref-autostart"> <span id="pref-autostart-label">Start Enter Space when I sign in</span></label>
-      <label class="android-only check"><input type="checkbox" id="pref-mobiledata"> Let scheduled syncs use mobile data and other metered networks</label>
-      <label class="android-only check"><input type="checkbox" id="pref-charging"> Run scheduled syncs only while charging</label>
+      <label class="android-only schedule-only check"><input type="checkbox" id="pref-mobiledata"> Let scheduled syncs use mobile data and other metered networks</label>
+      <label class="android-only schedule-only check"><input type="checkbox" id="pref-charging"> Run scheduled syncs only while charging</label>
       <label class="linux-only">Folder for automatic mount points<input id="pref-mountroot" placeholder="~/Cloud"></label>
       <label class="linux-only check"><input type="checkbox" id="pref-bookmarks"> Add drives to the file manager sidebar</label>
       <label>Cache size per drive <span class="hint">Leave empty to size it automatically from free disk space.</span><input id="pref-cache" placeholder="Automatic"></label>
@@ -69,14 +95,18 @@
       <div class="row end"><span class="saved" id="prefs-saved"></span><button class="primary" type="submit">Save</button></div>
     </form>
     <div class="card hidden" id="permissions-card"></div>
+    <!--full-->
     <div class="card" id="license-card"></div>
+    <!--/full-->
     <div class="card" id="conf-card"></div>
     <div class="card about">
       <h2>About</h2>
       <p id="about-version"></p>
       <p>Free and open source under the GNU GPL v3. Built on <a href="https://rclone.org" target="_blank" rel="noopener">rclone</a>.</p>
       <p><a href="licenses.txt" id="licenses-link">Open source licenses</a> · Source code: <a href="https://github.com/blaineam/enter-space" target="_blank" rel="noopener">github.com/blaineam/enter-space</a></p>
+      <!--full-->
       <p>Want photos, video and music libraries, backups and the Files app? <a href="https://wemiller.com/apps/enter-space/" target="_blank" rel="noopener">Enter Space</a> for iPhone, iPad, Mac and Apple TV.</p>
+      <!--/full-->
       <div class="row"><button id="quit" class="danger">Quit and disconnect drives</button></div>
     </div>
   </section>

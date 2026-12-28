@@ -35,10 +35,7 @@ async function api(method, path, body) {
   let data = null;
   try { data = await r.json(); } catch { /* empty */ }
   if (r.status === 401 && path === '/api/status') { signedOut(); throw new Error('signed out'); }
-  if (r.status === 402 && data && data.paywall) {
-    // Free tier (one storage account, no saved syncs, nothing automatic): say what is paid, plainly, and where to look.
-    toast(data.store === 'play' ? data.error : data.error + ' It is a paid feature, and paid features are optional: see Settings → Plans.', true);
-  }
+  if (r.status === 402) limitReached(data); // freetier.js, or play.js in the Google Play edition
   if (!r.ok) { const e = new Error((data && data.error) || r.statusText); e.status = r.status; e.data = data; throw e; }
   return data;
 }
@@ -83,6 +80,12 @@ function until(t) {
 }
 const isWin = () => S && S.os === 'windows';
 const isDroid = () => S && S.os === 'android';
+// The Google Play edition: syncs are started by hand, and backups are opened, not made.
+const isPlay = () => !!(S && S.play);
+const hasTriggers = (j) => !!(j.triggers && (j.triggers.onStart || j.triggers.every || j.triggers.daily || j.triggers.onVolume));
+// Schedule controls are always there, except in the Play edition, where only a sync set up with a
+// schedule by an earlier version still has one.
+const showsSchedule = (j) => !isPlay() || (hasTriggers(j) && ((S.prefs && S.prefs.kept) || []).includes(j.id));
 const KIND = { copy: 'Copy', sync: 'Mirror', move: 'Move', bisync: 'Two-way' };
 const KIND_HELP = {
   copy: 'Copies new and changed files. Never deletes anything at the destination.',
@@ -100,23 +103,6 @@ async function refresh() {
   renderBanners();
   if (!editing) { renderDrives(); renderSyncs(); renderRemotes(); renderSettings(); }
   if ($('portal').classList.contains('on')) renderRestoreStatus();
-}
-
-// Shown when a subscription ended: the other storage accounts are remembered, one can be used.
-const LAPSED_NOTE = {
-  en: 'Enter Space remembers your other storage accounts, but without a subscription only one can be used, and you can switch it once a day. Choose it in Remotes; renewing brings the rest back.',
-  de: 'Enter Space merkt sich deine anderen Speicherkonten, aber ohne Abo kann nur eines genutzt werden, und du kannst es einmal am Tag wechseln. Wähle es unter Remotes; mit einem Abo sind alle wieder da.',
-  es: 'Enter Space recuerda tus otras cuentas de almacenamiento, pero sin suscripción solo se puede usar una, y puedes cambiarla una vez al día. Elígela en Remotes; al renovar vuelven las demás.',
-  fr: 'Enter Space se souvient de vos autres comptes de stockage, mais sans abonnement un seul est utilisable, et vous pouvez en changer une fois par jour. Choisissez-le dans Remotes ; le renouvellement rend les autres.',
-  it: 'Enter Space ricorda i tuoi altri account di archiviazione, ma senza abbonamento se ne può usare uno solo, che puoi cambiare una volta al giorno. Sceglilo in Remotes; rinnovando tornano gli altri.',
-  ja: 'Enter Space は他のストレージアカウントを記憶していますが、サブスクリプションがない間は 1 つだけ使え、切り替えは 1 日 1 回です。Remotes で選べます。更新すると残りも戻ります。',
-  ko: 'Enter Space는 다른 저장소 계정을 기억하지만, 구독이 없으면 하나만 사용할 수 있고 하루에 한 번만 바꿀 수 있습니다. Remotes에서 선택하세요. 갱신하면 나머지가 돌아옵니다.',
-  'pt-BR': 'O Enter Space lembra suas outras contas de armazenamento, mas sem assinatura só uma pode ser usada, e você pode trocá-la uma vez por dia. Escolha em Remotes; renovando, as outras voltam.',
-  'zh-Hans': 'Enter Space 会记住你的其他存储账户，但没有订阅时只能使用一个，并且每天只能切换一次。请在 Remotes 中选择；续订后其余账户会恢复。',
-};
-function lapsedNote() {
-  const l = navigator.language || 'en';
-  return LAPSED_NOTE[l] || LAPSED_NOTE[l.split('-')[0]] || LAPSED_NOTE.en;
 }
 
 function renderBanners() {
@@ -222,8 +208,13 @@ function triggerText(t) {
 }
 
 function renderSyncs() {
-  if (isDroid()) $('syncs-lede').textContent = 'Backups keep earlier versions of changed and deleted files so you can go back in time. Syncs copy or mirror folders. Both run on a schedule, when the phone starts, or when a particular USB drive is plugged in, and retry on their own.';
+  if (isDroid() && !isPlay()) $('syncs-lede').textContent = 'Backups keep earlier versions of changed and deleted files so you can go back in time. Syncs copy or mirror folders. Both run on a schedule, when the phone starts, or when a particular USB drive is plugged in, and retry on their own.';
   const list = $('sync-list'); fill(list);
+  if (!S.jobs.length && isPlay()) {
+    list.append(h('div', { class: 'empty' }, h('strong', {}, 'No syncs yet'), 'Copy or mirror a folder between your storage account and this phone.',
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => syncDialog(null) }, 'Add sync'))));
+    return;
+  }
   if (!S.jobs.length) {
     list.append(h('div', { class: 'empty' }, h('strong', {}, 'Nothing set up yet'), 'Back up your files to the cloud every night, or to a USB drive whenever it is plugged in.',
       h('div', { class: 'row', style: null }, h('button', { class: 'primary', onclick: () => backupWizard() }, 'Set up a backup'))));
@@ -241,7 +232,7 @@ function renderSyncs() {
           j.backup ? h('span', { class: 'badge' }, 'Backup') : h('span', { class: 'badge' }, KIND[j.kind] || j.kind),
           j.enabled ? null : h('span', { class: 'badge' }, 'paused')),
         h('div', { class: 'sub' }, j.source, '  →  ', j.dest),
-        h('div', { class: 'sub' }, 'Runs ' + triggerText(j.triggers) + (j.backup ? ' · ' + historyText(j.backup.retentionDays) : '')),
+        h('div', { class: 'sub' }, (showsSchedule(j) ? 'Runs ' + triggerText(j.triggers) : 'Runs when you start it, up to once a day') + (j.backup ? ' · ' + historyText(j.backup.retentionDays) : '')),
         st.running && st.running.phase ? h('div', { class: 'sub' }, st.running.phase === 'checking' ? 'Checking it is safe to run…' : 'Recording this backup for Time Portal…') : null,
         jobStatusLine(j),
         j.waiting ? h('div', { class: 'warn' }, 'Due, ' + j.waiting) : null,
@@ -293,7 +284,8 @@ function renderSettings() {
   $('pref-autostart-label').textContent = isDroid() ? 'Start when the phone starts' : 'Start Enter Space when I sign in';
   $('pref-mobiledata').checked = !!S.prefs.syncOnMobileData;
   $('pref-charging').checked = !!S.prefs.syncOnlyCharging;
-  $('quit').textContent = isDroid() ? 'Stop (disconnects drives and pauses syncs)' : 'Quit and disconnect drives';
+  for (const el of document.querySelectorAll('.schedule-only')) el.classList.toggle('hidden', isPlay() && !S.jobs.some(showsSchedule));
+  $('quit').textContent = isPlay() ? 'Stop (disconnects drives)' : isDroid() ? 'Stop (disconnects drives and pauses syncs)' : 'Quit and disconnect drives';
   const pc = $('permissions-card');
   pc.classList.toggle('hidden', !S.android);
   if (S.android) {
@@ -302,7 +294,7 @@ function renderSettings() {
       p.granted ? h('span', { class: 'saved' }, 'Allowed') : allowButton(p))));
   }
   $('about-version').textContent = `Version ${S.version} · rclone ${S.rclone} · ${S.os}/${S.arch}`;
-  renderLicense();
+  if ($('license-card')) renderLicense();
 
   const cc = $('conf-card');
   fill(cc, h('h2', {}, 'rclone.conf'), h('p', { class: 'sub' }, S.config.path),
@@ -497,15 +489,15 @@ function driveDialog(m, presetRemote) {
 // ---------- sync dialog ----------
 function syncDialog(j) {
   const isNew = !j;
-  j = j || { name: '', kind: 'copy', enabled: true, source: '', dest: '', triggers: { every: '6h' }, filters: [], options: {} };
-  const t = j.triggers || {};
-  const name = h('input', { value: j.name, required: true, placeholder: 'e.g. Photos backup' });
+  j = j || { name: '', kind: 'copy', enabled: true, source: '', dest: '', triggers: isPlay() ? {} : { every: '6h' }, filters: [], options: {} };
+  const t = showsSchedule(j) ? j.triggers || {} : {}; // without schedule controls it is started by hand
+  const name = h('input', { value: j.name, required: true, placeholder: isPlay() ? 'e.g. Camera photos' : 'e.g. Photos backup' });
   const kind = h('select', {}, Object.entries(KIND).map(([k, v]) => h('option', { value: k }, v)));
   kind.value = j.kind;
   const kindHelp = h('p', { class: 'help' }, KIND_HELP[j.kind]);
   kind.addEventListener('change', () => { kindHelp.textContent = KIND_HELP[kind.value]; });
   const src = h('input', { value: j.source, required: true, placeholder: isDroid() ? S.android.storage + '/DCIM  or  gdrive:Photos' : isWin() ? 'C:\\Users\\you\\Pictures  or  gdrive:Photos' : '/home/you/Pictures  or  gdrive:Photos' });
-  const dst = h('input', { value: j.dest, required: true, placeholder: 'b2:backup/photos  or  {volume}/Backup' });
+  const dst = h('input', { value: j.dest, required: true, placeholder: showsSchedule(j) ? 'b2:backup/photos  or  {volume}/Backup' : 'gdrive:Phone/Photos' });
   const remotePick = (input) => {
     const sel = h('select', {}, h('option', { value: '' }, 'Browse a remote…'), S.config.remotes.map((r) => h('option', { value: r.name + ':' }, r.name)));
     const p = pathPicker(input, () => sel.value);
@@ -538,21 +530,21 @@ function syncDialog(j) {
     field('Kind', kind), kindHelp,
     h('label', {}, 'Source', ...remotePick(src)),
     h('label', {}, 'Destination', ...remotePick(dst)),
-    h('fieldset', {}, h('legend', {}, 'When it runs'),
+    !showsSchedule(j) ? null : h('fieldset', {}, h('legend', {}, 'When it runs'),
       check(isDroid() ? 'When the phone starts' : 'At sign-in', onStart),
       h('div', { class: 'grid2' }, field('Interval', h('div', {}, everySel, everyCustom)), field('Daily at', daily)),
       field('When this drive is connected', volSel), volHint, insertVol),
     h('details', {}, h('summary', {}, 'Filters and advanced options'),
       field('Filter rules', filters, 'One rclone filter rule per line, first match wins: “+ pattern” includes, “- pattern” excludes. A leading / anchors to the sync root; “- **” excludes everything not included above.'),
       field('rclone options', opts, 'Flag names without dashes, one per line: key = value.')),
-    check('Enabled', enabled),
+    showsSchedule(j) ? check('Enabled', enabled) : null,
   ], [
     isNew ? null : h('button', { type: 'button', class: 'danger', onclick: async () => {
       if (!confirm(`Delete the sync “${j.name}”? No files are deleted.`)) return;
       if (await act(() => api('DELETE', `/api/jobs/${j.id}`), 'Sync deleted')) closeDialog();
     } }, 'Delete'),
     save]);
-  labelPaidInSyncDialog(form);
+  labelSyncDialog(form);
   form.onsubmit = async (e) => {
     e.preventDefault(); err.textContent = '';
     let options;
@@ -739,7 +731,7 @@ $('prefs').addEventListener('submit', async (e) => {
 });
 $('pref-autostart').addEventListener('change', (e) => act(() => api('POST', '/api/autostart', { on: e.target.checked }), e.target.checked ? (isDroid() ? 'Will start with the phone' : 'Will start at sign-in') : (isDroid() ? 'Will not start with the phone' : 'Will not start at sign-in')));
 $('quit').addEventListener('click', async () => {
-  if (!confirm('Quit Enter Space? Drives disconnect and scheduled syncs stop until it is opened again.')) return;
+  if (!confirm(isPlay() ? 'Stop Enter Space? Drives disconnect until it is opened again.' : 'Quit Enter Space? Drives disconnect and scheduled syncs stop until it is opened again.')) return;
   await api('POST', '/api/quit');
   signedOut();
 });
@@ -750,7 +742,7 @@ $('refresh-log').addEventListener('click', loadLog);
 $('open-log').addEventListener('click', () => act(() => api('POST', '/api/open-log')));
 $('add-drive').addEventListener('click', () => driveDialog(null));
 $('add-sync').addEventListener('click', () => syncDialog(null));
-$('add-backup').addEventListener('click', () => backupWizard());
+if ($('add-backup')) $('add-backup').addEventListener('click', () => backupWizard());
 $('portal-other').addEventListener('click', () => portalOther());
 $('portal-pick').addEventListener('change', (e) => { portalState.sel = e.target.value; portalLoad(); });
 $('add-remote').addEventListener('click', () => remoteDialog());
@@ -778,6 +770,25 @@ function listen() {
 refresh().then(listen);
 setInterval(() => { if (S && (S.jobs.some((j) => j.state && j.state.running) || S.mounts.some((m) => m.state && m.state.nextRetry))) refresh(); }, 5000);
 
+
+// "Get a link": a public share link for a file or folder, like Share link on Apple.
+function linkDialog(remoteName) {
+  const path = h('input', { placeholder: 'Documents/report.pdf', required: true, spellcheck: 'false', autocomplete: 'off' });
+  const result = h('input', { readonly: true, class: 'hidden', 'aria-label': 'Link' });
+  const go = h('button', { class: 'primary', type: 'submit' }, 'Get link');
+  const { err, form } = openDialog('Get a link on ' + remoteName, [
+    field('Path of the file or folder', path, 'Anyone with the link can open it. Not every kind of storage can make one.'),
+    result,
+  ], [go]);
+  form.onsubmit = async (e) => {
+    e.preventDefault(); err.textContent = ''; go.disabled = true;
+    try {
+      const r = await api('POST', '/api/link', { fs: remoteName + ':', path: path.value.trim() });
+      result.value = r.url; result.classList.remove('hidden'); result.select();
+      try { await navigator.clipboard.writeText(r.url); toast('Link copied'); } catch { /* the field is selected for copying */ }
+    } catch (x) { err.textContent = x.message; } finally { go.disabled = false; }
+  };
+}
 
 // =====================================================================
 // Backup wizard
@@ -989,6 +1000,12 @@ function portalOpen() {
   if (!portalState.sel && pick.options.length) portalState.sel = pick.options[0].value;
   pick.value = portalState.sel;
   pick.classList.toggle('hidden', !pick.options.length);
+  if (!portalState.sel && isPlay()) {
+    fill($('portal-body'), h('div', { class: 'empty' }, h('strong', {}, 'No backup open'),
+      'Open a backup that Enter Space made on another device to browse it and bring files back.',
+      h('div', { class: 'row' }, h('button', { class: 'primary', onclick: () => portalOther() }, 'Open a backup'))));
+    return;
+  }
   if (!portalState.sel) {
     fill($('portal-body'), h('div', { class: 'empty' }, h('strong', {}, 'No backups yet'),
       'Set up a backup and its history appears here. You can also open a backup made by Enter Space on another computer or a Mac.',
@@ -1130,94 +1147,6 @@ async function portalOther() {
       } }, `${r.name || r.id} — ${r.runs} backups, last ${new Date(r.lastRun).toLocaleDateString()}`)));
     } catch (e) { fill(results, h('p', { class: 'error' }, e.message)); }
   } }, 'Look for backups');
-  openDialog('Open another backup', [h('p', { class: 'help' }, 'Open a backup made by another computer, or by Enter Space on a Mac, iPhone or iPad. Choose where it is stored.'),
+  openDialog('Open another backup', [h('p', { class: 'help' }, isPlay() ? 'Open a backup that Enter Space made on another device. Choose where it is stored.' : 'Open a backup made by another computer, or by Enter Space on a Mac, iPhone or iPad. Choose where it is stored.'),
     field('Stored on', sel), field('Folder', path, 'The backup folder (the one containing .enterspace).'), look, results], []);
-}
-
-// --- Packs (license) -------------------------------------------------------
-// One plan (monthly or yearly, with a free trial) unlocks every pack. Purchases
-// go through the licensing service: the checkout page opens in the browser,
-// this window polls until it is confirmed, then installs the licence. Mac/iOS
-// Lifetime owners redeem a one-time code instead. A purchase works on up to 10
-// computers.
-let buyPoll = 0;
-async function buyPlan(plan, say) {
-  const mine = ++buyPoll;
-  say('Opening the secure checkout page...');
-  let r;
-  try { r = await api('POST', '/api/license/checkout', { plan }); } catch (e) { say(e.message || String(e), true); return; }
-  window.open(r.url, '_blank', 'noopener');
-  say('Waiting for the checkout. Finish it in the browser tab that just opened; this updates by itself.');
-  for (let i = 0; i < 300 && mine === buyPoll; i++) {
-    await new Promise((res) => setTimeout(res, 3000));
-    if (mine !== buyPoll) return;
-    try {
-      const got = await api('POST', '/api/license/claim', { sessionId: r.sessionId });
-      if (got && got.licensed) { say('Unlocked. Thank you!'); renderLicense(); return; }
-    } catch (e) { say(e.message || String(e), true); return; }
-  }
-  if (mine === buyPoll) say('Still waiting. If you finished checkout, press the button again to check.', true);
-}
-
-// The compact call to action on the Packs card and the locked tabs: one button
-// that opens the plans screen (plans.js). The trial and Stripe wording are
-// repeated there, where the buyer chooses.
-async function subscribeRow() {
-  return h('div', { class: 'plans-teaser' },
-    h('button', { class: 'primary big', onclick: () => openPlans() }, 'See plans · start your free trial'),
-    h('p', { class: 'hint' }, 'One plan unlocks every pack on up to 10 of your computers. Payment is handled by Stripe in your browser; nothing is charged until you confirm there.'));
-}
-
-async function renderInstalls(box) {
-  let I;
-  try { I = await api('GET', '/api/license/installs'); } catch { return; }
-  if (!I.limit) return;
-  fill(box,
-    h('p', { class: 'hint' }, `This plan is on ${I.used} of ${I.limit} computers.`),
-    ...(I.installs || []).map((x) => h('div', { class: 'permission' },
-      h('div', {}, h('b', {}, x.label || 'A computer'), x.this ? h('span', { class: 'hint' }, 'this computer') : null),
-      h('button', { onclick: async () => { try { await api('POST', '/api/license/unlink', { installId: x.install_id }); renderLicense(); } catch (e) { toast(e.message || String(e)); } } }, x.this ? 'Remove from this computer' : 'Remove'))));
-}
-
-async function renderLicense() {
-  const card = $('license-card');
-  let L;
-  try { L = await api('GET', '/api/license'); } catch (e) { fill(card); return; }
-  const have = new Set(L.features || []);
-  const key = h('input', { placeholder: 'Paste your license key', spellcheck: 'false', autocomplete: 'off' });
-  const msg = h('span', { class: 'hint' });
-  const say = (t, bad) => { msg.textContent = t; msg.className = bad ? 'error' : 'hint'; };
-  const save = async () => {
-    say('');
-    try { await api('PUT', '/api/license', { key: key.value }); key.value = ''; renderLicense(); }
-    catch (e) { say(e.message || String(e), true); }
-  };
-  const code = h('input', { placeholder: 'Code from the Mac or iPhone app (ABCD-2345)', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Lifetime code' });
-  const redeem = async () => {
-    say('');
-    try { await api('POST', '/api/license/redeem', { code: code.value }); code.value = ''; renderLicense(); }
-    catch (e) { say(e.message || String(e), true); }
-  };
-  const installs = h('div', {});
-  if (L.licensed && L.refreshable) renderInstalls(installs);
-  const subscribe = L.purchases && !L.licensed ? await subscribeRow(say) : null;
-  fill(card,
-    h('h2', {}, 'Packs'),
-    h('p', {}, 'The drive, syncs and backups are free. One plan adds every library and tool below, on up to 10 of your computers.'),
-    supportNote(),
-    ...(L.catalog || []).map((c) => h('div', { class: 'permission' },
-      h('div', {}, h('b', {}, c.title), h('span', { class: 'hint' }, c.blurb)),
-      have.has(c.feature) ? h('span', { class: 'saved' }, 'Unlocked') : h('span', { class: 'hint' }, 'In the plan'))),
-    subscribe,
-    !L.purchases && !L.licensed ? h('p', {}, h('a', { class: 'button', href: L.buyUrl, target: '_blank', rel: 'noopener' }, 'Get Enter Space for Windows')) : null,
-    L.problem ? h('p', { class: 'hint' }, 'Your license is not active: ' + L.problem + '.') : null,
-    L.inGrace ? h('p', { class: 'hint' }, 'Your license is waiting to refresh. Connect to the internet; it keeps working meanwhile.') : null,
-    L.licensed ? h('p', { class: 'hint' }, 'Licensed' + (L.holder ? ' to ' + L.holder : '') + '. ') : null,
-    h('div', { class: 'row' }, key, h('button', { class: 'primary', onclick: save }, 'Unlock'),
-      L.licensed || L.problem ? h('button', { class: 'danger', onclick: async () => { await api('DELETE', '/api/license'); renderLicense(); } }, 'Remove key') : null),
-    L.purchases ? h('div', {},
-      h('p', { class: 'hint' }, 'Own Enter Space Lifetime on Mac or iPhone? In that app choose "Unlock Windows packs", then enter the code here. It works on up to 10 computers.'),
-      h('div', { class: 'row' }, code, h('button', { onclick: redeem }, 'Use Lifetime code'))) : null,
-    installs,
-    msg);
 }

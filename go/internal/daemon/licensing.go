@@ -33,6 +33,9 @@ func (d *Daemon) licensingClient() (*license.Client, license.Env, error) {
 	if err != nil {
 		return nil, env, err
 	}
+	if license.NoPurchases() { // never contacts the service
+		return nil, env, license.ErrNotConfigured
+	}
 	// A shipped build sells only against the live service. While endpoints.json
 	// says anything but "live" the buttons stay hidden unless a developer overrides it.
 	if env.Name != "live" && !license.Overridden() {
@@ -102,6 +105,10 @@ func licensingErr(w http.ResponseWriter, err error) {
 // getPlans tells the UI what the trial is, from the service (it has no prices:
 // those are shown at checkout). Best effort, cached for ten minutes.
 func (d *Daemon) getPlans(w http.ResponseWriter, r *http.Request) {
+	if license.NoPurchases() {
+		httpErr(w, http.StatusNotFound, "not available in this version")
+		return
+	}
 	d.plansMu.Lock()
 	cached, at := d.plansCache, d.plansAt
 	d.plansMu.Unlock()

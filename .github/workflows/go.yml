@@ -39,13 +39,19 @@ jobs:
         run: |
           node --check internal/ui/web/app.js
           node --check internal/ui/web/packs.js
-          node --test internal/ui/web/packs.test.mjs
+          node --check internal/ui/web/play.js
+          node --test internal/ui/web/*.test.mjs
       - name: Third-party notices are current
         run: python3 scripts/gen-notices.py --check
       - name: rclone command list is current
         run: ./scripts/gen-rclonecli.sh && git diff --exit-code internal/rclonecli
       - name: Unit tests (race)
         run: go test -race -count=1 ./...
+      # The `play` tag switches the engine to the free-only edition and leaves the other screens out.
+      - name: Google Play edition
+        run: |
+          go test -count=1 -tags play ./internal/ui
+          go test -count=1 -tags play -run TestPlayTag -v ./internal/license | grep -- '--- PASS: TestPlayTag'
       - name: Vet every target
         run: |
           set -e

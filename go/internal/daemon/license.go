@@ -118,7 +118,7 @@ func (d *Daemon) requires(f license.Feature, next http.HandlerFunc) http.Handler
 		w.WriteHeader(http.StatusPaymentRequired)
 		body := map[string]any{"error": "this needs the " + string(f) + " pack", "feature": f}
 		if license.NoPurchases() {
-			body["store"] = "play"
+			body["error"], body["store"] = "not available in this version", "play"
 		} else {
 			body["buyUrl"] = license.BuyURL
 		}

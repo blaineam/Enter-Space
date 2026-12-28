@@ -36,8 +36,12 @@ RCLONE_VERSION="$(go list -m -f '{{.Version}}' github.com/rclone/rclone)"
 PKG=github.com/blaineam/enter-space/go
 LDFLAGS="-s -w -X $PKG/internal/version.Version=$VERSION -X $PKG/internal/version.Commit=$COMMIT -X github.com/rclone/rclone/fs.Version=$RCLONE_VERSION"
 
-# The end-to-end test unlocks the paid features with a licence it signs itself.
+# The Google Play edition: the `play` tag makes an engine with nothing to buy and
+# leaves the direct edition's screens out of it.
 TAGS=""
+[ "$TYPE" = play ] && TAGS=play
+
+# The end-to-end test unlocks the paid features with a licence it signs itself.
 if [ -n "${ESL_TEST_LICENSE_PUBKEY:-}" ]; then
   [ "$TYPE" = debug ] || { echo "ESL_TEST_LICENSE_PUBKEY is for debug builds only" >&2; exit 1; }
   TAGS=esltest
@@ -60,6 +64,8 @@ VERB=assemble
 TASK="$VERB$(printf '%s' "${TYPE:0:1}" | tr '[:lower:]' '[:upper:]')${TYPE:1}"
 (cd "$REPO/android" && ESL_VERSION="$VERSION" ./gradlew --no-daemon --max-workers=4 -Pkotlin.compiler.execution.strategy=in-process -q "$TASK")
 if [ "$TYPE" = play ]; then
+  # Refuses a bundle that isn't the Play edition or that talks about buying.
+  node "$REPO/android/tools/play-words.mjs" "$REPO"/android/app/build/outputs/bundle/play/*.aab
   ls -l "$REPO"/android/app/build/outputs/bundle/play/*.aab
 else
   ls -l "$REPO"/android/app/build/outputs/apk/"$TYPE"/*.apk

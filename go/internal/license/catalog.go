@@ -21,11 +21,11 @@ var Catalog = []Info{
 }
 
 // Distribution is "direct" (default: Windows installer, Linux packages, the
-// sideloaded Android APK) or "play" (set at link time with
-// -ldflags "-X .../internal/license.Distribution=play"). The Google Play
-// build is the free tier only: it has no purchase, no licence entry and no
-// link to one.
-var Distribution = "direct"
+// sideloaded Android APK) or "play" (the `play` build tag, which
+// android/scripts/build-android.sh sets). The Google Play build is the free
+// tier only: it has no purchase, no licence entry and no word about either.
+// Only tests assign it.
+var Distribution = builtFor
 
 // NoPurchases reports a build that must not sell or unlock anything.
 func NoPurchases() bool { return Distribution == "play" }

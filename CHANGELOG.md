@@ -4,6 +4,8 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 
 ## Unreleased (v8.0.0)
 
+- Google Play edition: it is free only and no longer hints at anything else. Packs, plans, licence entry, the library and tool tabs, schedule controls and the backup wizard are not in it, and where a limit applies it says so in one plain line, such as "Enter Space works with one storage account at a time. You can switch it once a day." The limits are the same as before. The Play listing now describes only what this edition does, in all nine languages. Fixed on the way: the Play build script never marked the build as the Play edition, so a bundle made with it would have offered purchases. The direct Android app, Windows, Linux and Apple are unchanged. Go and node tests cover both editions, and CI builds a Play bundle and checks it.
+
 - Security: Windows, Linux and Android are now built with Go 1.27.5, which fixes standard-library flaws in HTTP, multipart and JSON handling.
 
 - Windows, Linux and Android: **Get link** on each remote makes a public share link for a file or folder (like Share link on Apple) on storage that supports it. The one-free-account rule applies; Go test covers the free, paid and unsupported cases.

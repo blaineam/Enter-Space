@@ -1,64 +1,64 @@
 {
   "en-US": {
     "01-files": "Cloud drives in\nyour Files app",
-    "02-drives": "Every account,\none place",
-    "03-backups": "Backups that keep\nold versions",
+    "02-drives": "Your storage,\nready in every app",
+    "03-backups": "Copy folders to\nand from your cloud",
     "04-portal": "Browse any\npast backup",
     "05-private": "No accounts.\nNo tracking."
   },
   "de-DE": {
     "01-files": "Cloud-Laufwerke in\nder Dateien-App",
-    "02-drives": "Alle Konten\nan einem Ort",
-    "03-backups": "Backups mit\nalten Versionen",
+    "02-drives": "Dein Speicher,\nbereit in jeder App",
+    "03-backups": "Ordner in die Cloud\nund zurück kopieren",
     "04-portal": "Jedes frühere\nBackup durchsuchen",
     "05-private": "Keine Konten.\nKein Tracking."
   },
   "es-ES": {
     "01-files": "Unidades en la nube\nen tu app Archivos",
-    "02-drives": "Todas tus cuentas,\nen un solo lugar",
-    "03-backups": "Copias que guardan\nversiones anteriores",
+    "02-drives": "Tu almacenamiento,\nlisto en cada app",
+    "03-backups": "Copia carpetas\na tu nube y de ella",
     "04-portal": "Explora cualquier\ncopia anterior",
     "05-private": "Sin cuentas.\nSin rastreo."
   },
   "fr-FR": {
     "01-files": "Vos disques cloud\ndans Fichiers",
-    "02-drives": "Tous vos comptes,\nau même endroit",
-    "03-backups": "Des sauvegardes\navec versions",
+    "02-drives": "Votre stockage,\nprêt dans chaque app",
+    "03-backups": "Copiez des dossiers\nvers et depuis le cloud",
     "04-portal": "Parcourez toute\nsauvegarde passée",
     "05-private": "Aucun compte.\nAucun suivi."
   },
   "it-IT": {
     "01-files": "Dischi cloud nella\ntua app File",
-    "02-drives": "Tutti gli account,\nin un posto solo",
-    "03-backups": "Backup che\nconservano le versioni",
+    "02-drives": "Il tuo spazio,\npronto in ogni app",
+    "03-backups": "Copia cartelle da\ne verso il cloud",
     "04-portal": "Sfoglia qualsiasi\nbackup passato",
     "05-private": "Nessun account.\nNessun tracciamento."
   },
   "pt-BR": {
     "01-files": "Discos na nuvem\nno app Arquivos",
-    "02-drives": "Todas as contas,\nem um só lugar",
-    "03-backups": "Backups que guardam\nversões antigas",
+    "02-drives": "Seu armazenamento,\npronto em cada app",
+    "03-backups": "Copie pastas\nde e para a nuvem",
     "04-portal": "Navegue por qualquer\nbackup passado",
     "05-private": "Sem contas.\nSem rastreamento."
   },
   "ja-JP": {
     "01-files": "クラウドを\nファイルアプリに",
-    "02-drives": "すべてのアカウントを\n一か所で",
-    "03-backups": "古い版を残す\nバックアップ",
+    "02-drives": "ストレージを\nどのアプリからでも",
+    "03-backups": "フォルダをクラウドと\nコピー・同期",
     "04-portal": "過去のバックアップを\nいつでも閲覧",
     "05-private": "アカウント不要\n追跡なし"
   },
   "ko-KR": {
     "01-files": "클라우드를\n파일 앱에서",
-    "02-drives": "모든 계정을\n한곳에서",
-    "03-backups": "이전 버전을 남기는\n백업",
+    "02-drives": "내 저장소를\n어느 앱에서나",
+    "03-backups": "폴더를 클라우드와\n복사하고 동기화",
     "04-portal": "지난 백업을\n자유롭게 탐색",
     "05-private": "계정 없음\n추적 없음"
   },
   "zh-CN": {
     "01-files": "云盘直接出现在\n“文件”应用",
-    "02-drives": "所有账户\n集中管理",
-    "03-backups": "保留旧版本\n的备份",
+    "02-drives": "你的存储\n在各个应用中可用",
+    "03-backups": "在云端与手机间\n复制文件夹",
     "04-portal": "随时浏览\n过去的备份",
     "05-private": "无需账户\n不跟踪"
   }

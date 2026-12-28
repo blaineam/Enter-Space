@@ -73,8 +73,8 @@ class AppHost(private val context: Context) : Host {
     override fun saveSecret(value: String): Boolean = Secrets.save(context, value)
 
     override fun permissionsJSON(): String = JSONArray().apply {
-        put(permission("files", "Access to files on this phone", "Needed to back up the phone’s files or USB drives, or to sync into a folder on the phone. Cloud drives work without it.", hasFiles(), true))
-        put(permission("notifications", "Notifications", "So you hear about a backup that failed or was stopped to protect your files.", hasNotifications(), false))
+        put(permission("files", "Access to files on this phone", context.getString(R.string.why_files), hasFiles(), true))
+        put(permission("notifications", "Notifications", context.getString(R.string.why_notifications), hasNotifications(), false))
         if (canAskForBatteryExemption()) {
             put(permission("battery", "Run without battery restrictions", "Lets scheduled backups run on time while the phone is idle.", ignoresBatteryLimits(), false))
         }

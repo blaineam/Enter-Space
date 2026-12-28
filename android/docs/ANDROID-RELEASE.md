@@ -48,8 +48,12 @@ Package `io.github.blaineam.enterspacelight`. The version code is `major*10000 +
 (0.3.0 is 300), so every release must raise at least one of them.
 
 - **Build:** the manual **Play** workflow (Actions → Play) builds the signed app bundle with
-  `scripts/build-android.sh <version> play`. The `play` build differs from `release` only by
-  `android/app/src/play`, which removes the battery-optimisation permission Play restricts.
+  `scripts/build-android.sh <version> play`. The `play` build is the free-only edition: the
+  engine is built with the `play` tag (no purchases, and no word about them; see `docs/FREE-TIER.md`), and
+  `android/app/src/play` changes the shell's wording and removes the battery-optimisation permission Play
+  restricts. The build stops if `android/tools/play-words.mjs` finds the wrong edition or a word about buying.
+- **Store text:** `node android/tools/play-words.mjs` checks `android/play/listings` and the screenshot
+  headlines. Take the screenshots from a Play build: a debug build shows screens this edition doesn't have.
 - **Signing:** the same `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` secrets. With Play App
   Signing, this key is the *upload* key; Google holds the key users' phones see.
 - **Upload:** `android/tools/play.mjs` uses the service account in the `PLAY_SERVICE_ACCOUNT_JSON`
