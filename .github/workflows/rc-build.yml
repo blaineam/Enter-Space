@@ -57,7 +57,7 @@ jobs:
             $src = (Resolve-Path "dist/esl-$v-windows-$arch").Path
             & $iscc "/DAppVersion=$v" "/DArch=$arch" "/DSrc=$src" "/O$((Resolve-Path out).Path)" windows/packaging/esl.iss
             if ($LASTEXITCODE -ne 0) { throw "iscc failed for $arch" }
-            Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.txt, README.md $src
+            Copy-Item LICENSE, go/NOTICE, go/THIRD_PARTY_NOTICES.txt, README.md $src
             Compress-Archive -Path "$src\*" -DestinationPath "out/EnterSpace-$v-windows-$arch-portable.zip"
           }
           Get-ChildItem out
