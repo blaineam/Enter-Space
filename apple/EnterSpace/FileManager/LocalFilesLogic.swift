@@ -419,6 +419,13 @@ enum LocalFilesLogic {
     /// A dropped `public.file-url` item arrives either as a `URL` or, from
     /// Finder and most drag sources, as the URL's data representation.
     static func droppedFileURL(from item: Any?) -> URL? {
+        // Only files: a web address would be fetched, and its name could
+        // replace a file already at the destination.
+        guard let url = rawDroppedURL(from: item), url.isFileURL else { return nil }
+        return url
+    }
+
+    private static func rawDroppedURL(from item: Any?) -> URL? {
         if let url = item as? URL { return url }
         guard let data = item as? Data else { return nil }
         // iOS hands over an NSURL as a property list whose first entry is the

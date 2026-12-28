@@ -91,6 +91,10 @@ struct RemoteFilesView: View {
     /// If set, automatically open the media gallery to this filename once files load
     @State private var autoOpenFile: String?
 
+    #if DEBUG
+    private let testOpenedPath: String
+    #endif
+
     init(remote: String, isPresented: Binding<Bool>, initialPath: URL? = nil, onSelectRemote: ((String) -> Void)? = nil, autoOpenFile: String? = nil) {
         self.remote = remote
         self._isPresented = isPresented
@@ -98,6 +102,9 @@ struct RemoteFilesView: View {
         self._autoOpenFile = State(initialValue: autoOpenFile)
         // Use fileURLWithPath to ensure proper URL construction
         self._path = State(initialValue: initialPath ?? URL(fileURLWithPath: "/"))
+        #if DEBUG
+        self.testOpenedPath = initialPath?.path ?? "/"
+        #endif
     }
 
     /// Returns the display name for the remote, stripping device prefixes if present
@@ -825,15 +832,9 @@ struct RemoteFilesView: View {
 
                     self.dropLog("   📦 loadItem returned: type=\(type(of: item)), value=\(String(describing: item))")
 
-                    var fileURL: URL?
-                    if let url = item as? URL {
-                        fileURL = url
-                        self.dropLog("   ✅ Cast as URL: \(url)")
-                    } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                        fileURL = url
-                        self.dropLog("   ✅ Cast as Data→URL: \(url)")
-                    } else {
-                        self.dropLog("   ❌ Could not cast item to URL or Data")
+                    let fileURL = LocalFilesLogic.droppedFileURL(from: item)
+                    if fileURL == nil {
+                        self.dropLog("   ❌ Could not read a URL from the dropped item")
                     }
 
                     if let url = fileURL {
@@ -4670,7 +4671,7 @@ struct RemoteFilesView: View {
             if provider.hasItemConformingToTypeIdentifier("public.file-url") {
                 do {
                     let item = try await provider.loadItem(forTypeIdentifier: "public.file-url")
-                    if let url = item as? URL {
+                    if let url = LocalFilesLogic.droppedFileURL(from: item) {
                         #if os(iOS)
                         // On iOS, copy file data immediately to avoid temp file cleanup
                         let success = await copyAndUploadFileReturning(from: url, suggestedName: provider.suggestedName)
@@ -6085,15 +6086,19 @@ extension RemoteFilesView {
 
     /// Post a command to every browser showing `remote`. `reply` gets the
     /// state right after the command ran (asynchronous work lands later).
-    static func sendTestCommand(_ command: TestCommand, remote: String, reply: ((TestSnapshot) -> Void)? = nil) {
+    /// `openedAt` narrows it to the browser opened at that path, so a view a
+    /// previous test left alive never runs the next test's command.
+    static func sendTestCommand(_ command: TestCommand, remote: String, openedAt: String? = nil,
+                                reply: ((TestSnapshot) -> Void)? = nil) {
         NotificationCenter.default.post(name: testCommandName, object: nil, userInfo: [
-            "command": command, "remote": remote, "reply": reply as Any,
+            "command": command, "remote": remote, "openedAt": openedAt as Any, "reply": reply as Any,
         ])
     }
 
     fileprivate func handleTestCommand(_ note: Notification) {
         guard let info = note.userInfo, let command = info["command"] as? TestCommand,
               (info["remote"] as? String) == remote else { return }
+        if let openedAt = info["openedAt"] as? String, openedAt != testOpenedPath { return }
         switch command {
         case .snapshot: break
         case .refresh: loadFiles(refresh: true)

@@ -10,6 +10,7 @@
 //
 
 import Foundation
+import UniformTypeIdentifiers
 
 @MainActor
 enum RemoteFilesTransfers {
@@ -218,6 +219,19 @@ enum RemoteFilesTransfers {
         }
     }
 
+    /// A provider's suggested name usually has no extension; take the file's.
+    static func droppedFileName(suggested: String?, url: URL) -> String {
+        guard let suggested, !suggested.isEmpty else { return url.lastPathComponent }
+        let ext = url.pathExtension
+        let given = (suggested as NSString).pathExtension
+        guard !ext.isEmpty, given.lowercased() != ext.lowercased() else { return suggested }
+        // "photo.jpg" for a ".jpeg" file already has its extension.
+        if let type = UTType(filenameExtension: given), type.isDeclared, type == UTType(filenameExtension: ext) {
+            return suggested
+        }
+        return suggested + "." + ext
+    }
+
     /// Stage a dropped file or folder into the temp directory and queue its
     /// upload with the copy manager. False when it could not be staged.
     static func stageDroppedItem(url: URL, suggestedName: String?, remote: String, destination path: URL) async -> Bool {
@@ -290,7 +304,7 @@ enum RemoteFilesTransfers {
             print("   ✅ Read \(data.count) bytes from dropped file")
 
             // Get filename
-            let filename = suggestedName ?? url.lastPathComponent
+            let filename = droppedFileName(suggested: suggestedName, url: url)
 
             // Write to our own temp location
             guard let tempDir = getWritableTempDirectory() else {

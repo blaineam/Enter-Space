@@ -1,3 +1,10 @@
+Unreleased  [iOS]  Dragging files and folders into a remote
+--------------------
+  Fixed: on iPhone and iPad, a file or folder dropped onto a remote (or onto
+  App Documents) could be ignored without any message, when the app dragged
+  from handed over its address rather than its contents. A dropped file also
+  keeps its extension now.
+
 Unreleased  [iOS, macOS, tvOS]  Theater Continue Watching for TV shows
 --------------------
   A show now stays on Continue Watching between episodes: it continues from

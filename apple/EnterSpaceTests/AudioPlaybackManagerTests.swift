@@ -76,7 +76,14 @@ final class AudioPlaybackManagerTests: XCTestCase {
     }
 
     #if os(iOS)
-    func testForegroundWithAContextArmsRestorationAndPostsTheContext() {
+    // These two await their expectations instead of blocking in wait(for:).
+    // The manager answers a foreground with a main-actor Task and a delayed
+    // main-queue post. When XCTest happens to run a test from inside a
+    // main-queue block, a blocking wait holds that queue and neither can run.
+    // The timeout is generous because this checks delivery, not speed: on a
+    // just-booted simulator the host app can keep the main thread busy for
+    // more than five seconds.
+    func testForegroundWithAContextArmsRestorationAndPostsTheContext() async {
         let m = AudioPlaybackManager.shared
         m.setNowPlayingContext(remoteName: "nas", remotePath: "/Music/a.mp3", localFileURL: nil,
                                fileName: "a.mp3", mediaIndex: 4)
@@ -84,11 +91,11 @@ final class AudioPlaybackManagerTests: XCTestCase {
             (note.userInfo?["context"] as? MediaPlaybackContext)?.fileName == "a.mp3"
         }
         NotificationCenter.default.post(name: UIApplication.willEnterForegroundNotification, object: nil)
-        wait(for: [posted], timeout: 5)
+        await fulfillment(of: [posted], timeout: 30)
         XCTAssertTrue(m.pendingRestoration, "armed before the restore notification goes out")
     }
 
-    func testForegroundWithoutAContextDoesNotArmRestoration() {
+    func testForegroundWithoutAContextDoesNotArmRestoration() async {
         let m = AudioPlaybackManager.shared
         m.clearNowPlayingContext()
         m.markRestorationComplete()
@@ -96,7 +103,7 @@ final class AudioPlaybackManagerTests: XCTestCase {
         // Observer hops to the main actor; drain it.
         let drained = expectation(description: "main actor drained")
         Task { @MainActor in drained.fulfill() }
-        wait(for: [drained], timeout: 5)
+        await fulfillment(of: [drained], timeout: 30)
         XCTAssertFalse(m.pendingRestoration)
     }
     #endif

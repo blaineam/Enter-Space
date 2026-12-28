@@ -372,14 +372,7 @@ struct LocalFilesView: View {
                         return
                     }
 
-                    var fileURL: URL?
-                    if let url = item as? URL {
-                        fileURL = url
-                    } else if let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil) {
-                        fileURL = url
-                    }
-
-                    if let url = fileURL {
+                    if let url = LocalFilesLogic.droppedFileURL(from: item) {
                         print("   📁 Got file URL: \(url)")
                         #if os(iOS)
                         // On iOS, copy file data immediately to avoid temp file cleanup
@@ -474,7 +467,7 @@ struct LocalFilesView: View {
             let data = try Data(contentsOf: url)
             print("   ✅ Read \(data.count) bytes from dropped file")
 
-            let filename = suggestedName ?? url.lastPathComponent
+            let filename = RemoteFilesTransfers.droppedFileName(suggested: suggestedName, url: url)
             await saveDroppedData(data, filename: filename)
         } catch {
             print("   ❌ Failed to copy dropped file: \(error)")

@@ -81,7 +81,11 @@ final class RemoteFilesViewDrivenTests: XCTestCase {
         try harness.writeLocal("\(folder)/.docs-versioning/old.txt", "old")
     }
 
+    /// The path this test's browser was opened at; commands go to it alone.
+    private var openedAt: String?
+
     private func open(at path: String? = nil) async throws {
+        openedAt = URL(fileURLWithPath: path ?? "/\(folder)").path
         let view = RemoteFilesView(remote: remote, isPresented: .constant(true),
                                    initialPath: URL(fileURLWithPath: path ?? "/\(folder)"))
             .environmentObject(rclone)
@@ -121,7 +125,7 @@ final class RemoteFilesViewDrivenTests: XCTestCase {
     @discardableResult
     private func send(_ command: RemoteFilesView.TestCommand) -> Snap? {
         var out: Snap?
-        RemoteFilesView.sendTestCommand(command, remote: remote) { out = $0 }
+        RemoteFilesView.sendTestCommand(command, remote: remote, openedAt: openedAt) { out = $0 }
         return out
     }
 
@@ -403,6 +407,16 @@ final class RemoteFilesViewDrivenTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: dropped.path), "the original is only read")
     }
 
+    func testADroppedFileKeepsItsExtensionWhenTheSuggestedNameHasNone() {
+        let url = URL(fileURLWithPath: "/x/report.final.txt")
+        XCTAssertEqual(RemoteFilesTransfers.droppedFileName(suggested: "report.final", url: url), "report.final.txt")
+        XCTAssertEqual(RemoteFilesTransfers.droppedFileName(suggested: "Other.TXT", url: url), "Other.TXT")
+        XCTAssertEqual(RemoteFilesTransfers.droppedFileName(suggested: nil, url: url), "report.final.txt")
+        let photo = URL(fileURLWithPath: "/x/photo.jpeg")
+        XCTAssertEqual(RemoteFilesTransfers.droppedFileName(suggested: "photo.jpg", url: photo), "photo.jpg")
+        XCTAssertNil(LocalFilesLogic.droppedFileURL(from: URL(string: "https://example.com/a.txt")))
+    }
+
     func testDroppingAFolderUploadsItsWholeTree() async throws {
         try requireTransfers()
         try await open()
@@ -411,6 +425,24 @@ final class RemoteFilesViewDrivenTests: XCTestCase {
         try Data("one".utf8).write(to: dir.appendingPathComponent("one.txt"))
         try Data("two".utf8).write(to: dir.appendingPathComponent("deep/two.txt"))
         send(.drop([fileProvider(dir)]))
+        guard HermeticRclone.supportsRC else {
+            // Folder uploads go through the RC lane, which the iOS host doesn't
+            // run: check what the app staged and queued for upload instead.
+            let name = "dropdir-\(folder)"
+            var queued: CopyOperation?
+            let deadline = Date().addingTimeInterval(20)
+            while queued == nil, Date() < deadline {
+                await settle(0.1)
+                queued = FileCopyManager.shared.operations.first { $0.fileName == name }
+            }
+            let operation = try XCTUnwrap(queued, "the dropped folder was not queued")
+            XCTAssertTrue(operation.isDirectory)
+            XCTAssertEqual(operation.destinationRemote, remote)
+            let staged = URL(fileURLWithPath: operation.sourcePath)
+            XCTAssertEqual(try String(contentsOf: staged.appendingPathComponent("one.txt"), encoding: .utf8), "one")
+            XCTAssertEqual(try String(contentsOf: staged.appendingPathComponent("deep/two.txt"), encoding: .utf8), "two")
+            return
+        }
         try await waitForDisk("uploaded folder") { self.harness.localExists("\(self.folder)/dropdir-\(self.folder)/deep/two.txt") }
         XCTAssertEqual(harness.readLocal("\(folder)/dropdir-\(folder)/one.txt"), "one")
     }
