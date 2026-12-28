@@ -1709,6 +1709,18 @@ class SharedData {
     }
     #endif
 
+    /// On iOS the File Provider extension serves remotes that are, or wrap, a folder on this
+    /// device (a linked local folder or a USB drive): it resolves the app's saved folder
+    /// bookmarks itself. Verified on device with a crypt over a local folder (300 MB video
+    /// and photos). Elsewhere (macOS) local folders go through the FSKit volume instead.
+    static var fileProviderServesLocalFolders: Bool {
+        #if os(iOS)
+        return true
+        #else
+        return false
+        #endif
+    }
+
     private static func rcServerConfMtime() -> Date? {
         guard let path = rcServerConfPath,
               let attrs = try? FileManager.default.attributesOfItem(atPath: path) else { return nil }

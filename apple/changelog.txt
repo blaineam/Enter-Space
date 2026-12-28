@@ -72,13 +72,132 @@ Unreleased  [iOS · macOS · tvOS · watchOS]  Free-tier rules (groundwork, not 
 Enter Space - Changelog
 =======================
 
-Unreleased  [iOS · macOS · tvOS]  Free trial on the yearly plan only
+7.12.3 (1280)  [iOS · macOS · tvOS]: everything since 7.11.2 / 7.12.0 below.
+
+Unreleased  [macOS]  Faster backup history upkeep, Shift-click selection
 --------------------
+  Cleaning up the backup catalog after a sync no longer re-counts every saved
+  run, so large histories stop holding up the app. On the Mac, Shift-click now
+  selects a range in the file browsers, and the duplicate "Move" action (the
+  same as Cut) is gone.
+
+Unreleased  [macOS]  Version history for "On File Change" runs
+--------------------
+  Fixed "On File Change" runs bypassing version history: a changed file was
+  copied over the old one and a removed file was deleted outright. Replaced and
+  deleted files now move into the sync's version folder, one folder per hour,
+  keeping the first copy replaced in that hour. The delete guard now covers
+  these runs' deletions, and Time Portal reports them correctly. Removing old
+  versions now reads what a folder holds before deciding, since runs share it.
+
+Unreleased  [iOS · macOS · tvOS]  Version history pruning
+--------------------
+  Fixed old versions never being removed from large backups. Before pruning,
+  the app listed the whole destination in one request, which timed out on a
+  home-folder sized backup, so nothing was ever deleted. It now lists only the
+  folders that hold old versions.
+
+7.12.2 (1279)  [tvOS]: the Apple TV parts of the Unreleased entries below.
+
+7.12.1 (1278)  [macOS, TestFlight only, not yet submitted]: launch freeze fix below.
+
+Unreleased  [iOS]  Dragging files and folders into a remote
+--------------------
+  Fixed: on iPhone and iPad, a file or folder dropped onto a remote (or onto
+  App Documents) could be ignored without any message, when the app dragged
+  from handed over its address rather than its contents. A dropped file also
+  keeps its extension now.
+
+Unreleased  [iOS, macOS, tvOS]  Theater Continue Watching for TV shows
+--------------------
+  A show now stays on Continue Watching between episodes: it continues from
+  the episode watched last, or the one after it once that one is finished,
+  wherever in the show you started. Before, it dropped off the shelf when an
+  episode ended and the show page offered the first episode not yet watched.
+  Rewatching a watched movie or episode brings it back after a minute.
+  Apple TV: a Continue Watching card now plays from that spot (press and hold
+  for details), names the episode, and the show page opens on its season.
+
+Unreleased  [tvOS]  Theater, saved remotes and legal screens
+--------------------
+  Apple TV: a video or song that can't play now says why, with Try Again and
+  Close, instead of leaving a black screen (Theater, Files and Photos). A slow
+  start shows "Still loading…" and is only given up after 75 seconds with no
+  data at all. Theater also says at once when the secure local server isn't
+  running, and closing or skipping while an item loads now stops that load.
+  Apple TV: a Theater scan that fails now says which folder failed, why, and
+  what to do, instead of saying your library is empty. Titles from that folder
+  stay, and your other folders are still scanned.
+  Apple TV: Theater keeps its library, watch history and episode layouts in
+  cache files instead of app settings, which tvOS limits to about 1 MB.
+  Apple TV: saved remotes are protected. A missing config file is rebuilt from
+  the stored copies, an empty answer from rclone reloads instead of showing no
+  remotes, and a write with no remotes is refused (deleting your last remote
+  still works). Sync from iCloud now always reloads.
+  Apple TV: switching Apple TV users also removes the previous user's server
+  config, Theater files and music index. Recent watch history survives a cache
+  purge.
+  Apple TV: an encrypted config with no readable password now says so when
+  opening files directly.
+  Apple TV: posters, certificates, libraries and the photo index are now saved
+  where a real Apple TV allows it (the app's own cache folder), so artwork
+  appears, the local server starts securely and nothing is wiped on every
+  launch.
+  Apple TV: it no longer replaces or deletes a published photo, theater or
+  music index, folder list, mirror setting or iCloud key with less than what is
+  there. An item it knows less about (no match, date, place, rating, album or
+  playlist song) counts as less, and its play counts are added to the published
+  ones, never written over them.
+  Apple TV: folder changes made while iCloud is slow are applied one at a time,
+  so adding two folders no longer drops one.
+  Apple TV: Theater makes at most two video frame posters at a time and stops
+  the ones you scroll past.
+  Apple TV: Terms of Use and Open source licenses have a solid background, and
+  Terms of Use can be opened from the subscription screen.
+  Apple TV: the log records remote counts and storage sizes at launch (never
+  names or contents) to help diagnose problems.
+
+Unreleased  [iOS · macOS · tvOS]  Security hardening (CodeQL)
+--------------------
+  Mac: fixed the app freezing (beachball, ~100% CPU, several GB of memory) after
+  launch. The one-time backup-history repair re-imported every saved run record
+  on the main thread, even ones this Mac already had. It now skips runs it
+  already holds and does the work in the background, one run at a time.
+  SSH key passphrases: new keys are protected with PBKDF2-HMAC-SHA256 (600,000
+  rounds, random salt) in a versioned format. Keys saved earlier still unlock and
+  are upgraded to the new format the first time they are unlocked.
+  TMDB API key: now stored only in the iCloud Keychain. It is no longer written to
+  app-group defaults or iCloud key-value storage; a key saved by an older version
+  is moved into the Keychain automatically and the plaintext copies are removed.
+  Files: version strings with multi-byte text are cut on a byte boundary; Doppel
+  alias paths containing ".." are refused.
+
+7.12.0  [iOS · macOS · tvOS]  Run Now keeps going in the background, USB drives in Files, yearly-only free trial
+--------------------
+  Also includes 7.11.3 (Shortcuts folder picker fixes) and 7.11.4 (Files shows
+  changes you make in the app right away), which were never submitted on their own.
+
+  Free trial on the yearly plan only:
   Paywall: the 7-day free trial now belongs to the Yearly plan only. The Monthly
   plan has no trial and the paywall, button and Apple TV paywall say so. Anyone
   already subscribed or in a trial is not affected, and the Lifetime purchase is
   unchanged. (Owner rule 2026-12-13; the App Store introductory offer on Monthly
   is ended in App Store Connect separately and affects new subscribers only.)
+
+  Run Now keeps going in the background; keep empty folders; USB drives in Files
+  [iOS · macOS for Keep Empty Folders]
+
+  Improved: a sync you start with Run Now now keeps running after you switch apps
+  or lock the screen on iOS 26 and later. iOS shows a progress pill for it, and
+  the copy carries on instead of stopping after about 30 seconds. Scheduled
+  syncs are unchanged: iOS decides when those run, and a one-minute interval
+  only fires while Enter Space is open.
+  New: "Keep Empty Folders" in a sync's advanced options (rclone
+  --create-empty-src-dirs) also creates folders that hold no files at the
+  destination. Off by default.
+  New: a remote that is, or is encrypted over, a folder on this iPhone or a
+  connected drive can now be switched on for the Files app, so an encrypted
+  backup on a USB drive can be browsed and opened from Files.
 
 7.11.4  [iOS · macOS]  Files shows changes you make in the app right away
 --------------------

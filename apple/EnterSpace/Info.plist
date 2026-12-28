@@ -9,6 +9,7 @@
 		<string>com.blainemiller.ReSpace.sync</string>
 		<string>com.blainemiller.ReSpace.refresh</string>
 		<string>com.blainemiller.ReSpace.watchOptimize</string>
+		<string>com.blainemiller.ReSpace.syncRun</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>

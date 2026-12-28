@@ -620,6 +620,9 @@ struct EnterSpaceApp: App {
         // the Sync-to-Watch downscale/transcode alive past the foreground.
         WatchOptimizeBackgroundRunner.register()
 
+        // Run Now keep-alive: one continued-processing task per user-started sync.
+        ContinuedSyncRunner.register()
+
         print("✅ Registered background tasks for scheduled syncs")
     }
     #endif

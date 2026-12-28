@@ -121,6 +121,7 @@ struct AddScheduledSyncView: View {
     @State private var useSizeOnly: Bool = false
     @State private var modifyWindow: String = "1s"
     @State private var ignoreChecksum: Bool = false
+    @State private var createEmptyDirs: Bool = false
 
     // Rate-limit tuning (rclone) — for backends like pCloud with dynamic limits.
     // Stored as strings for the text fields; parsed to Int on save ("" / non-numeric = 0).
@@ -1109,6 +1110,14 @@ struct AddScheduledSyncView: View {
                 }
             }
 
+            // Empty directories
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Keep Empty Folders", isOn: $createEmptyDirs)
+                Text("--create-empty-src-dirs: also create folders that contain no files at the destination. Off by default; rclone skips empty folders otherwise.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
             // Rate-limit tuning (pCloud and other backends with dynamic limits)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -2045,6 +2054,7 @@ struct AddScheduledSyncView: View {
                     useSizeOnly = sync.useSizeOnly
                     modifyWindow = sync.modifyWindow
                     ignoreChecksum = sync.ignoreChecksum
+                    createEmptyDirs = sync.createEmptyDirs
                     tpsLimit = sync.tpsLimit > 0 ? String(sync.tpsLimit) : ""
                     lowLevelRetries = sync.lowLevelRetries > 0 ? String(sync.lowLevelRetries) : ""
                     rateLimitAbortStrikes = String(sync.rateLimitAbortStrikes)
@@ -2534,6 +2544,7 @@ struct AddScheduledSyncView: View {
                 updatedSync.useSizeOnly = useSizeOnly
                 updatedSync.modifyWindow = modifyWindow
                 updatedSync.ignoreChecksum = ignoreChecksum
+                updatedSync.createEmptyDirs = createEmptyDirs
                 updatedSync.tpsLimit = Int(tpsLimit) ?? 0
                 updatedSync.lowLevelRetries = Int(lowLevelRetries) ?? 0
                 updatedSync.rateLimitAbortStrikes = Int(rateLimitAbortStrikes) ?? 0
@@ -2598,6 +2609,7 @@ struct AddScheduledSyncView: View {
                     useSizeOnly: useSizeOnly,
                     modifyWindow: modifyWindow,
                     ignoreChecksum: ignoreChecksum,
+                    createEmptyDirs: createEmptyDirs,
                     tpsLimit: Int(tpsLimit) ?? 0,
                     lowLevelRetries: Int(lowLevelRetries) ?? 0,
                     rateLimitAbortStrikes: Int(rateLimitAbortStrikes) ?? 0,
@@ -2667,6 +2679,7 @@ struct AddScheduledSyncView: View {
                 useSizeOnly: useSizeOnly,
                 modifyWindow: modifyWindow,
                 ignoreChecksum: ignoreChecksum,
+                createEmptyDirs: createEmptyDirs,
                 tpsLimit: Int(tpsLimit) ?? 0,
                 lowLevelRetries: Int(lowLevelRetries) ?? 0,
                 rateLimitAbortStrikes: Int(rateLimitAbortStrikes) ?? 0,

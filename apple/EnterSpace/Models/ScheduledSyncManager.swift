@@ -1145,9 +1145,20 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
             clearScheduledSyncInFlight(sync.id)
         }
 
+        #if os(iOS)
+        // Run Now: ask iOS to keep the process alive after the user leaves the app
+        // (BGContinuedProcessingTask, iOS 26+). Falls back silently to the old behaviour.
+        if trigger == .manual {
+            ContinuedSyncRunner.requestKeepAlive(syncID: sync.id, name: sync.name)
+        }
+        #endif
+
         let token = UUID()
         let task = Task {
             await executeSync(sync, triggeredBy: trigger)
+            #if os(iOS)
+            await MainActor.run { ContinuedSyncRunner.runFinished(syncID: sync.id) }
+            #endif
             // Drop the handle so cancelSync() doesn't try to cancel a completed task,
             // but ONLY if it is still ours: a preempting Run Now installs its own
             // handle while this (cancelled) run is still unwinding, and clearing
@@ -2211,6 +2222,11 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
     /// timing out would dump the whole batch into the per-file retry path.
     private func callRcloneRC(endpoint: String, json: [String: Any],
                               timeout: TimeInterval? = nil) async throws {
+        _ = try await callRcloneRCReturningData(endpoint: endpoint, json: json, timeout: timeout)
+    }
+
+    private func callRcloneRCReturningData(endpoint: String, json: [String: Any],
+                                           timeout: TimeInterval? = nil) async throws -> Data {
         let rcUrl = await Rclone.getInstance().getRcUrl().appendingPathComponent(endpoint)
         var request = URLRequest(url: rcUrl)
         if let timeout { request.timeoutInterval = timeout }
@@ -2238,6 +2254,49 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
             throw NSError(domain: "ScheduledSyncManager", code: http.statusCode,
                           userInfo: [NSLocalizedDescriptionKey: message])
         }
+        return data
+    }
+
+    /// Files (relative paths) already in a watcher run's hourly version folder.
+    /// Empty when the folder does not exist yet, nil when it could not be read.
+    private func heldVersions(in folderFs: String, timeout: TimeInterval) async -> Set<String>? {
+        struct Listing: Decodable {
+            struct Item: Decodable { let Path: String }
+            let list: [Item]
+        }
+        do {
+            let data = try await callRcloneRCReturningData(
+                endpoint: "operations/list",
+                json: ["fs": folderFs, "remote": "", "opt": ["recurse": true, "filesOnly": true]],
+                timeout: timeout)
+            let listing = try JSONDecoder().decode(Listing.self, from: data)
+            return Set(listing.list.map { FileChangeVersioning.key($0.Path) })
+        } catch {
+            if error.localizedDescription.contains("directory not found") { return [] }
+            print("⚠️ [FileChange] couldn't read \(folderFs): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Size of one destination file, nil when there is no file there.
+    private func destinationFileSize(fs: String, remote: String, timeout: TimeInterval) async throws -> Int64? {
+        struct Stat: Decodable {
+            struct Item: Decodable { let Size: Int64; let IsDir: Bool }
+            let item: Item?
+        }
+        let data = try await callRcloneRCReturningData(
+            endpoint: "operations/stat", json: ["fs": fs, "remote": remote], timeout: timeout)
+        guard let item = try JSONDecoder().decode(Stat.self, from: data).item, !item.IsDir else { return nil }
+        return item.Size
+    }
+
+    private struct FileChangeRunResult: Sendable {
+        var transferred = 0
+        var deleted = 0
+        var errors = 0
+        var saved: [(folderFs: String, paths: Set<String>)]?
+        var savedComplete = true
+        var guardReason: String?
     }
 
     /// Copies a whole batch of changed files with ONE `sync/copy` RC job, using
@@ -2566,11 +2625,44 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
         // Snapshot network counters before sync
         NetworkTrafficMonitor.shared.beginTracking(syncId: sync.id)
 
+        // Version history: replaced and deleted files are moved aside, as on a full run.
+        let versioning = FileChangeVersioning(sync: sync, runStartedAt: runStartedAt)
+
+        // Delete guard. The same two brakes a full run has: refuse to delete
+        // when the source looks gone, and cap how much one run may delete.
+        // The newest run that holds a live tree, not the newest by clock: aborted
+        // and extra-folder records hold none, and would switch the brake off.
+        // An under-count only makes this brake stricter, and what it
+        // holds back the next full run decides. Read off the main actor: the
+        // catalog's lock can be held by a background retention pass.
+        let catalogSyncID = sync.id
+        let destinationCount = await Task.detached(priority: .utility) { () -> Int? in
+            guard let count = BackupCatalog.shared?.latestRunCarryingLiveTree(syncID: catalogSyncID)?.liveEntryCount,
+                  count > 0 else { return nil }
+            return count
+        }.value
+        let (sourceReachable, shallowSourceCount) = Self.sourceReachability(for: sync)
+        let deleteRefusal = BackupDeleteGuard.preflight(
+            policy: sync.deleteGuardPolicy,
+            syncType: syncType,
+            sourceIsReachable: sourceReachable,
+            sourceFileCount: shallowSourceCount,
+            destinationFileCount: destinationCount
+        ).abortReason
+        let guardOverrides = BackupDeleteGuard.rcloneConfigOverrides(
+            policy: sync.deleteGuardPolicy, syncType: syncType, destinationFileCount: destinationCount)
+        let startingBudget = FileChangeDeleteBudget(
+            maxFiles: guardOverrides["MaxDelete"] as? Int,
+            maxBytes: (guardOverrides["MaxDeleteSize"] as? String).flatMap(ScheduledSync.parseSizeToBytes))
+        let guardTripReason = BackupDeleteGuard.maxDeleteAbortReason(
+            syncName: syncName, destinationFileCount: destinationCount)
+
         // Run the actual rclone work off MainActor to keep UI responsive
-        let (filesTransferred, errors) = await Task.detached(priority: .userInitiated) { [weak self] () -> (Int, Int) in
-            guard let self else { return (0, 0) }
+        let result = await Task.detached(priority: .userInitiated) { [weak self] () -> FileChangeRunResult in
+            guard let self else { return FileChangeRunResult() }
             let fm = FileManager.default
             var transferred = 0
+            var deleted = 0
             var errs = 0
 
             // ── Batched copy ────────────────────────────────────────────────
@@ -2637,6 +2729,17 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
                 }
             }
 
+            func listTimeout() -> TimeInterval {
+                min(300, Self.remainingBudget(until: runDeadline) ?? 60)
+            }
+            var held: Set<String>? = []
+            if let versioning, versioning.isDated {
+                held = await self.heldVersions(in: versioning.hourFs, timeout: listTimeout())
+            }
+            // What the hourly folder held before this run, to tell apart what it adds.
+            let heldAtStart = held
+            var usedRunFolder = false
+
             var batchStart = 0
             while batchStart < batchable.count {
                 guard let budget = Self.remainingBudget(until: runDeadline) else {
@@ -2648,23 +2751,42 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
                 let chunk = Array(batchable[batchStart..<batchEnd])
                 batchStart = batchEnd
 
-                let copied = await self.copyBatchViaFilesFrom(
-                    relPaths: chunk.map(\.rel),
-                    srcFs: srcBase,
-                    dstFs: dstFsBase,
-                    syncName: syncName,
-                    configOverrides: watcherConfigOverrides,
-                    timeout: min(3600, budget))
-                self.noteScheduledSyncProgress(syncId)
-                if copied {
-                    transferred += chunk.count
-                    print("✅ [FileChange] \(syncName): copied \(chunk.count) file(s) in one batch")
-                } else {
-                    // Retry the chunk file-by-file so a single bad file doesn't
-                    // cost the whole batch, and so its failure is classified.
-                    fallbackPaths.append(contentsOf: chunk.map(\.abs))
+                let plan = versioning?.copyPlan(chunk, held: held, path: \.rel)
+                    ?? [(backupDir: nil, files: chunk)]
+                for part in plan {
+                    var overrides = watcherConfigOverrides
+                    if let dir = part.backupDir {
+                        overrides["BackupDir"] = dir
+                        if dir == versioning?.runFs { usedRunFolder = true }
+                    }
+                    let copied = await self.copyBatchViaFilesFrom(
+                        relPaths: part.files.map(\.rel),
+                        srcFs: srcBase,
+                        dstFs: dstFsBase,
+                        syncName: syncName,
+                        configOverrides: overrides,
+                        timeout: min(3600, Self.remainingBudget(until: runDeadline) ?? budget))
+                    self.noteScheduledSyncProgress(syncId)
+                    if copied {
+                        transferred += part.files.count
+                        print("✅ [FileChange] \(syncName): copied \(part.files.count) file(s) in one batch")
+                        if part.backupDir == versioning?.hourFs {
+                            held?.formUnion(part.files.map { FileChangeVersioning.key($0.rel) })
+                        }
+                    } else {
+                        // Retry the chunk file-by-file so a single bad file doesn't
+                        // cost the whole batch, and so its failure is classified.
+                        fallbackPaths.append(contentsOf: part.files.map(\.abs))
+                        // The failed batch may have saved some of them already.
+                        if let versioning, versioning.isDated, held != nil {
+                            held = await self.heldVersions(in: versioning.hourFs, timeout: listTimeout())
+                        }
+                    }
                 }
             }
+
+            var deleteBudget = startingBudget
+            var heldBack = 0
 
             var fallbackIndex = 0
             for path in fallbackPaths {
@@ -2718,7 +2840,14 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
                     // Same settings the batch above carries. This is the retry
                     // path, so it runs on exactly the files a batch failed —
                     // dropping the config here would hash them one by one.
-                    if !watcherConfigOverrides.isEmpty { json["_config"] = watcherConfigOverrides }
+                    var overrides = watcherConfigOverrides
+                    if let versioning,
+                       let dir = versioning.copyPlan([relPath], held: held, path: { $0 }).first?.backupDir {
+                        // This copy is rooted at the file's folder, so the version folder must be too.
+                        overrides["BackupDir"] = relDir == "." ? dir : BackupFs.appending(dir, relDir)
+                        if dir == versioning.runFs { usedRunFolder = true }
+                    }
+                    if !overrides.isEmpty { json["_config"] = overrides }
                     do {
                         try await self.callRcloneRC(
                             endpoint: "operations/copyfile",
@@ -2755,25 +2884,85 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
                         }
                     }
                 } else if syncType == .sync {
-                    var json: [String: Any] = [
-                        "fs": dstFs,
-                        "remote": fileName
-                    ]
-                    if let filterDict { json["_filter"] = filterDict }
+                    if deleteRefusal != nil {
+                        heldBack += 1
+                        continue
+                    }
+                    let timeout = min(60, Self.remainingBudget(until: runDeadline) ?? 60)
                     do {
-                        try await self.callRcloneRC(
-                            endpoint: "operations/deletefile",
-                            json: json,
-                            timeout: min(60, Self.remainingBudget(until: runDeadline) ?? 60))
+                        if deleteBudget.isLimited {
+                            guard let size = try await self.destinationFileSize(
+                                fs: dstFs, remote: fileName, timeout: timeout) else { continue }
+                            guard deleteBudget.take(size: size) else {
+                                heldBack += 1
+                                continue
+                            }
+                        }
+                        var json: [String: Any]
+                        let endpoint: String
+                        if let versioning {
+                            let dir = versioning.deletionDir(for: relPath, held: held)
+                            endpoint = "operations/movefile"
+                            json = [
+                                "srcFs": dstFs,
+                                "srcRemote": fileName,
+                                "dstFs": relDir == "." ? dir : BackupFs.appending(dir, relDir),
+                                "dstRemote": fileName
+                            ]
+                            if !watcherConfigOverrides.isEmpty { json["_config"] = watcherConfigOverrides }
+                            if dir == versioning.runFs { usedRunFolder = true }
+                        } else {
+                            endpoint = "operations/deletefile"
+                            json = ["fs": dstFs, "remote": fileName]
+                        }
+                        if let filterDict { json["_filter"] = filterDict }
+                        try await self.callRcloneRC(endpoint: endpoint, json: json, timeout: timeout)
+                        held?.insert(FileChangeVersioning.key(relPath))
+                        deleted += 1
                         self.noteScheduledSyncProgress(syncId)
-                        print("🗑️ [FileChange] \(syncName): deleted \(relPath) from destination")
+                        print("🗑️ [FileChange] \(syncName): removed \(relPath) from destination")
                     } catch {
                         print("⚠️ [FileChange] \(syncName): delete skipped for \(relPath) (may not exist at destination)")
                     }
                 }
             }
-            return (transferred, errs)
+
+            // What this run actually put into version folders, for its record.
+            // nil for a single undated folder, which the recorder lists as a whole.
+            var saved: [(folderFs: String, paths: Set<String>)]?
+            // False when a folder could not be read, so the list may be short.
+            var savedComplete = true
+            if let versioning, versioning.isDated {
+                var folders: [(folderFs: String, paths: Set<String>)] = []
+                if let after = await self.heldVersions(in: versioning.hourFs, timeout: listTimeout()) {
+                    let added = after.subtracting(heldAtStart ?? after)
+                    if !added.isEmpty { folders.append((versioning.hourFs, added)) }
+                    if heldAtStart == nil { savedComplete = false }
+                } else {
+                    savedComplete = false
+                }
+                if usedRunFolder, versioning.runFs != versioning.hourFs {
+                    if let after = await self.heldVersions(in: versioning.runFs, timeout: listTimeout()) {
+                        if !after.isEmpty { folders.append((versioning.runFs, after)) }
+                    } else {
+                        savedComplete = false
+                    }
+                }
+                saved = folders
+            }
+
+            var guardReason: String?
+            if heldBack > 0 {
+                guardReason = deleteRefusal ?? guardTripReason
+                errs += 1
+                print("🛑 [FileChange] \(syncName): delete guard kept \(heldBack) file(s) — \(guardReason ?? "")")
+            }
+            return FileChangeRunResult(transferred: transferred, deleted: deleted, errors: errs,
+                                       saved: saved, savedComplete: savedComplete,
+                                       guardReason: guardReason)
         }.value
+        let filesTransferred = result.transferred
+        let errors = result.errors
 
         // Finalise execution (back on MainActor)
         execution.endDate = Date()
@@ -2786,24 +2975,37 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
             scheduledSyncs[index] = Self.applyingFileChangeOutcome(
                 to: scheduledSyncs[index], errors: errors
             )
+            if let reason = result.guardReason {
+                scheduledSyncs[index].lastRunError = ScheduledSync.truncatedRunError(reason)
+            }
             saveScheduledSyncs()
         }
 
         // Catalogue the run. See the matching `begin` above for why this path
         // needs it as much as the scheduled one does.
+        var stats = BackupManifest.Stats(filesTransferred: filesTransferred, errors: errors)
+        stats.filesDeleted = result.deleted
+        stats.abortReason = result.guardReason
         await BackupRunRecorder.shared.finish(
             runID: runID,
             sync: sync,
             startedAt: runStartedAt,
             finishedAt: Date(),
             outcome: errors > 0 ? .completedWithErrors : .completed,
-            stats: BackupManifest.Stats(
-                filesTransferred: filesTransferred,
-                errors: errors
-            )
+            stats: stats,
+            saved: result.saved,
+            savedComplete: result.savedComplete
         )
 
-        if filesTransferred > 0 && sync.notifyOnSuccess {
+        if let reason = result.guardReason {
+            // Not gated on `notifyOnFailure`: a guard that holds deletions back must be seen.
+            let now = Date()
+            let lastNotified = fileChangeErrorNotifiedAt[sync.id] ?? .distantPast
+            if now.timeIntervalSince(lastNotified) >= Self.fileChangeErrorNotifyInterval {
+                fileChangeErrorNotifiedAt[sync.id] = now
+                sendNotification(title: "Sync Error", body: reason, isError: true)
+            }
+        } else if filesTransferred > 0 && sync.notifyOnSuccess {
             sendNotification(title: "Sync Updated",
                              body: "\(sync.name): \(filesTransferred) file(s) synced",
                              isError: false)
@@ -3693,6 +3895,13 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
         } else {
             params["srcFs"] = sourceFs
             params["dstFs"] = destFs
+        }
+
+        // Per-sync "Keep Empty Folders" (--create-empty-src-dirs). Not meaningful for a
+        // single-file job; for bisync it also syncs creation/deletion of empty directories.
+        if sync.createEmptyDirs, !sync.effectiveSingleFile {
+            params["createEmptySrcDirs"] = true
+            print("  - Create empty source dirs: enabled")
         }
 
         // Run Enter Space's source-walk pre-scan if the sync opted in. This produces

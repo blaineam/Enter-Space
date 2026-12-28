@@ -41,6 +41,7 @@ final class ScheduledSyncFileChangeRunTests: SyncEngineRunCase {
             .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: watched, withIntermediateDirectories: true)
         let recorder = lists
+        stub.on("operations/list", json: ["list": [Any]()])
         stub.on("sync/copy") { request, _ in
             if let filter = request.body["_filter"] as? [String: Any],
                let files = filter["FilesFrom"] as? [String], let first = files.first,
@@ -239,5 +240,112 @@ final class ScheduledSyncFileChangeRunTests: SyncEngineRunCase {
         _ = try await runBatch(sync, [try file("a.txt")])
         XCTAssertEqual(stub.callCount("sync/copy"), 0)
         XCTAssertEqual(lastExecution(of: sync)?.triggeredBy, .fileChange)
+    }
+
+    // MARK: - Version history
+
+    private func versioned(_ type: ScheduledSync.SyncType = .sync,
+                           configure: (inout ScheduledSync) -> Void = { _ in }) -> ScheduledSync {
+        watchedSync(type) {
+            $0.backupDirEnabled = true
+            $0.backupDirPath = ".previous-versions"
+            $0.backupDirUseDateSuffix = true
+            $0.backupDirDateFormat = "yyyy-MM-dd_HH-mm-ss"
+            configure(&$0)
+        }
+    }
+
+    private func backupDirs(_ endpoint: String) -> [String?] {
+        stub.requests(to: endpoint).map { ($0.body["_config"] as? [String: Any])?["BackupDir"] as? String }
+    }
+
+    func testCopiedFilesSaveTheOldCopyInTheHoursFolder() async throws {
+        let a = try file("nested/a.txt")
+        try await runBatch(versioned(), [a])
+
+        let dir = try XCTUnwrap(backupDirs("sync/copy").first ?? nil)
+        XCTAssertTrue(dir.hasPrefix("nas:.previous-versions/"), dir)
+        XCTAssertTrue(dir.hasSuffix("-00-00"), "one folder per hour, got \(dir)")
+    }
+
+    func testADeletedFileIsMovedIntoVersionHistoryNotDeleted() async throws {
+        let gone = watched.appendingPathComponent("nested/gone.txt").path
+        try await runBatch(versioned(), [gone])
+
+        XCTAssertTrue(stub.requests(to: "operations/deletefile").isEmpty)
+        let move = try XCTUnwrap(stub.requests(to: "operations/movefile").first)
+        XCTAssertEqual(move.body["srcFs"] as? String, "nas:backup/docs/nested")
+        XCTAssertEqual(move.body["srcRemote"] as? String, "gone.txt")
+        XCTAssertTrue((move.body["dstFs"] as? String)?.hasSuffix("-00-00/nested") == true)
+    }
+
+    // MARK: - Where versions go
+
+    private func plan(format: String = "yyyy-MM-dd_HH-mm-ss") throws -> FileChangeVersioning {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let started = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 3, day: 4, hour: 17, minute: 40, second: 9)))
+        return try XCTUnwrap(FileChangeVersioning(
+            sync: versioned { $0.backupDirDateFormat = format },
+            runStartedAt: started, calendar: calendar))
+    }
+
+    func testAFileAlreadySavedThisHourIsNotSavedOverItsFirstCopy() throws {
+        let p = try plan()
+        XCTAssertEqual(p.hourFs, "nas:.previous-versions/2026-03-04_17-00-00")
+        let parts = p.copyPlan(["new", "seen"], held: ["seen"], path: { $0 })
+        XCTAssertEqual(parts.map(\.backupDir), [p.hourFs, nil])
+        XCTAssertEqual(parts.map(\.files), [["new"], ["seen"]])
+    }
+
+    func testADeletionNeverOverwritesTheHoursCopy() throws {
+        let p = try plan()
+        XCTAssertEqual(p.deletionDir(for: "new", held: ["seen"]), p.hourFs)
+        XCTAssertEqual(p.deletionDir(for: "seen", held: ["seen"]), "nas:.previous-versions/2026-03-04_17-40-09")
+        XCTAssertEqual(p.deletionDir(for: "new", held: nil), p.runFs, "an unreadable folder is never written over")
+    }
+
+    func testADayOnlyDateFormatStillGetsARunFolderOfItsOwn() throws {
+        let p = try plan(format: "yyyy-MM-dd")
+        XCTAssertEqual(p.hourFs, "nas:.previous-versions/2026-03-04")
+        XCTAssertNotEqual(p.runFs, p.hourFs)
+    }
+
+    func testAMinuteDateFormatStillSeparatesRunsWithinAMinute() throws {
+        let p = try plan(format: "yyyy-MM-dd_HH-mm")
+        XCTAssertEqual(p.runFs, "nas:.previous-versions/2026-03-04_17-40-09")
+    }
+
+    // MARK: - Run records
+
+    /// "No folder" in a record reads as "version history was off", and an
+    /// uncounted deletion leaves the file looking live.
+    func testARunRecordNamesItsFolderWhenNothingWasSavedAndCountsDeletions() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("es-fc-catalog-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let catalog = try BackupCatalog(at: dir.appendingPathComponent("catalog.sqlite"),
+                                        kekSource: .rotatingPassword { "file-change-run-test-password" })
+        BackupRunRecorder.catalogOverrideForTesting = catalog
+        defer {
+            BackupRunRecorder.catalogOverrideForTesting = nil
+            try? FileManager.default.removeItem(at: dir)
+        }
+        let sync = versioned()
+
+        try await runBatch(sync, [watched.appendingPathComponent("gone.txt").path])
+
+        let run = try XCTUnwrap(catalog.latestRun(syncID: sync.id))
+        XCTAssertNotNil(run.backupDirFs)
+        XCTAssertFalse(run.mayHaveUnrecordedVersions)
+        XCTAssertEqual(run.stats.filesDeleted, 1)
+    }
+
+    func testTheDeleteBudgetStopsAtEitherCap() {
+        var byCount = FileChangeDeleteBudget(maxFiles: 2, maxBytes: nil)
+        XCTAssertEqual([byCount.take(size: 1), byCount.take(size: 1), byCount.take(size: 1)], [true, true, false])
+        var bySize = FileChangeDeleteBudget(maxFiles: nil, maxBytes: 10)
+        XCTAssertEqual([bySize.take(size: 8), bySize.take(size: 3), bySize.take(size: 2)], [true, false, true])
     }
 }

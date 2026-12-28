@@ -421,6 +421,13 @@ public nonisolated final class BackupCatalog: @unchecked Sendable {
 
     private let store: EncryptedSQLiteStore
     private let lock = NSLock()
+
+    /// Syncs that recorded a run since the last retention sweep, and when the
+    /// last sweep of EVERY sync ran. Guarded by `lock`. In memory only: a new
+    /// process starts with `lastFullSweep == nil`, so its first sweep visits
+    /// every sync exactly as the unconditional sweep always did.
+    private var syncsChangedSinceSweep = Set<UUID>()
+    private var lastFullSweep: Date?
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
@@ -857,6 +864,7 @@ public nonisolated final class BackupCatalog: @unchecked Sendable {
     public func record(_ manifest: BackupManifest) -> Bool {
         lock.lock()
         defer { lock.unlock() }
+        syncsChangedSinceSweep.insert(manifest.syncID)
 
         let summary = BackupRunSummary(
             runID: manifest.runID,
@@ -1690,6 +1698,35 @@ public nonisolated final class BackupCatalog: @unchecked Sendable {
     /// with nothing to do (one indexed DELETE that matches no rows each) and
     /// is the only scoping under which "the catalog is bounded" is a property
     /// of the catalog rather than of the schedule.
+    /// Retention after a recorded run, without re-sweeping what cannot have changed.
+    ///
+    /// `enforceRetention()` visits every sync, and it ran after EVERY recorded
+    /// run — so N backups finishing close together meant N full sweeps of every
+    /// sync, queued on `lock`. A sync is only worth visiting when it recorded
+    /// a run since the last sweep, OR when time has passed (the age rules —
+    /// `vanishedSightingAge`, `runSummaryAge` — can expire rows with no new
+    /// run), so every `fullSweepInterval` seconds, and on the first call of a
+    /// process, every sync is visited anyway. What a visited sync keeps and
+    /// deletes is exactly `enforceRetention(syncID:)`'s, unchanged.
+    @discardableResult
+    public func enforceRetentionIfNeeded(
+        now: Date = Date(),
+        policy: RetentionPolicy = .standard,
+        fullSweepInterval: TimeInterval = 6 * 3_600
+    ) -> RetentionOutcome {
+        lock.lock()
+        let full = lastFullSweep.map { now.timeIntervalSince($0) >= fullSweepInterval || now < $0 } ?? true
+        let changed = syncsChangedSinceSweep
+        syncsChangedSinceSweep.removeAll()
+        if full { lastFullSweep = now }
+        lock.unlock()
+
+        let targets = full ? knownSyncIDs() : knownSyncIDs().filter { changed.contains($0) }
+        return targets.reduce(into: RetentionOutcome()) { total, syncID in
+            total = total + enforceRetention(syncID: syncID, now: now, policy: policy)
+        }
+    }
+
     @discardableResult
     public func enforceRetention(
         now: Date = Date(),
@@ -1754,13 +1791,25 @@ public nonisolated final class BackupCatalog: @unchecked Sendable {
             // the vanished-sighting rule below. Measured: sync
             // 5907B6FD's newest run has zero entries and its predecessor holds
             // the entire tree.
-            let treeBearing = all.filter { liveRowCount(runID: $0.runID) > 0 }
-            // Fall back to the newest run by clock when NO run has a live tree.
-            // `thinSupersededLiveEntries` refuses an empty protected set, and
-            // refusing is right: an empty set would mean "thin everything".
+            //
+            // AN INDEX SEEK PER RUN, STOPPING EARLY. This used to be
+            // `liveRowCount(runID:) > 0` over EVERY run of the sync — a full
+            // COUNT(*) of each run's live rows (400,000 on a big tree), twice per
+            // sync per sweep, for every sync after every recorded run, all under
+            // `lock`. Sampled on a 33 GB beachballing Mac: 3,871 of 3,928 samples
+            // of the lock holder sat in that count. The answer only needs the
+            // newest `denseLiveRuns` tree-bearing runs plus whether a SECOND
+            // one exists, so ask `hasLiveRows` (EXISTS, one seek) and stop as
+            // soon as that is known. Same result as the full filter.
+            let wanted = max(1, policy.denseLiveRuns)
+            var treeBearing: [BackupRunSummary] = []
+            for run in all where hasLiveRows(runID: run.runID) {
+                treeBearing.append(run)
+                if treeBearing.count >= wanted && treeBearing.count >= 2 { break }
+            }
             let dense = treeBearing.isEmpty
-                ? Array(all.prefix(max(1, policy.denseLiveRuns)).map(\.runID))
-                : Array(treeBearing.prefix(max(1, policy.denseLiveRuns)).map(\.runID))
+                ? Array(all.prefix(wanted).map(\.runID))
+                : Array(treeBearing.prefix(wanted).map(\.runID))
             return (dense, treeBearing.count > 1 ? 1 : 0)
         }
 
@@ -1844,7 +1893,7 @@ public nonisolated final class BackupCatalog: @unchecked Sendable {
             lock.lock()
             defer { lock.unlock() }
             let (dense, _) = protectedSet(dirRuns)
-            let dirBearing = dirRuns.filter { rowCount(table: "dirs", runID: $0.runID) > 0 }
+            let dirBearing = dirRuns.filter { hasRows(table: "dirs", runID: $0.runID) }
             var thinned = 0
             store.withTransaction {
                 for (index, run) in dirBearing.enumerated() where !dense.contains(run.runID) {
@@ -2101,6 +2150,17 @@ public nonisolated final class BackupCatalog: @unchecked Sendable {
     }
 
     /// Caller must already hold `lock`. `table` is never caller-supplied.
+    /// "Does this run hold any row of `table`?" — one index seek, not a COUNT.
+    /// Fails open (true) like `rowCount`'s `Int.max`. Caller holds `lock`.
+    private func hasRows(table: String, runID: UUID) -> Bool {
+        var stmt: OpaquePointer?
+        guard store.prepare("SELECT EXISTS(SELECT 1 FROM \(table) WHERE run_id = ?)", &stmt) == SQLITE_OK else { return true }
+        defer { sqlite3_finalize(stmt) }
+        bindUUIDKey(stmt, 1, runID)
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return true }
+        return sqlite3_column_int64(stmt, 0) != 0
+    }
+
     private func rowCount(table: String, runID: UUID) -> Int {
         var stmt: OpaquePointer?
         guard store.prepare("SELECT COUNT(*) FROM \(table) WHERE run_id = ?", &stmt) == SQLITE_OK else { return Int.max }

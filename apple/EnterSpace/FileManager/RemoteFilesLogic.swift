@@ -16,6 +16,14 @@ nonisolated enum RemoteFilesLogic {
 
     // MARK: - Visible rows (filter + sort)
 
+    /// Shift-click range: every shown path from `anchor` to `target`, inclusive, in the order shown.
+    /// With no anchor, or an anchor that is no longer shown (a search or folder change), it is just the target.
+    static func rangeSelection(anchor: String?, target: String, among shown: [String]) -> Set<String> {
+        guard let t = shown.firstIndex(of: target) else { return [target] }
+        guard let anchor, let a = shown.firstIndex(of: anchor) else { return [target] }
+        return Set(shown[min(a, t)...max(a, t)])
+    }
+
     /// Selection after "Invert Selection": every shown path that was NOT selected.
     /// Paths that are selected but no longer shown (a search narrowed the list)
     /// are dropped, so an invert never silently keeps hidden items selected.

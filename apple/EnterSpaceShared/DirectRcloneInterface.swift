@@ -1810,7 +1810,8 @@ class DirectRcloneInterface: @unchecked Sendable {
         }
         
         // Checks if remote uses a local path if so FPE cannot access main app shared bookmarks...
-        if let remotePath = getRemotePath(from: config, remoteName: remoteName), isRemotePathLocal(remotePath: remotePath) {
+        if !SharedData.fileProviderServesLocalFolders,
+           let remotePath = getRemotePath(from: config, remoteName: remoteName), isRemotePathLocal(remotePath: remotePath) {
             return .localPath
         }
 

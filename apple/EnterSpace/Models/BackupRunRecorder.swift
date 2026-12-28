@@ -164,10 +164,18 @@ final class BackupRunRecorder {
         startedAt: Date,
         finishedAt: Date,
         outcome: BackupManifest.Outcome,
-        stats: BackupManifest.Stats
+        stats: BackupManifest.Stats,
+        saved: [(folderFs: String, paths: Set<String>)]? = nil,
+        savedComplete: Bool = true
     ) async {
         let remembered = inFlight.removeValue(forKey: runID)
-        let backupDirFs = remembered?.backupDirFs ?? sync.backupDirFsString(forDate: startedAt)
+        // `saved` is a watcher run's own account of what it put where. Its
+        // folders are shared by the hour, so only those paths are this run's.
+        // A run that saved nothing still names its folder: no folder at all
+        // reads as "version history was off".
+        let savedNothing = saved?.isEmpty == true
+        let backupDirFs = saved?.first?.folderFs
+            ?? remembered?.backupDirFs ?? sync.backupDirFsString(forDate: startedAt)
 
         // Everything below is best-effort by construction; the only way this
         // function can hurt a sync is by throwing, and it cannot.
@@ -176,10 +184,15 @@ final class BackupRunRecorder {
         var liveEntries: [BackupManifest.Entry] = []
         var coverage: BackupManifest.TreeCoverage = .none
 
-        if let backupDirFs {
+        if savedNothing, backupDirFs != nil {
+            versionedComplete = savedComplete
+        } else if let backupDirFs {
             let result = await enumerateVersions(backupDirFs: backupDirFs, destinationFs: sync.destinationFsString)
             versionedEntries = result.entries
-            versionedComplete = result.complete
+            if let paths = saved?.first?.paths {
+                versionedEntries = versionedEntries.filter { paths.contains(FileChangeVersioning.key($0.path)) }
+            }
+            versionedComplete = result.complete && savedComplete
             if !result.complete {
                 recorderLogger.warning("Backup-dir enumeration incomplete for \(LogRedaction.name(sync.name), privacy: .public)")
             }
@@ -265,9 +278,29 @@ final class BackupRunRecorder {
 
         await persist(manifest)
         await uploadManifestCopy(manifest, destinationFs: sync.destinationFsString)
+        // A second folder (deletions the hourly one could not take) gets a record of its own.
+        for extra in (saved ?? []).dropFirst() {
+            let listing = await enumerateVersions(backupDirFs: extra.folderFs, destinationFs: sync.destinationFsString)
+            let record = BackupManifest(
+                syncID: sync.id,
+                syncName: sync.name,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                sourceFs: sync.sourceFsString,
+                destinationFs: sync.destinationFsString,
+                backupDirFs: extra.folderFs,
+                outcome: outcome,
+                stats: BackupManifest.Stats(),
+                versionedEntries: listing.entries.filter { extra.paths.contains(FileChangeVersioning.key($0.path)) },
+                versionedComplete: listing.complete,
+                treeCoverage: .none
+            )
+            await persist(record)
+            await uploadManifestCopy(record, destinationFs: sync.destinationFsString)
+        }
         // `--delete-excluded` still moves excluded destination files into the
         // backup dir (rclone has no protect rule), our manifests included.
-        if let backupDirFs {
+        if let backupDirFs, !savedNothing {
             let recovered = await recoverDisplacedManifests(sync: sync, from: backupDirFs)
             if recovered > 0 {
                 recorderLogger.notice("Recovered \(recovered) displaced run record(s) for \(LogRedaction.name(sync.name), privacy: .public)")
@@ -577,19 +610,45 @@ final class BackupRunRecorder {
     /// is still running when the app quits costs exactly one deferred cleanup —
     /// the next run does it. A retention pass that could fail a sync would
     /// violate this file's hard rule.
-    private func enforceCatalogRetention(catalog: BackupCatalog, syncID: UUID) {
+    func enforceCatalogRetention(catalog: BackupCatalog, syncID: UUID) {
         let shouldReclaim = recordedRuns % Self.reclaimEvery == 0
         recordedRuns &+= 1
 
-        Task.detached(priority: .utility) {
-            // Convert an old catalog's text key columns to blobs, once, before
-            // retention runs — a pass that thins rows out of the smaller shape
-            // does strictly less work. It is a no-op on every subsequent run
-            // (one `meta` lookup), it never blocks a query for longer than one
-            // chunk, and it is here rather than in `init` because it is
-            // minutes of I/O and `init` is on whatever thread opens the
-            // catalog. `budget` bounds one pass; the cursor makes the next
-            // pass resume rather than restart.
+        // ONE PASS AT A TIME. Every recorded run used to start its own detached
+        // sweep of every sync, so backups finishing together queued several
+        // sweeps on the catalog's single lock (sampled: three at once, one
+        // holding it). A request that arrives while a pass is running only
+        // marks that one more pass is wanted; however many arrive, they cost
+        // one extra pass, which sees every run recorded before it started.
+        retentionWantsReclaim = retentionWantsReclaim || shouldReclaim
+        if retentionPassActive {
+            retentionPassRequested = true
+            return
+        }
+        retentionPassActive = true
+        Task { @MainActor in
+            while true {
+                retentionPassRequested = false
+                let reclaim = retentionWantsReclaim
+                retentionWantsReclaim = false
+                retentionPassesStarted &+= 1
+                await Self.retentionPass(catalog: catalog, syncID: syncID, shouldReclaim: reclaim)
+                if !retentionPassRequested { break }
+            }
+            retentionPassActive = false
+        }
+    }
+
+    private(set) var retentionPassActive = false
+    private var retentionPassRequested = false
+    private var retentionWantsReclaim = false
+    /// Test hook: how many retention passes actually started.
+    private(set) var retentionPassesStarted = 0
+
+    private nonisolated static func retentionPass(
+        catalog: BackupCatalog, syncID: UUID, shouldReclaim: Bool
+    ) async {
+        await Task.detached(priority: .utility) {
             let migration = catalog.migrateKeyColumnsToBlobIfNeeded(budget: 120)
             if !migration.alreadyMigrated {
                 recorderLogger.notice("Catalog key columns: \(LogRedaction.text(migration.summary), privacy: .public)")
@@ -601,7 +660,7 @@ final class BackupRunRecorder {
             // superseded rows in the database belonged to a sync that had not
             // recorded a run since the retention build shipped, so the pass
             // had nothing to look at and said nothing about it.
-            let outcome = catalog.enforceRetention()
+            let outcome = catalog.enforceRetentionIfNeeded()
 
             // LOGGED UNCONDITIONALLY. The previous version logged only when
             // `didWork` was true, which meant a policy that thinned zero rows
@@ -626,7 +685,7 @@ final class BackupRunRecorder {
                 (was \(LogRedaction.text(before.bytes), privacy: .public) bytes; \
                 reclaim \(LogRedaction.text(reclaimed ? "ran" : "skipped"), privacy: .public))
                 """)
-        }
+        }.value
     }
 
     /// Write the destination-side copy. This is the half that survives the
@@ -696,13 +755,36 @@ final class BackupRunRecorder {
 
         var imported = 0
 
+        // OFF THE MAIN ACTOR, and only for runs the catalog does not already
+        // hold. This type is @MainActor, and `catalog.record` replaces a run
+        // wholesale (delete + re-insert every entry in one transaction). The
+        // launch-time repair used to do that for EVERY manifest on main, so a
+        // backup with years of history pinned the main thread inside
+        // `sqlite3_step` (sampled at ~97% CPU, 5.5 GB resident, beachballing)
+        // re-writing rows it already had. A run already in the catalog is
+        // complete — `record` is one transaction — so there is nothing to
+        // repair: skip it before downloading or decoding anything.
+        let syncID = sync.id
+        let known: Set<UUID> = await Task.detached(priority: .utility) {
+            Set(catalog.runs(syncID: syncID).map(\.runID))
+        }.value
+
         guard let remote else {
             let directory = URL(fileURLWithPath: basePath).appendingPathComponent(relativeDirectory)
             let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-            for name in names where BackupManifestCodec.runID(fromFileName: name) != nil {
-                guard let data = try? Data(contentsOf: directory.appendingPathComponent(name)),
-                      let manifest = BackupManifestCodec.decode(data) else { continue }
-                if catalog.record(manifest) { imported += 1 }
+            for name in names {
+                guard let runID = BackupManifestCodec.runID(fromFileName: name), !known.contains(runID) else { continue }
+                let url = directory.appendingPathComponent(name)
+                let recorded = await Task.detached(priority: .utility) { () -> Bool in
+                    // One manifest at a time, released before the next, so the
+                    // import's memory is one run's entries, not the whole history's.
+                    autoreleasepool {
+                        guard let data = try? Data(contentsOf: url),
+                              let manifest = BackupManifestCodec.decode(data) else { return false }
+                        return catalog.record(manifest)
+                    }
+                }.value
+                if recorded { imported += 1 }
             }
             recorderLogger.notice("Rebuilt catalog for \(LogRedaction.name(sync.name), privacy: .public): \(imported) runs (local)")
             return imported
@@ -711,7 +793,7 @@ final class BackupRunRecorder {
         let remoteDirectory = basePath.isEmpty ? relativeDirectory : "\(basePath)/\(relativeDirectory)"
         let listed = await listDirectory(remote: remote, path: remoteDirectory)
         for file in listed where !file.isDirectory {
-            guard BackupManifestCodec.runID(fromFileName: file.name) != nil else { continue }
+            guard let runID = BackupManifestCodec.runID(fromFileName: file.name), !known.contains(runID) else { continue }
             let staging = FileManager.default.temporaryDirectory
                 .appendingPathComponent("manifest-import-\(UUID().uuidString).tmp")
             defer { try? FileManager.default.removeItem(at: staging) }
@@ -722,9 +804,15 @@ final class BackupRunRecorder {
                 recorderLogger.error("Manifest download failed for \(LogRedaction.name(file.name), privacy: .public)")
                 continue
             }
-            guard let data = try? Data(contentsOf: staging),
-                  let manifest = BackupManifestCodec.decode(data) else { continue }
-            if catalog.record(manifest) { imported += 1 }
+            let stagingURL = staging
+            let recorded = await Task.detached(priority: .utility) { () -> Bool in
+                autoreleasepool {
+                    guard let data = try? Data(contentsOf: stagingURL),
+                          let manifest = BackupManifestCodec.decode(data) else { return false }
+                    return catalog.record(manifest)
+                }
+            }.value
+            if recorded { imported += 1 }
         }
         recorderLogger.notice("Rebuilt catalog for \(LogRedaction.name(sync.name), privacy: .public): \(imported) runs")
         return imported

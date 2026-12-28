@@ -31,6 +31,8 @@ struct LocalFilesView: View {
     @AppStorage(FileSearchWildcardSettings.levelKey) private var wildcardLevelRaw = WildcardLevel.any.rawValue
     @AppStorage(FileSearchWildcardSettings.customKey) private var wildcardCustomPattern = ""
     @State private var selectedFiles: Set<String> = []
+    /// Where the last click landed; Shift-click extends from here.
+    @State private var selectionAnchor: String?
     @State private var isSelectionMode = false
     @State private var searchResults: [LocalFile] = []
     @State private var isSearching = false
@@ -1150,7 +1152,17 @@ struct LocalFilesView: View {
         }
         .onTapGesture {
             if isSelectionMode {
+                #if os(macOS)
+                if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
+                    selectedFiles.formUnion(RemoteFilesLogic.rangeSelection(
+                        anchor: selectionAnchor, target: file.url.path, among: filteredFiles.map { $0.url.path }))
+                    selectionAnchor = file.url.path
+                } else {
+                    toggleSelection(file: file)
+                }
+                #else
                 toggleSelection(file: file)
+                #endif
             } else if file.isDirectory {
                 path = file.url
             } else if CBZGalleryOpener.isSupportedComicArchive(file.name) {
@@ -1359,6 +1371,7 @@ struct LocalFilesView: View {
     }
 
     private func toggleSelection(file: LocalFile) {
+        selectionAnchor = file.url.path
         if selectedFiles.contains(file.url.path) {
             selectedFiles.remove(file.url.path)
         } else {

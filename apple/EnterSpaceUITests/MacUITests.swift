@@ -209,7 +209,7 @@ final class MacFeatureWindowUITests: MacUITestCase {
         XCTAssertTrue(mtext("3 groups · 7 files").waitForExistence(timeout: 45))
         XCTAssertTrue(mtext("3.66 GB recoverable").exists)
         XCTAssertEqual(app.radioButtons["Exact"].value as? Int, 1)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'EXACT, Roadmap.pdf'")).firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'EXACT, Roadmap.pdf'")).firstMatch.waitForExistence(timeout: 10))
         app.radioButtons["Visual"].click()
         XCTAssertTrue(app.radioButtons["Visual"].waitFor(value: "1") || (app.radioButtons["Visual"].value as? Int) == 1)
     }

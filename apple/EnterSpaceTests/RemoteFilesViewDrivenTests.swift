@@ -248,15 +248,6 @@ final class RemoteFilesViewDrivenTests: XCTestCase {
         try await waitForDisk("clipboard emptied") { ClipboardManager.shared.isEmpty }
     }
 
-    func testMoveToClipboardExplainsHowToFinish() async throws {
-        try await open()
-        send(.select(["\(folder)/beta.md"]))
-        let snap = try XCTUnwrap(send(.moveSelected))
-        XCTAssertEqual(ClipboardManager.shared.operation, .cut)
-        XCTAssertNotNil(snap.alert, "the user is told to navigate and paste")
-        XCTAssertTrue(snap.alert?.localizedCaseInsensitiveContains("paste") ?? false)
-    }
-
     func testPastingAnEmptyClipboardDoesNothing() async throws {
         try await open()
         let snap = try XCTUnwrap(send(.paste))

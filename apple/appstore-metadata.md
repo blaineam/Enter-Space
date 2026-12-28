@@ -65,14 +65,26 @@ cloud,rclone,sftp,webdav,s3,drive,duplicate,git,editor,backup,sync,storage,files
 Your cloud storage, native in Files & Finder — plus a duplicate finder, storage analyzer and git editor. Subscription or Lifetime; 7-day free trial on the yearly plan.
 
 ## whats_new
-Version 7.11.4
+Version 7.12.3
 
-Fixed: folders you created, and files you moved, renamed, copied, uploaded or deleted in Enter Space, could keep showing the old listing in the Finder. Enter Space now tells the Finder about each change right away.
+Fixed: Enter Space could freeze with the spinning beach ball and use a lot of processor and memory for a while after launch. It now skips backup history it already has and does the rest in the background.
 
-New: a “Check for Changes” Shortcuts action, and changes on your storage are noticed sooner after the file provider starts.
+Fixed: syncs that run on file changes now keep the earlier copy of a file they replace or delete in version history (one copy per hour).
+
+Fixed: old versions are now removed from large backups once they pass the time you set.
+
+Improved: Continue Watching keeps TV shows, continuing with the last or next episode.
+
+New: Shift-click selects a range of files.
 
 ## whats_new_ios
-Version 7.11.4
+Version 7.12.3
+
+Improved: a sync you start with Run Now keeps running after you switch apps or lock the screen (iOS 26 and later). iOS shows a progress pill while it runs.
+
+New: an encrypted remote, or any remote that lives in a folder on your iPhone or on a connected drive, can now be switched on for Files, so you can browse and open it there.
+
+New: “Keep Empty Folders” in a sync’s advanced options also creates folders that hold no files at the destination. Off by default.
 
 Fixed: folders you created, and files you moved, renamed, copied, uploaded or deleted in Enter Space, could keep showing the old listing in Files. Enter Space now tells Files about each change right away.
 
@@ -84,10 +96,20 @@ New: Terms of Use and Open source licenses, in Help under Terms & Licenses. Befo
 
 Updated: the privacy text in Help now describes exactly what is and is not sent.
 
-## whats_new_tvos
-Version 7.11.4
+Fixed: files and folders dragged onto a remote are no longer ignored.
 
-Improvements and fixes.
+Fixed: old versions are now removed from large backups once they pass the time you set.
+
+Improved: Continue Watching keeps TV shows, continuing with the last or next episode.
+
+## whats_new_tvos
+Version 7.12.3
+
+• Continue Watching now works with TV shows: it picks up the episode you watched last, or the next one, and opens the right season.
+• A video or song that can’t play now says why, with Try Again and Close, instead of a black screen.
+• Artwork, libraries and the photo library load and stay saved on your Apple TV.
+• Better protection for your saved remotes and watch history.
+• Terms of Use and open source licenses are easier to read.
 
 ## marketing_url
 https://wemiller.com/apps/enter-space/

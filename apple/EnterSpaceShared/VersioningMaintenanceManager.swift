@@ -41,6 +41,10 @@ public class VersioningMaintenanceManager {
 
     private let maintenanceQueue = DispatchQueue(label: "com.enterspace.versioning.maintenance", qos: .utility)
     private var lastMaintenanceDate: [String: Date] = [:]  // remoteName -> last maintenance date
+    /// Backup dirs with a retention pass in flight. A first pass over a large
+    /// history can outlast the interval between syncs.
+    private var retentionInFlight: Set<String> = []
+    private let inFlightLock = NSLock()
     private let minimumMaintenanceInterval: TimeInterval = 3600  // 1 hour minimum between maintenance runs
 
     private init() {}
@@ -173,6 +177,10 @@ public class VersioningMaintenanceManager {
         syncID: UUID? = nil,
         destinationFs: String? = nil
     ) async {
+        let passKey = "\(remoteName):\(backupPath)"
+        guard inFlightLock.withLock({ retentionInFlight.insert(passKey).inserted }) else { return }
+        defer { inFlightLock.withLock { _ = retentionInFlight.remove(passKey) } }
+
         print("[VersioningMaintenance] Cleaning up versions older than \(retentionDays) days in '\(remoteName):\(backupPath)'")
 
         do {
@@ -201,27 +209,34 @@ public class VersioningMaintenanceManager {
                 return
             }
 
+            // Contents of each expiring snapshot, always listed. The catalog
+            // cannot stand in: watcher runs share one folder per hour and each
+            // records only its own paths, so no single run says what it holds.
+            var expiring: [RetentionSnapshot] = []
+            for dir in expiredDirs {
+                let fs = snapshotFsString(remoteName: remoteName, backupPath: backupPath, dirName: dir.name)
+                guard let paths = await listFilePaths(fs: fs) else {
+                    // Could not read the snapshot at all. Keeping it costs disk;
+                    // purging it unread costs data.
+                    print("[VersioningMaintenance] Keeping '\(dir.name)': its contents could not be listed")
+                    continue
+                }
+                expiring.append(RetentionSnapshot(name: dir.name, date: dir.date, paths: paths))
+            }
+
             // ── Establish what survives OUTSIDE the expiring snapshots ──────
             //
             // The live destination is the cheap, high-value half of the answer:
-            // for a healthy backup nearly every versioned file is a superseded
-            // copy of something still sitting in the live tree, so one recursive
-            // listing usually clears the whole batch. It is fetched first and
-            // once.
+            // nearly every versioned file is a superseded copy of something
+            // still in the live tree. It is asked about ONE DIRECTORY AT A TIME,
+            // and only for directories that hold an expiring version. A single
+            // recursive listing of a home-folder backup takes many minutes, so
+            // the request timed out and retention never deleted anything.
             //
-            // If the destination fs is unknown we can prove nothing, and
+            // If the destination can't be read we can prove nothing, and
             // "proves nothing" must mean "deletes nothing" — see the header.
-            var survivingPaths: Set<String> = []
-            var haveEvidence = false
-            if let destinationFs, !destinationFs.isEmpty {
-                if let livePaths = await listFilePaths(fs: destinationFs) {
-                    survivingPaths.formUnion(livePaths)
-                    haveEvidence = true
-                    print("[VersioningMaintenance] Live destination holds \(livePaths.count) file(s) for survival checks")
-                }
-            }
-
-            guard haveEvidence else {
+            guard let destinationFs, !destinationFs.isEmpty,
+                  await listFileNames(fs: destinationFs, directory: "") != nil else {
                 print("""
                     [VersioningMaintenance] ⚠️ Skipping retention for '\(backupPath)': \
                     could not read the live destination, so there is no way to tell whether a version \
@@ -230,19 +245,9 @@ public class VersioningMaintenanceManager {
                     """)
                 return
             }
-
-            // Contents of each expiring snapshot. Catalog first (local, free),
-            // listings as the fallback — see `snapshotPaths`.
-            var expiring: [RetentionSnapshot] = []
-            for dir in expiredDirs {
-                let fs = snapshotFsString(remoteName: remoteName, backupPath: backupPath, dirName: dir.name)
-                guard let paths = await snapshotPaths(syncID: syncID, snapshotFs: fs) else {
-                    // Could not read the snapshot at all. Keeping it costs disk;
-                    // purging it unread costs data.
-                    print("[VersioningMaintenance] Keeping '\(dir.name)': its contents could not be listed")
-                    continue
-                }
-                expiring.append(RetentionSnapshot(name: dir.name, date: dir.date, paths: paths))
+            let versionedPaths = expiring.reduce(into: Set<String>()) { $0.formUnion($1.paths) }
+            var survivingPaths = await Self.livePaths(among: versionedPaths) { directory in
+                await self.listFileNames(fs: destinationFs, directory: directory)
             }
 
             var plan = Self.planRetention(expiring: expiring, survivingPaths: survivingPaths)
@@ -254,7 +259,7 @@ public class VersioningMaintenanceManager {
             if !plan.keepNames.isEmpty && !retainedDirs.isEmpty {
                 for name in retainedDirs {
                     let fs = snapshotFsString(remoteName: remoteName, backupPath: backupPath, dirName: name)
-                    if let paths = await snapshotPaths(syncID: syncID, snapshotFs: fs) {
+                    if let paths = await listFilePaths(fs: fs) {
                         survivingPaths.formUnion(paths)
                     }
                 }
@@ -374,63 +379,57 @@ public class VersioningMaintenanceManager {
         return RetentionPlan(pruneNames: prune, keepNames: keep, rescuedPaths: rescued)
     }
 
-    /// Tree-relative paths held by one snapshot, or nil when they can't be
-    /// determined (which callers must treat as "keep it").
-    ///
-    /// WHICH PATH WE TOOK AND WHY. The catalog is preferred: it is local,
-    /// encrypted SQLite, costs no network round trip, and already knows exactly
-    /// what each run displaced. But an EMPTY catalog answer is ambiguous — it
-    /// means "no rows" equally for "this sync predates the catalog", "this is a
-    /// fresh machine", and "this snapshot really was empty" — and reading the
-    /// first two as the third would purge a snapshot we never looked inside.
-    /// So the catalog is used only when it returns something, and anything else
-    /// falls through to a recursive listing, which is ground truth at the cost
-    /// of one round trip per snapshot.
-    private func snapshotPaths(syncID: UUID?, snapshotFs: String) async -> Set<String>? {
-        if let syncID, let catalog = BackupCatalog.shared {
-            let recorded = catalog.runs(syncID: syncID, limit: 0)
-                .first { $0.backupDirFs == snapshotFs }
-            if let recorded, recorded.versionedEntryCount > 0 {
-                let paths = catalogPaths(catalog: catalog, runID: recorded.runID)
-                if paths.count == recorded.versionedEntryCount {
-                    return paths
-                }
-                // Row count disagrees with the summary — the catalog is stale
-                // or partial for this run. Fall through rather than act on it.
-                print("[VersioningMaintenance] Catalog incomplete for \(snapshotFs) (\(paths.count)/\(recorded.versionedEntryCount)); listing instead")
-            }
+    /// The subset of `paths` present in the live tree, found by listing only the
+    /// directories those paths sit in. A directory that can't be listed (gone,
+    /// or a failed request) proves nothing, so its paths are left out and the
+    /// snapshots holding them are kept.
+    static func livePaths(
+        among paths: Set<String>,
+        width: Int = 4,
+        listFileNames: @escaping @Sendable (String) async -> Set<String>?
+    ) async -> Set<String> {
+        let byDirectory = Dictionary(grouping: paths) { path -> String in
+            guard let slash = path.lastIndex(of: "/") else { return "" }
+            return String(path[..<slash])
         }
-        return await listFilePaths(fs: snapshotFs)
+        return await withTaskGroup(of: [String].self) { group in
+            var pending = byDirectory.makeIterator()
+            func addNext() {
+                guard let (directory, members) = pending.next() else { return }
+                group.addTask {
+                    guard let names = await listFileNames(directory) else { return [] }
+                    return members.filter { path in
+                        names.contains(String(path.split(separator: "/").last ?? ""))
+                    }
+                }
+            }
+            for _ in 0..<max(1, width) { addNext() }
+            var live: Set<String> = []
+            for await found in group {
+                live.formUnion(found)
+                addNext()
+            }
+            return live
+        }
     }
 
-    /// Depth-first walk of one run's versioned entries in the catalog. Local
-    /// only — every call here is an indexed SQLite read.
-    private func catalogPaths(catalog: BackupCatalog, runID: UUID) -> Set<String> {
-        var paths: Set<String> = []
-        var queue: [String] = [""]
-        var visited: Set<String> = []
-
-        while let directory = queue.popLast() {
-            guard visited.insert(directory).inserted else { continue }
-            for child in catalog.children(runID: runID, kind: .versioned, directoryPath: directory) {
-                paths.insert(child.path)
-                queue.append(child.path)
-            }
-        }
-        return paths
+    /// Names of the files directly inside `directory` of `fs`; nil on failure.
+    private func listFileNames(fs: String, directory: String) async -> Set<String>? {
+        await listFilePaths(fs: fs, directory: directory, recurse: false)
+            .map { Set($0.map { String($0.split(separator: "/").last ?? "") }) }
     }
 
     /// Recursive, files-only listing of an fs as a set of tree-relative paths.
     /// nil on any failure — callers must not read that as "empty".
-    private func listFilePaths(fs: String) async -> Set<String>? {
+    private func listFilePaths(fs: String, directory: String = "", recurse: Bool = true) async -> Set<String>? {
         guard let rcUrl = await getRcloneUrl()?.appendingPathComponent("operations/list") else {
             return nil
         }
 
         let params: [String: Any] = [
             "fs": fs,
-            "remote": "",
-            "opt": ["recurse": true, "filesOnly": true]
+            "remote": directory,
+            "opt": ["recurse": recurse, "filesOnly": true]
         ]
 
         struct ListResponse: Decodable {
@@ -544,6 +543,9 @@ public class VersioningMaintenanceManager {
     private func makeRcloneRequest(url: URL, params: [String: Any]) async throws -> (Data, URLResponse) {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
+        // rclone answers a list or purge only when it has finished, which on a
+        // slow remote is well past URLSession's 60-second default.
+        request.timeoutInterval = 600
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         // Add auth header

@@ -950,7 +950,7 @@ struct ContentView: View {
                 // or if the remote supports FPE
                 let _remoteName = remote.name ?? ""
                 let _isCurrentlyEnabled = enabledRemotes.contains(_remoteName)
-                let _canEnableFPE = !SharedData.remotePointsToLocalPath(_remoteName) && !DirectRcloneInterface.shared.isUnsupportedFPERemote(_remoteName)
+                let _canEnableFPE = (SharedData.fileProviderServesLocalFolders || !SharedData.remotePointsToLocalPath(_remoteName)) && !DirectRcloneInterface.shared.isUnsupportedFPERemote(_remoteName)
                 if _isCurrentlyEnabled || _canEnableFPE {
                     Button {
                         // Menu equivalent of the provider icon: the same
@@ -5067,7 +5067,7 @@ struct ContentView: View {
 
     /// Why the File Provider extension cannot serve `remoteName`, if it can't.
     func fileProviderBlocker(for remoteName: String) -> FileProviderBlocker? {
-        if SharedData.remotePointsToLocalPath(remoteName) { return .localFolder }
+        if !SharedData.fileProviderServesLocalFolders, SharedData.remotePointsToLocalPath(remoteName) { return .localFolder }
         switch DirectRcloneInterface.shared.unsupportedFPEReason(remoteName) {
         case .localPath?: return .localFolder
         case .providerType?: return .unsupportedProvider

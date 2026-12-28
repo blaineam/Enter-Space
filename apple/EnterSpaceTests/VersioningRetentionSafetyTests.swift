@@ -205,4 +205,46 @@ final class VersioningRetentionSafetyTests: XCTestCase {
         XCTAssertEqual(decided.count, snapshots.count, "No snapshot may be silently dropped")
         XCTAssertEqual(Set(decided), Set(snapshots.map(\.name)))
     }
+
+    // MARK: - Finding what is still live
+
+    /// Made-up tree. Only the directories holding versions may be listed: one
+    /// recursive listing of a big destination timed out and stopped all pruning.
+    func testLivePathsListsOnlyTheDirectoriesThatHoldVersions() async {
+        let tree: [String: Set<String>] = [
+            "": ["top.txt"],
+            "Docs": ["a.txt"],
+            "Docs/Sub": ["b.txt"],
+            "Huge/Unrelated": ["c.bin"]
+        ]
+        let asked = Asked()
+        let live = await VersioningMaintenanceManager.livePaths(
+            among: ["top.txt", "Docs/a.txt", "Docs/deleted.txt", "Docs/Sub/b.txt", "Gone/x.txt"]
+        ) { directory in
+            await asked.add(directory)
+            return tree[directory]
+        }
+
+        XCTAssertEqual(live, ["top.txt", "Docs/a.txt", "Docs/Sub/b.txt"])
+        let directories = await asked.all
+        XCTAssertEqual(directories.sorted(), ["", "Docs", "Docs/Sub", "Gone"])
+    }
+
+    func testUnreadableDirectoryKeepsTheSnapshotThatNeedsIt() async {
+        let live = await VersioningMaintenanceManager.livePaths(among: ["ok/a", "broken/b"]) {
+            $0 == "ok" ? ["a"] : nil
+        }
+        let plan = VersioningMaintenanceManager.planRetention(
+            expiring: [snapshot("old-ok", day: -60, "ok/a"), snapshot("old-broken", day: -61, "broken/b")],
+            survivingPaths: live
+        )
+
+        XCTAssertEqual(plan.pruneNames, ["old-ok"])
+        XCTAssertEqual(plan.keepNames, ["old-broken"])
+    }
+}
+
+private actor Asked {
+    private(set) var all: [String] = []
+    func add(_ directory: String) { all.append(directory) }
 }

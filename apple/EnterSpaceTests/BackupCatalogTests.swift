@@ -729,6 +729,73 @@ final class BackupCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.knownChildPaths(syncID: syncID, directoryPath: "docs").count, 50)
     }
 
+    /// Retention must not COUNT every run's live rows. A beachballing Mac
+    /// (33 GB, swapping) was sampled with 3,871 of 3,928 lock-holder samples in
+    /// `liveRowCount(runID:)` from `protectedSet`. Results must be identical to
+    /// the count-everything version: the tree lives in the OLDEST run under a
+    /// pile of newer empty ones, and `syncsWithThinnableHistory` still sees a
+    /// second tree-bearing run.
+    func testProtectedSetFindsTheTreeUnderManyNewerEmptyRunsOnALargeRun() throws {
+        let catalog = try makeCatalog()
+        let syncID = UUID()
+        let tree = (0..<20_000).map { entry("big/file\($0).dat", mod: day(0)) }
+        _ = catalog.record(manifest(syncID: syncID, started: day(0), finished: day(1), live: tree))
+        for n in 1...40 {
+            _ = catalog.record(manifest(syncID: syncID, started: day(2 * n), finished: day(2 * n + 1), live: []))
+        }
+        let policy = BackupCatalog.RetentionPolicy(
+            denseLiveRuns: 1, runSummaryAge: 100_000 * 86_400, minimumRuns: 1, maximumRuns: 500,
+            vanishedSightingAge: 1)
+        let started = Date()
+        let outcome = catalog.enforceRetention(syncID: syncID, now: day(5_000), policy: policy)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 30)
+        XCTAssertEqual(catalog.storageReport().liveEntries, 20_000,
+                       "the only tree sits in the oldest run and must stay protected")
+        XCTAssertEqual(outcome.syncsWithThinnableHistory, 0, "one tree-bearing run is nothing to thin")
+        XCTAssertEqual(outcome.liveEntriesRemaining, 20_000)
+    }
+
+    /// Two tree-bearing runs: the newest is dense, the older is thinnable, and
+    /// the early-stopping scan must still report that.
+    func testProtectedSetStillReportsThinnableHistoryWithTwoTrees() throws {
+        let catalog = try makeCatalog()
+        let syncID = UUID()
+        let tree = (0..<30).map { entry("d/f\($0).txt", mod: day(0)) }
+        _ = catalog.record(manifest(syncID: syncID, started: day(0), finished: day(1), live: tree))
+        _ = catalog.record(manifest(syncID: syncID, started: day(2), finished: day(3), live: []))
+        _ = catalog.record(manifest(syncID: syncID, started: day(4), finished: day(5), live: tree))
+        _ = catalog.record(manifest(syncID: syncID, started: day(6), finished: day(7), live: []))
+        let first = catalog.enforceRetention(syncID: syncID, now: day(10), policy: .standard)
+        XCTAssertEqual(first.syncsWithThinnableHistory, 1)
+        XCTAssertEqual(catalog.storageReport().liveEntries, 30,
+                       "superseded copy thinned, newest tree kept")
+    }
+
+    /// The sweep after a recorded run visits only syncs that changed — plus a
+    /// full sweep on the first call and every `fullSweepInterval` — and each
+    /// visited sync gets exactly `enforceRetention(syncID:)`.
+    func testRetentionIfNeededVisitsOnlyChangedSyncsBetweenFullSweeps() throws {
+        let catalog = try makeCatalog()
+        let a = UUID(), b = UUID()
+        let tree = (0..<10).map { entry("d/f\($0).txt", mod: day(0)) }
+        for s in [a, b] {
+            _ = catalog.record(manifest(syncID: s, started: day(0), finished: day(1), live: tree))
+            _ = catalog.record(manifest(syncID: s, started: day(2), finished: day(3), live: tree))
+        }
+        let first = catalog.enforceRetentionIfNeeded(now: day(10))
+        XCTAssertEqual(first.syncsVisited, 2, "the first sweep of a process visits every sync")
+
+        let none = catalog.enforceRetentionIfNeeded(now: day(10).addingTimeInterval(60))
+        XCTAssertEqual(none.syncsVisited, 0, "nothing recorded, no time passed: nothing to visit")
+
+        _ = catalog.record(manifest(syncID: a, started: day(4), finished: day(5), live: tree))
+        let one = catalog.enforceRetentionIfNeeded(now: day(10).addingTimeInterval(120))
+        XCTAssertEqual(one.syncsVisited, 1, "only the sync that recorded a run")
+
+        let later = catalog.enforceRetentionIfNeeded(now: day(10).addingTimeInterval(7 * 3_600))
+        XCTAssertEqual(later.syncsVisited, 2, "age rules need a periodic full sweep")
+    }
+
     /// `minimumRuns` has to be reachable for a sync with a handful of runs.
     /// At 8 — the shipped value — `compact`'s `all.count > minimumRuns` guard
     /// could not be satisfied by ANY sync on the real machine, whose busiest

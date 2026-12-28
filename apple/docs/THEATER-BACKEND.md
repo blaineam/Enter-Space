@@ -20,7 +20,7 @@ handled with explicit `nonisolated` types).
 ## API key
 
 No baked-in TMDB key. `TheaterConfiguration.tmdbAPIKey` reads/writes the
-app-group defaults key `theaterTMDBAPIKey` (user pastes their own — same
+synchronizable iCloud Keychain item (never defaults or KVS; legacy values migrate) (user pastes their own — same
 pattern as the Google own-credentials flow). v3 hex keys go in
 `?api_key=`; v4 "eyJ…" read tokens go in an `Authorization: Bearer`
 header — both accepted automatically. Show

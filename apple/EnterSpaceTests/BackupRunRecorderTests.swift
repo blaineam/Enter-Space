@@ -67,6 +67,22 @@ final class BackupRunRecorderTests: XCTestCase {
         XCTAssertNil(BackupRunRecorder.catalog())
     }
 
+    // MARK: - Retention coalescing
+
+    /// Backups finishing together used to start one detached sweep EACH, all
+    /// queued on the catalog's single lock. Requests that arrive while a pass
+    /// runs must collapse into one more pass, not one each.
+    func testOverlappingRetentionRequestsCollapseIntoOneExtraPass() async throws {
+        let before = recorder.retentionPassesStarted
+        for _ in 0..<12 { recorder.enforceCatalogRetention(catalog: catalog, syncID: UUID()) }
+        let deadline = Date().addingTimeInterval(30)
+        while recorder.retentionPassActive && Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+        XCTAssertFalse(recorder.retentionPassActive, "the pass must finish")
+        let started = recorder.retentionPassesStarted - before
+        XCTAssertGreaterThanOrEqual(started, 1)
+        XCTAssertLessThanOrEqual(started, 2, "12 overlapping requests must cost at most one extra pass, got \(started)")
+    }
+
     // MARK: - Helpers
 
     private func makeSync(backupDir: String? = nil) -> ScheduledSync {
@@ -319,6 +335,34 @@ final class BackupRunRecorderTests: XCTestCase {
         XCTAssertEqual(imported, 3, "two finished runs and one abort; the stray files are skipped")
         XCTAssertEqual(fresh.runs(syncID: sync.id).count, 3)
         XCTAssertEqual(Set(fresh.runs(syncID: sync.id).map(\.runID)), Set(catalog.runs(syncID: sync.id).map(\.runID)))
+    }
+
+    /// The launch-time repair must not re-write history the catalog already
+    /// holds. `record` replaces a run wholesale, so re-importing every manifest
+    /// of a long history pinned the main thread in SQLite (a beachball at ~97%
+    /// CPU and several GB). Runs already recorded are skipped, not re-imported.
+    func testRebuildSkipsRunsTheCatalogAlreadyHolds() async throws {
+        try write("a.txt")
+        let sync = makeSync()
+        try await finishRun(sync, at: t0)
+        try await finishRun(sync, at: t0.addingTimeInterval(3600), transferred: 1)
+        XCTAssertEqual(catalog.runs(syncID: sync.id).count, 2)
+
+        // Same catalog the runs were recorded into: nothing new to import.
+        let imported = await recorder.rebuildCatalogFromDestination(sync: sync)
+        XCTAssertEqual(imported, 0, "both runs are already in the catalog")
+        XCTAssertEqual(catalog.runs(syncID: sync.id).count, 2)
+
+        // A catalog missing one of them imports exactly that one.
+        let partial = try BackupCatalog(at: tempDir.appendingPathComponent("partial.sqlite"), kekSource: kek)
+        let first = try XCTUnwrap(catalog.runs(syncID: sync.id).min { $0.startedAt < $1.startedAt })
+        let dir = destination.appendingPathComponent(BackupManifestCodec.destinationDirectory(syncID: sync.id))
+        let data = try Data(contentsOf: dir.appendingPathComponent(BackupManifestCodec.destinationFileName(runID: first.runID)))
+        XCTAssertTrue(partial.record(try XCTUnwrap(BackupManifestCodec.decode(data))))
+        BackupRunRecorder.catalogOverrideForTesting = partial
+        let rest = await recorder.rebuildCatalogFromDestination(sync: sync)
+        XCTAssertEqual(rest, 1, "only the run the catalog lacked")
+        XCTAssertEqual(partial.runs(syncID: sync.id).count, 2)
     }
 
     /// Before the own-state rule, each `sync` moved the previous runs'

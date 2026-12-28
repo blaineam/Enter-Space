@@ -568,8 +568,10 @@ final class DirectRcloneInterfaceTests: XCTestCase {
         XCTAssertEqual(direct.unsupportedFPEReason("proton"), .providerType)
         XCTAssertEqual(direct.unsupportedFPEReason("crypt_over_proton"), .providerType)
         XCTAssertNil(direct.unsupportedFPEReason("crypt_over_plain"))
-        XCTAssertEqual(direct.unsupportedFPEReason("folder"), .localPath)
-        XCTAssertEqual(direct.unsupportedFPEReason("alias_to_folder"), .localPath)
+        // iOS serves folders on the device itself in Files; elsewhere they are refused.
+        let folderReason: DirectRcloneInterface.UnsupportedFPEReason? = SharedData.fileProviderServesLocalFolders ? nil : .localPath
+        XCTAssertEqual(direct.unsupportedFPEReason("folder"), folderReason)
+        XCTAssertEqual(direct.unsupportedFPEReason("alias_to_folder"), folderReason)
         XCTAssertEqual(direct.unsupportedFPEReason("combined"), .providerType, "combine's dir=remote: form is followed")
         XCTAssertNil(direct.unsupportedFPEReason("loop_a"), "a cycle terminates")
         XCTAssertNil(direct.unsupportedFPEReason("absent"))

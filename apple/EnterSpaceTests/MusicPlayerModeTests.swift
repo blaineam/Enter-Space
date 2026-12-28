@@ -31,14 +31,16 @@ final class MusicPlayerModeTests: XCTestCase {
 
         player.setShuffled(true)
         player.setRepeat(.one)
+        // The same tap arriving a second way must not undo the first. Sent
+        // with no wait between: a busy machine can stretch a short sleep past
+        // the player's 0.3 s window.
+        player.toggleShuffle()
+        XCTAssertTrue(player.isShuffled)
+
         try await Task.sleep(nanoseconds: 100_000_000)
         XCTAssertTrue(player.isShuffled)
         XCTAssertEqual(center.changeShuffleModeCommand.currentShuffleType, .items)
         XCTAssertEqual(center.changeRepeatModeCommand.currentRepeatType, .one)
-
-        // The same tap arriving a second way must not undo the first.
-        player.toggleShuffle()
-        XCTAssertTrue(player.isShuffled)
 
         try await Task.sleep(nanoseconds: 400_000_000)
         player.toggleShuffle()

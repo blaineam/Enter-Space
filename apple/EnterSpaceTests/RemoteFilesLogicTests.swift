@@ -469,4 +469,19 @@ final class RemoteFilesLogicTests: XCTestCase {
         XCTAssertTrue(AppStoreRatingManager.isRunningUnderXCTest)
         XCTAssertEqual(UserDefaults.standard.integer(forKey: key), before)
     }
+
+    // MARK: - Shift-click range selection
+
+    func testRangeSelectionRunsAnchorToTargetInEitherDirection() {
+        let shown = ["a", "b", "c", "d", "e"]
+        XCTAssertEqual(RemoteFilesLogic.rangeSelection(anchor: "b", target: "d", among: shown), ["b", "c", "d"])
+        XCTAssertEqual(RemoteFilesLogic.rangeSelection(anchor: "d", target: "b", among: shown), ["b", "c", "d"])
+    }
+
+    func testRangeSelectionWithoutUsableAnchorIsJustTheTarget() {
+        let shown = ["a", "b", "c"]
+        XCTAssertEqual(RemoteFilesLogic.rangeSelection(anchor: nil, target: "b", among: shown), ["b"])
+        XCTAssertEqual(RemoteFilesLogic.rangeSelection(anchor: "gone", target: "c", among: shown), ["c"])
+        XCTAssertEqual(RemoteFilesLogic.rangeSelection(anchor: "a", target: "missing", among: shown), ["missing"])
+    }
 }

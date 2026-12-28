@@ -177232,6 +177232,214 @@
         }
       }
     },
+    "Keep Empty Folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leere Ordner beibehalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservar carpetas vacías"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver les dossiers vides"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni le cartelle vuote"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空のフォルダを保持"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빈 폴더 유지"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter pastas vazias"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留空文件夹"
+          }
+        }
+      }
+    },
+    "--create-empty-src-dirs: also create folders that contain no files at the destination. Off by default; rclone skips empty folders otherwise." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs: Ordner ohne Dateien werden am Ziel ebenfalls angelegt. Standardmäßig aus; sonst überspringt rclone leere Ordner."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs: crea también en el destino las carpetas que no contienen archivos. Desactivado por defecto; de lo contrario rclone omite las carpetas vacías."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs : crée aussi à la destination les dossiers qui ne contiennent aucun fichier. Désactivé par défaut ; sinon rclone ignore les dossiers vides."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs: crea anche nella destinazione le cartelle che non contengono file. Disattivato per impostazione predefinita; altrimenti rclone salta le cartelle vuote."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs: ファイルを含まないフォルダも転送先に作成します。デフォルトはオフで、オフの場合 rclone は空のフォルダをスキップします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs: 파일이 없는 폴더도 대상에 만듭니다. 기본값은 꺼짐이며, 꺼져 있으면 rclone이 빈 폴더를 건너뜁니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs: também cria no destino as pastas que não contêm arquivos. Desativado por padrão; caso contrário, o rclone ignora pastas vazias."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--create-empty-src-dirs：同时在目标位置创建不含任何文件的文件夹。默认关闭；关闭时 rclone 会跳过空文件夹。"
+          }
+        }
+      }
+    },
+    "Syncing %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird synchronisiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizzazione di %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を同期中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 동기화 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在同步 %@"
+          }
+        }
+      }
+    },
+    "Enter Space is copying your files…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space kopiert Ihre Dateien …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space está copiando tus archivos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space copie vos fichiers…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space sta copiando i tuoi file…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space がファイルをコピーしています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space가 파일을 복사하는 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Enter Space está copiando seus arquivos…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Space 正在复制你的文件…"
+          }
+        }
+      }
+    },
     "Change Not Saved" : {
       "localizations" : {
         "de" : {

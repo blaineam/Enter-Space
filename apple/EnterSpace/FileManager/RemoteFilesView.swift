@@ -159,6 +159,8 @@ struct RemoteFilesView: View {
     
     // File management states
     @State private var selectedFiles: Set<String> = []
+    /// Where the last plain/Cmd click landed; Shift-click extends from here.
+    @State private var selectionAnchor: String?
     @State private var isSelectionMode = false
     @State private var dragSelectStore = DragSelectFrameStore()
     @State private var isSearchPresented = false
@@ -2899,7 +2901,15 @@ struct RemoteFilesView: View {
     
     // MARK: - File Selection Methods
     
+    /// Shift-click: add everything between the anchor and `file` (in the order shown) to the selection.
+    private func extendSelection(to file: RemoteFile) {
+        selectedFiles.formUnion(RemoteFilesLogic.rangeSelection(
+            anchor: selectionAnchor, target: file.path, among: filteredFiles.map(\.path)))
+        selectionAnchor = file.path
+    }
+
     private func toggleFileSelection(_ file: RemoteFile) {
+        selectionAnchor = file.path
         if selectedFiles.contains(file.path) {
             selectedFiles.remove(file.path)
         } else {
@@ -2916,14 +2926,23 @@ struct RemoteFilesView: View {
         print("🖱️ Single click - Mode: \(isSelectionMode ? "multi-select" : "normal"), Command: \(commandPressed), Shift: \(shiftPressed), File: \(file.name)")
 
         if isSelectionMode {
-            // In multi-select mode: single click toggles selection
-            toggleFileSelection(file)
+            // In multi-select mode: Shift-click selects a range, any other click toggles
+            if shiftPressed && !commandPressed {
+                extendSelection(to: file)
+            } else {
+                toggleFileSelection(file)
+            }
         } else {
             // Not in multi-select mode
             if commandPressed || shiftPressed {
                 // Command/Shift click: enter multi-select mode and select this file
                 isSelectionMode = true
-                selectedFiles.insert(file.path)
+                if shiftPressed && !commandPressed {
+                    extendSelection(to: file)
+                } else {
+                    selectedFiles.insert(file.path)
+                    selectionAnchor = file.path
+                }
             } else {
                 // Normal single click: navigate folder or preview file
                 handleFileTap(file)
@@ -3262,17 +3281,6 @@ struct RemoteFilesView: View {
         clipboardManager.addItems(selectedFileList, from: remote, operation: .cut)
         isSelectionMode = false
         selectedFiles.removeAll()
-    }
-    
-    private func moveSelectedFiles() {
-        let selectedFileList = selectedRemoteFiles()
-        clipboardManager.addItems(selectedFileList, from: remote, operation: .cut)
-        isSelectionMode = false
-        selectedFiles.removeAll()
-        
-        // Show feedback to user
-        errorMessage = String(localized: "Files moved to clipboard. Navigate to destination folder and use 'Paste' to complete the move.")
-        showingAlert = true
     }
     
     private func pasteFiles() {
@@ -3722,12 +3730,6 @@ struct RemoteFilesView: View {
                             Label("Rename All…", systemImage: "pencil.line")
                         }
                     }
-
-                    Button {
-                        moveSelectedFiles()
-                    } label: {
-                        Label("Move", systemImage: "folder")
-                    }
                 }
                 
                 Divider()
@@ -3931,7 +3933,6 @@ struct RemoteFilesView: View {
         HStack(spacing: 14) {
             selectionActionButton("Copy", systemImage: "doc.on.doc") { copySelectedFiles() }
             selectionActionButton("Cut", systemImage: "scissors") { cutSelectedFiles() }
-            selectionActionButton("Move", systemImage: "folder") { moveSelectedFiles() }
             selectionActionButton("Delete", systemImage: "trash", tint: .red) { prepareDeleteFiles() }
             Menu {
                 menuLifetimeSentinel
@@ -6055,7 +6056,7 @@ extension RemoteFilesView {
         case tapFolder(String)
         case selectAll
         case select([String])
-        case copySelected, cutSelected, moveSelected, paste, clearClipboard
+        case copySelected, cutSelected, paste, clearClipboard
         case deleteSelected
         case renameSelected(to: String)
         case newFolder(String)
@@ -6110,7 +6111,6 @@ extension RemoteFilesView {
         case .select(let paths): isSelectionMode = true; selectedFiles = Set(paths)
         case .copySelected: copySelectedFiles()
         case .cutSelected: cutSelectedFiles()
-        case .moveSelected: moveSelectedFiles()
         case .paste: pasteFiles()
         case .clearClipboard: clearClipboard()
         case .deleteSelected: prepareDeleteFiles(); deleteFiles()

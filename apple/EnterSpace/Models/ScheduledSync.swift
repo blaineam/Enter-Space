@@ -298,6 +298,7 @@ struct ScheduledSync: Identifiable, Codable {
     var deleteExcluded: Bool = false    // --delete-excluded: also delete files at destination matching exclude filters
     var useSizeOnly: Bool = false       // --size-only: compare by size only, skip modtime (fixes pCloud/crypt modtime precision re-transfer loop)
     var modifyWindow: String = "1s"     // --modify-window: treat modtime differences smaller than this as equal ("" = off, "1s" = pCloud/Dropbox/Box precision fix)
+    var createEmptyDirs: Bool = false   // --create-empty-src-dirs: also create empty source directories at the destination
     var ignoreChecksum: Bool = false    // --ignore-checksum: skip per-file hash verification (avoids pCloud /checksumfile API storm)
 
     // Rate-limit tuning (rclone flags) — for backends like pCloud whose dynamic,
@@ -524,6 +525,7 @@ struct ScheduledSync: Identifiable, Codable {
         useSizeOnly: Bool = false,
         modifyWindow: String = "1s",
         ignoreChecksum: Bool = false,
+        createEmptyDirs: Bool = false,
         tpsLimit: Int = 0,
         lowLevelRetries: Int = 0,
         rateLimitAbortStrikes: Int = 8,
@@ -601,6 +603,7 @@ struct ScheduledSync: Identifiable, Codable {
         self.useSizeOnly = useSizeOnly
         self.modifyWindow = modifyWindow
         self.ignoreChecksum = ignoreChecksum
+        self.createEmptyDirs = createEmptyDirs
         self.tpsLimit = tpsLimit
         self.lowLevelRetries = lowLevelRetries
         self.rateLimitAbortStrikes = rateLimitAbortStrikes
@@ -717,6 +720,7 @@ struct ScheduledSync: Identifiable, Codable {
         // Default "1s" preserves the global behaviour from before these were per-sync options
         modifyWindow = try container.decodeIfPresent(String.self, forKey: .modifyWindow) ?? "1s"
         ignoreChecksum = try container.decodeIfPresent(Bool.self, forKey: .ignoreChecksum) ?? false
+        createEmptyDirs = try container.decodeIfPresent(Bool.self, forKey: .createEmptyDirs) ?? false
         // Rate-limit tuning — default OFF (0) for tps/retries so migrated syncs
         // behave identically; abort-strikes defaults to 8 so the safety cutoff
         // applies to existing syncs too (only fires on SUSTAINED rate limiting).
@@ -771,7 +775,7 @@ struct ScheduledSync: Identifiable, Codable {
         case photosIncludePhotos, photosIncludeVideos
         case photosBackupOriginals, photosBackupEdited, photosExportMetadata
         case photosForceBackup, photosSkipSizeCheck, photosSyncDeletions
-        case useFastList, deleteExcluded, useSizeOnly, modifyWindow, ignoreChecksum
+        case useFastList, deleteExcluded, useSizeOnly, modifyWindow, ignoreChecksum, createEmptyDirs
         case tpsLimit, lowLevelRetries, rateLimitAbortStrikes
         case oneFileSystem, linksMode, honorExcludeFromBackupAttr
         case followExternalSymlinks, externalSymlinkTargetsRoot
@@ -849,6 +853,7 @@ struct ScheduledSync: Identifiable, Codable {
         try container.encode(useSizeOnly, forKey: .useSizeOnly)
         try container.encode(modifyWindow, forKey: .modifyWindow)
         try container.encode(ignoreChecksum, forKey: .ignoreChecksum)
+        try container.encode(createEmptyDirs, forKey: .createEmptyDirs)
         try container.encode(tpsLimit, forKey: .tpsLimit)
         try container.encode(lowLevelRetries, forKey: .lowLevelRetries)
         try container.encode(rateLimitAbortStrikes, forKey: .rateLimitAbortStrikes)
@@ -1132,6 +1137,7 @@ struct ScheduledSync: Identifiable, Codable {
 
         if useSizeOnly { args.append("--size-only") }
         if ignoreChecksum { args.append("--ignore-checksum") }
+        if createEmptyDirs { args.append("--create-empty-src-dirs") }
         if oneFileSystem { args.append("--one-file-system") }
         if tpsLimit > 0 { args.append("--tpslimit=\(tpsLimit)") }
         if lowLevelRetries > 0 { args.append("--low-level-retries=\(lowLevelRetries)") }

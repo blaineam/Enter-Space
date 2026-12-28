@@ -138,3 +138,11 @@ final class ESFilesystemExposureTests: XCTestCase {
         XCTAssertNil(SharedData.parseConfigDump(nil))
     }
 }
+
+#if os(iOS)
+final class ESFilesystemExposureLocalFolderTests: XCTestCase {
+    func testIOSFileProviderServesLocalFolders() {
+        XCTAssertTrue(SharedData.fileProviderServesLocalFolders)
+    }
+}
+#endif

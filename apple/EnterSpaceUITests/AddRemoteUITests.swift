@@ -50,6 +50,9 @@ final class AddRemoteUITests: ESUITestCase {
         XCTAssertFalse(bar.buttons["Next"].isEnabled, "Next must stay disabled without a name")
         let name = app.textFields.firstMatch
         name.tap()
+        // The first keyboard on a freshly booted simulator can outlast the
+        // tap's wait and leave the field without focus: tap once more.
+        if !((name.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) { name.tap() }
         name.typeText("Office NAS")
         XCTAssertTrue(bar.buttons["Next"].isEnabled, "Next should enable once a name is entered")
         bar.buttons["Cancel"].tap()
