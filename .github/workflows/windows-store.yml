@@ -34,8 +34,10 @@ jobs:
         shell: bash
         run: |
           v="${{ inputs.version }}"
-          [ -n "$v" ] || v="$(git describe --tags --abbrev=0)"
+          # Store packages are for everyone, so only a plain version counts: never a -rc.N tag.
+          [ -n "$v" ] || v="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*')"
           v="${v#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$v is not a plain X.Y.Z version"; exit 1; }
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Build

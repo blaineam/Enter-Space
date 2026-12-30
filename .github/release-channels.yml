@@ -1,0 +1,13 @@
+# Where each release tag of this repository may go. The rule: a plain tag is for everyone, an rc is for testers only.
+# .github/workflows/release-rule.yml plays both kinds against the real workflows and fails when a tester tag reaches
+# anything marked "everyone", when a plain tag misses one, or when something is sent to a place not listed here.
+repository: blaineam/Enter-Space
+version: { file: CHANGELOG.md, match: '^## \[?(\d+\.\d+\.\d+)' }
+files:
+  release/publish: [out/EnterSpace-windows-amd64.exe]
+build_steps: ["release/linux: *", "release/windows: *", "release/android: *"]
+tags:
+  - prefix: v
+    destinations:
+      - { name: GitHub pre-release, who: testers, match: '^gh release create \S+ .*--prerelease' }
+      - { name: GitHub release, who: everyone, match: '^gh release create ' }

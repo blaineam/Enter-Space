@@ -1,8 +1,11 @@
 name: Release
 
-# Push a tag like v8.0.0 to build the Windows installers, Linux packages and
-# Android app and publish one GitHub release with checksums. The Apple apps use
-# the same version number and are submitted to the App Store from the same tag.
+# The tag decides who gets a version:
+#   v8.0.1        everyone: the Windows installers, Linux packages and Android app in one GitHub release.
+#   v8.0.1-rc.1   testers only: the same files in a GitHub pre-release, which is never "Latest".
+# Any other v* tag is refused before anything is built. The rule is shared by every app (blaineam/ark, release/);
+# .github/release-channels.yml lists where each kind may go and release-rule.yml rehearses both.
+# The Apple apps use the same version number and are submitted to the App Store from the same tag.
 on:
   push:
     tags: ["v*"]
@@ -11,8 +14,20 @@ permissions:
   contents: read
 
 jobs:
+  channel:
+    name: Who gets this version
+    runs-on: ubuntu-latest
+    outputs:
+      production: ${{ steps.c.outputs.production }}
+      version: ${{ steps.c.outputs.version }}
+      core: ${{ steps.c.outputs.core }}
+    steps:
+      - id: c
+        uses: blaineam/ark/release@2928728f403962702b1f021f1ba82784c17119c5 # release-tags
+
   linux:
     name: Linux packages
+    needs: channel
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +45,7 @@ jobs:
 
   windows:
     name: Windows installers
+    needs: channel
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,6 +81,7 @@ jobs:
   # the update. The key lives only in the repository's secrets.
   android:
     name: Android APK
+    needs: channel
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,7 +120,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: [linux, windows, android]
+    needs: [channel, linux, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -116,12 +133,16 @@ jobs:
       - name: Checksums and release
         env:
           GH_TOKEN: ${{ github.token }}
+          PRODUCTION: ${{ needs.channel.outputs.production }}
+          VERSION: ${{ needs.channel.outputs.version }}
+          CORE: ${{ needs.channel.outputs.core }}
         run: |
           set -euo pipefail
           cd out
           sha256sum * > SHA256SUMS
           cat SHA256SUMS
           cd ..
-          # Release notes: this version's section of CHANGELOG.md.
-          awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[?"v"\\]?" {p=1; next} p && /^## / {exit} p' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" out/* --title "Enter Space ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          # Release notes: this version's section of CHANGELOG.md. A candidate uses the version it is a candidate for.
+          awk -v v="$CORE" '$0 ~ "^## \\[?"v"\\]?" {p=1; next} p && /^## / {exit} p' CHANGELOG.md > notes.md
+          if [ "$PRODUCTION" = true ]; then kind=(--latest); else kind=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag "${kind[@]}" --title "Enter Space $VERSION" --notes-file notes.md

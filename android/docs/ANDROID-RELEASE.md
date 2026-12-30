@@ -40,12 +40,14 @@ relying on this.
 
 1. `node ../../_shared/soren/soren.mjs run "Enter Space Light"` is green
    (the `android` suite runs the app on an emulator).
-2. Date the CHANGELOG section, push, wait for CI, then push the `v*` tag.
+2. Date the CHANGELOG section, push, wait for CI, then push the tag: `vX.Y.Z-rc.N` for testers only (a GitHub
+   pre-release), `vX.Y.Z` for everyone.
 
 ## Google Play
 
-Package `io.github.blaineam.enterspacelight`. The version code is `major*10000 + minor*100 + patch`
-(0.3.0 is 300), so every release must raise at least one of them.
+Package `io.github.blaineam.enterspacelight`. The version code is
+`major*1000000 + minor*10000 + patch*100 + pre`, where `pre` is 99 for a final version and 49 + N for `-rc.N`
+(8.0.1 is 8000199, 8.0.1-rc.2 is 8000151), so a candidate always sorts below its final version.
 
 - **Build:** the manual **Play** workflow (Actions → Play) builds the signed app bundle with
   `scripts/build-android.sh <version> play`. The `play` build is the free-only edition: the
