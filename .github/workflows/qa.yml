@@ -18,10 +18,6 @@ on:
         description: "Only these groups, space-separated (blank = all). Names: .github/qa/plan.mjs"
         required: false
         default: ""
-  # Started from a file while the workflow is on this branch only.
-  push:
-    branches: [qa-parallel]
-    paths: [.github/qa/run.json]
 
 permissions:
   contents: read
@@ -53,8 +49,6 @@ jobs:
           REF: ${{ inputs.ref }}
           GROUPS_IN: ${{ inputs.groups }}
         run: |
-          f=qa/.github/qa/run.json   # a run started by a push to this branch takes its answers from here
-          if [ "$GITHUB_EVENT_NAME" = push ]; then REF="$(jq -r .ref $f)"; GROUPS_IN="$(jq -r .groups $f)"; fi
           { echo "ref=${REF:-main}"; echo "groups=$GROUPS_IN"; } | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ steps.what.outputs.ref }}", path: Enter-Space, persist-credentials: false }
