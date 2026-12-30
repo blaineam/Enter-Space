@@ -202,7 +202,11 @@ jobs:
         run: |
           node _shared/soren/soren.mjs ci "$GO_QA" android
       - if: failure()
-        run: tail -30 "$RUNNER_TEMP/emulator.log"
+        name: What the emulator was doing
+        run: |
+          grep -vE 'INFO +\|   androidboot' "$RUNNER_TEMP/emulator.log" | tail -60
+          tail -120 "$RUNNER_TEMP/network.log"
+          adb -s emulator-5580 logcat -d -t 3000 | grep -iE 'wifi|ConnectivityService|NetworkMonitor|enterspace' | tail -150
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: soren-results-android, path: "${{ runner.temp }}/soren/", if-no-files-found: ignore, overwrite: true, retention-days: 14 }
