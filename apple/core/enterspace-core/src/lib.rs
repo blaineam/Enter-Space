@@ -111,6 +111,11 @@ const fn current_target() -> &'static str {
         "armv7-linux-androideabi"
     } else if cfg!(all(target_os = "android", target_arch = "x86_64")) {
         "x86_64-linux-android"
+    } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        // Linux ships no core yet; its tests run there on CI.
+        "aarch64-unknown-linux-gnu"
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        "x86_64-unknown-linux-gnu"
     } else {
         "unknown"
     }
