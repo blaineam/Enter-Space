@@ -1,0 +1,11 @@
+{
+  "workflows": ["release.yml"],
+  "stages": {
+    "lint": [{ "workflow": "go.yml", "jobs": "Lint*", "always": true }, { "workflow": "android.yml", "jobs": "Android app*", "always": true }],
+    "build": [{ "workflow": "linux.yml", "jobs": "Linux packages*", "always": true }, { "workflow": "android.yml", "jobs": "Android app*", "always": true }],
+    "unit": [{ "workflow": "go.yml", "jobs": "Lint*", "always": true }],
+    "qa": [{ "workflow": "windows.yml", "jobs": "Real apps*", "always": true }],
+    "e2e": [{ "workflow": "linux.yml", "jobs": "End-to-end*", "always": true }, { "workflow": "windows.yml", "jobs": "End-to-end*", "always": true }],
+    "cross-device": "Enter Space runs on one device at a time."
+  }
+}

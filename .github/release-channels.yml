@@ -6,6 +6,7 @@ version: { file: CHANGELOG.md, match: '^## \[?(\d+\.\d+\.\d+)' }
 files:
   release/publish: [out/EnterSpace-windows-amd64.exe]
 build_steps: ["release/linux: *", "release/windows: *", "release/android: *"]
+ignore: ["play-words\\.mjs"]   # reads the store text
 tags:
   - prefix: v
     destinations:
