@@ -15,4 +15,4 @@ for _ in $(seq 1 150); do [ "$($adb shell getprop sys.boot_completed 2>/dev/null
 $adb devices
 echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 # The suite turns Wi-Fi off and on again, so keep a note of what the emulator's networks were doing.
-nohup bash -c "while sleep 10; do date +%T; $adb shell 'cmd wifi status | head -4; dumpsys connectivity | grep -E \"Active default|NetworkAgentInfo\" | cut -c1-260'; done" > "$RUNNER_TEMP/network.log" 2>&1 &
+nohup bash -c "while sleep 5; do echo \"\$(date +%T) \$($adb shell 'cmd wifi status | sed -n \"1p;/connected/p\"; dumpsys connectivity | grep \"Active default\"' 2>&1 | cut -c1-110 | sort -u | tr '\n' ';')\"; done" > "$RUNNER_TEMP/network.log" 2>&1 &
