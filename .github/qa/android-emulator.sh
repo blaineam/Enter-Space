@@ -12,6 +12,12 @@ adb="$ANDROID_HOME/platform-tools/adb -s emulator-5580"
 timeout 300 $adb wait-for-device
 for _ in $(seq 1 150); do [ "$($adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 [ "$($adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
+# Android asks Google whether a new Wi-Fi network reaches the internet. On a runner that check fails now and then, and Android
+# then never rejoins the emulator's Wi-Fi by itself, which the suite needs after turning it off. So: no check, and join afresh.
+$adb shell settings put global captive_portal_mode 0
+$adb shell svc wifi disable; sleep 3; $adb shell svc wifi enable
+for _ in $(seq 1 30); do $adb shell cmd wifi status | grep -q '^Wifi is connected' && break; sleep 2; done
+$adb shell cmd wifi status | grep '^Wifi is connected'
 $adb devices
 echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 # The suite turns Wi-Fi off and on again, so keep a note of what the emulator's networks were doing.

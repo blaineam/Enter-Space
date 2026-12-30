@@ -208,7 +208,7 @@ jobs:
         name: What the emulator was doing
         run: |
           grep -vE 'INFO +\|   androidboot' "$RUNNER_TEMP/emulator.log" | tail -60
-          adb -s emulator-5580 logcat -d -t 20000 | grep -iE 'wifi|ConnectivityService|NetworkMonitor|enterspace' | tail -300
+          adb -s emulator-5580 logcat -d -t 20000 | grep -iE 'wifi|ConnectivityService|NetworkMonitor|EnterSpaceLight' | tail -300
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: soren-results-android, path: "${{ runner.temp }}/soren/", if-no-files-found: ignore, overwrite: true, retention-days: 14 }
