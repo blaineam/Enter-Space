@@ -1,0 +1,59 @@
+name: qa-setup
+description: The code under test, soren beside it, and what one QA group needs. Used by qa.yml only.
+inputs:
+  sha: { required: true, description: Commit of Enter Space to test }
+  ark: { required: true, description: Commit of blaineam/ark to take soren from }
+  rclone: { default: '', description: 'Commit of the rclone fork to put where the suites look for it (empty: not needed)' }
+  go: { default: 'false', description: Install the Go version go/go.mod names }
+  apple: { default: 'false', description: Select Xcode }
+runs:
+  using: composite
+  steps:
+    # Side by side, as on the Mac: <Apps>/Enter-Space and <Apps>/_shared.
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: ${{ inputs.sha }}
+        path: Enter-Space
+        persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: blaineam/ark
+        ref: ${{ inputs.ark }}
+        path: _shared
+        persist-credentials: false
+    - if: inputs.rclone != ''
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: blaineam/rclone
+        ref: ${{ inputs.rclone }}
+        path: Enter-Space/rclone-fork
+        persist-credentials: false
+    - if: inputs.go == 'true'
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: Enter-Space/go/go.mod
+        cache-dependency-path: |
+          Enter-Space/go/go.sum
+          Enter-Space/rclone-fork/go.sum
+    - if: inputs.apple == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo mdutil -a -i off >/dev/null || true
+        xcodebuild -version; sw_vers -productVersion
+        # The suites name /Applications/Xcode.app; the image calls the same Xcode by its version.
+        [ -d /Applications/Xcode.app ] || sudo ln -s "$(dirname "$(dirname "$(xcode-select -p)")")" /Applications/Xcode.app
+    - shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/soren"
+        {
+          echo "SOREN_JSON=$RUNNER_TEMP/soren/soren-results.json"
+          echo "SOREN_JUNIT=$RUNNER_TEMP/soren/soren-junit.xml"
+          echo "SOREN_NO_REMOTE=1"; echo "SOREN_NO_HANK=1"
+          echo "SOREN_VM=0"; echo "SOREN_ADHOC_SIGN=1"; echo "SOREN_BUILD_FIRST=1"
+          # Two gates in one repository: go/ (Windows, Linux, Android) and apple/.
+          echo "GO_QA=$GITHUB_WORKSPACE/Enter-Space/go/soren.config.mjs"
+          echo "APPLE_QA=$GITHUB_WORKSPACE/Enter-Space/apple/Scripts/soren/soren.config.mjs"
+          echo "ENTER_SPACE_ROOT=$GITHUB_WORKSPACE/Enter-Space/apple"
+          echo "RCLONE_FORK_DIR=$GITHUB_WORKSPACE/Enter-Space/rclone-fork"
+        } >> "$GITHUB_ENV"
