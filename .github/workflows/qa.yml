@@ -320,8 +320,10 @@ jobs:
       - run: mkdir -p "$RUNNER_TEMP/soren/apple"
       - name: Soren
         run: |
-          node _shared/soren/soren.mjs ci "$GO_QA" apple-compat
-          SOREN_JSON="$RUNNER_TEMP/soren/apple/soren-results.json" SOREN_JUNIT="$RUNNER_TEMP/soren/apple.xml" node _shared/soren/soren.mjs ci "$APPLE_QA" sync-engine client-cert-e2e mount-helper
+          rc=0
+          node _shared/soren/soren.mjs ci "$GO_QA" apple-compat || rc=1
+          SOREN_JSON="$RUNNER_TEMP/soren/apple/soren-results.json" SOREN_JUNIT="$RUNNER_TEMP/soren/apple.xml" node _shared/soren/soren.mjs ci "$APPLE_QA" sync-engine client-cert-e2e mount-helper || rc=1
+          exit $rc
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: soren-results-mac-tools, path: "${{ runner.temp }}/soren/", if-no-files-found: ignore, overwrite: true, retention-days: 14 }
@@ -508,6 +510,9 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: rclone-xcframework }
       - run: tar -C Enter-Space/apple/EnterSpaceShared/rclone -xzf rclone-xcframework.tgz
+      # The script insists on an iOS 26 simulator, which an Xcode 27 image may not carry.
+      - name: iOS 26 simulator runtime
+        run: xcrun simctl list runtimes | grep -E '^iOS 26\.' || xcodebuild -downloadPlatform iOS -buildVersion 26.2
       - name: Soren
         run: |
           node _shared/soren/soren.mjs ci "$APPLE_QA" photos-restore
