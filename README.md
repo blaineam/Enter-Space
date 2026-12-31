@@ -1,44 +1,72 @@
-<p align="center"><img src="go/assets/icon-128.png" width="96" alt=""></p>
+<p align="center">
+  <a href="https://wemiller.com/apps/enter-space/"><img src="docs/readme/icon.png" width="128" height="128" alt="Enter Space's app icon"></a>
+</p>
 
-# Enter Space
+<h1 align="center">Enter Space</h1>
 
-**Your cloud storage as ordinary drives, backups and libraries, on every device you own. Open source (AGPL-3.0).**
+<p align="center"><b>All your cloud storage, one place.</b></p>
 
-Enter Space mounts any [rclone](https://rclone.org) remote (Google Drive, OneDrive, Dropbox, S3, Backblaze B2, SFTP, SMB, WebDAV and about 70 more) as a normal drive or folder, runs backups and syncs with versioned history, and on Apple devices adds photo, video and music libraries.
+<p align="center">
+  <a href="https://apps.apple.com/app/id6746350540"><img src="docs/readme/app-store.png" height="44" alt="Get Enter Space on the App Store"></a>&nbsp;
+  <a href="https://apps.microsoft.com/detail/9NJ856XVZM4F"><img src="docs/readme/microsoft-store.png" height="44" alt="Get Enter Space from the Microsoft Store"></a>&nbsp;
+  <a href="https://github.com/blaineam/Enter-Space/releases/latest"><img src="docs/readme/download.png" height="44" alt="Downloads for Linux and Android"></a>&nbsp;
+  <a href="https://wemiller.com/apps/enter-space/"><img src="docs/readme/website.png" height="44" alt="See more on the website"></a>
+</p>
 
-| Folder | What it is |
-|---|---|
-| [`apple/`](apple) | iPhone, iPad, Mac, Apple TV and Apple Watch (Xcode project, File Provider and FSKit extensions, Rust core) |
-| [`go/`](go) | The engine shared by Windows, Linux and Android: daemon, mounts, sync and backup jobs, licence checks, web settings UI |
-| [`windows/`](windows) | Installer, Microsoft Store package, Windows QA |
-| [`linux/`](linux) | `.deb`, `.rpm` and tarball packaging |
-| [`android/`](android) | The Android app |
-| [`docs/`](docs) | Architecture, free tier, packs and licences, security |
+<p align="center">
+  <img src="docs/readme/hero.webp" width="100%" alt="Four Enter Space screens on an iPhone: a list of storage places, a photo library, the Theater with old films, and Time Portal showing a folder at an earlier date">
+</p>
 
-Each platform has its own CI workflow that runs only when its folder (or `go/`, for Windows, Linux and Android) changes.
+Some of your files are in Google Drive. Some are in Dropbox, because of that one job. The good photos are on the box humming in the closet. None of this was ever a plan.
 
-## Free and paid
+Enter Space puts all of it in the places you already look: Finder, the Files app, File Explorer. It talks straight from your device to your storage, so nothing passes through a server of ours, and there's no telemetry.
 
-The free app is a single-remote cloud mount with optional encryption. Everything else (more remotes, backups and syncs, automation, the libraries) is optional paid support that funds new features and fixes for new operating systems and devices. See [docs/FREE-TIER.md](docs/FREE-TIER.md) for exactly what is free on each platform and how the limits work.
+## One app, many clouds
 
-## Install
+- **Your clouds, as drives.** Google Drive, OneDrive, Dropbox, S3, a NAS and [about a hundred others](https://wemiller.com/apps/enter-space/faq/), next to your own folders.
+- **Backups that remember.** Copy, sync or back up on a schedule. **Time Portal** shows a folder as it was on an earlier day and brings back the file you deleted.
+- **Photos, films and music.** One photo timeline across every cloud. **Theater** puts your films on shelves with artwork, and your music gets a proper library.
+- **A lock of your own.** Encrypt files on your device before they're uploaded, so your storage provider only ever holds scrambled ones.
+- **A good tidy-up.** **Doppel** finds the copies you forgot about, and Space Inspector shows what's eating the room.
 
-- **iPhone, iPad, Mac, Apple TV, Apple Watch:** the App Store.
-- **Windows, Linux, Android:** [docs/DESKTOP-AND-ANDROID.md](docs/DESKTOP-AND-ANDROID.md) has the install steps and the details of each platform.
+## What it costs
 
-## Building
+On **iPhone, iPad, Mac and Apple TV**, Enter Space needs a plan: monthly, yearly with a free week to try it, or one payment for good. Every feature is in every plan. [Prices are here](https://wemiller.com/apps/enter-space/pricing/).
 
-```bash
-cd go && go test -race ./...           # the shared engine
-go/scripts/build.sh 0.0.0-dev linux/amd64   # a platform build, output in dist/
+On **Windows, Linux and Android**, it's free with one storage account, drives, encryption, restores and a couple of jobs you run by hand. An optional plan adds more accounts, schedules, versioned backups and the libraries.
+
+## Get it
+
+- [iPhone, iPad, Mac, Apple TV and Apple Watch](https://apps.apple.com/app/id6746350540), on version 26 of their systems or later
+- [Windows 10 and 11](https://apps.microsoft.com/detail/9NJ856XVZM4F)
+- [Linux and Android](https://github.com/blaineam/Enter-Space/releases/latest), Android 8 or later. [Here's how to install them](docs/DESKTOP-AND-ANDROID.md).
+
+## Build it yourself
+
+Windows and Linux share one engine, written in Go (1.27.5 or newer):
+
+```sh
+git clone https://github.com/blaineam/Enter-Space.git
+cd Enter-Space
+go/scripts/build.sh 0.0.0-dev linux/amd64
 ```
 
-The Apple app builds from `apple/EnterSpace.xcodeproj` in Xcode.
+The result lands in `dist/`. Swap in `windows/amd64` or an `arm64` target if you like.
 
-## Releases
+The Apple app is `apple/EnterSpace.xcodeproj`. It needs its storage engine built first, and [this script](apple/ci_scripts/ci_post_clone.sh) shows every step. For the rest of the tour, see [where everything lives](docs/PROJECT-MAP.md) and [the architecture](docs/ARCHITECTURE.md).
 
-One version number for every platform. A tag `vMAJOR.MINOR.PATCH` builds every platform's files and attaches them to a single release.
+## Join the crew
 
-## Contributing, security and license
+Bugs, ideas and pull requests are all welcome. [Open an issue](https://github.com/blaineam/Enter-Space/issues), or read [how to contribute](CONTRIBUTING.md) first. We keep things friendly here, and the [code of conduct](CODE_OF_CONDUCT.md) says how. For a security problem, please use **Report a vulnerability** on the Security tab.
 
-[CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md), [TRADEMARKS.md](TRADEMARKS.md). AGPL-3.0: see [LICENSE](LICENSE) and [go/NOTICE](go/NOTICE). Third-party notices: [go/THIRD_PARTY_NOTICES.txt](go/THIRD_PARTY_NOTICES.txt) and [apple/THIRD_PARTY_NOTICES.txt](apple/THIRD_PARTY_NOTICES.txt).
+## Standing on rclone
+
+The heavy lifting is done by [rclone](https://rclone.org), the open-source project that taught computers to speak to every cloud there is. Thank you to everyone who works on it.
+
+## License
+
+Enter Space's code is free software under the [GNU AGPL, version 3](LICENSE). Read it, learn from it, change it and share it, as long as you pass the same freedoms on.
+
+The name, icon and artwork stay with Enter Space, and [TRADEMARKS.md](TRADEMARKS.md) explains what that means for a fork. Parts made by other people keep their own licenses, listed for [Apple devices](apple/THIRD_PARTY_NOTICES.txt) and for [everything else](go/THIRD_PARTY_NOTICES.txt).
+
+<p align="center"><sub>Made by <a href="https://wemiller.com">Blaine Miller</a>, along with <a href="https://wemiller.com/apps/">a whole family of apps</a>.</sub></p>

@@ -2,7 +2,7 @@
 
 The code is AGPL-3.0: you may fork it, change it and redistribute it under that license.
 
-The names **"Enter Space"** and **"Enter Space"** and the Enter Space icon are not part of that license. They identify the official builds published by Blaine Miller.
+The name **"Enter Space"** and the Enter Space icon are not part of that license. They identify the official builds published by Blaine Miller. The same goes for the pictures in `docs/readme`, which show the name, the icon and the app.
 
 If you distribute a modified version:
 

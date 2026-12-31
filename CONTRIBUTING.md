@@ -1,10 +1,16 @@
-# Contributing
+# Come and help
 
-Thanks for helping. Bug reports with logs (Settings → Log, or **Open log folder**) are the most useful thing you can send.
+Thanks for looking under the hood of Enter Space. Bug reports, ideas, translations and code are all welcome, and you don't need to be an expert.
+
+**Found a bug or have an idea?** [Open an issue](https://github.com/blaineam/Enter-Space/issues). Say what you did, what you expected and what happened instead. A log (Settings → Log, or **Open log folder**) is the most useful thing you can add. Look it over first and take out anything private.
+
+**Found a security problem?** Please don't open an issue. Use **Report a vulnerability** on the repository's **Security** tab, so it can be fixed before it's public.
+
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). The short version: be kind.
 
 ## Code contributions
 
-Enter Space is AGPL-3.0. The Apple editions ship through the App Store and the others through several stores, so every contribution is also licensed to the maintainer under the [Contributor License Agreement](CLA.md). By opening a pull request you agree to it. If you can't agree to it, please open an issue describing the change instead.
+Enter Space is AGPL-3.0. The Apple editions ship through the App Store and the others through several stores, so every contribution is also licensed to the maintainer under the [Contributor License Agreement](CLA.md). By opening a pull request you agree to it. If you can't agree to it, please open an issue describing the change instead. The name and icon are not licensed: see [TRADEMARKS.md](TRADEMARKS.md).
 
 Before opening a pull request:
 
