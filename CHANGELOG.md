@@ -2,7 +2,7 @@
 
 All notable changes to Enter Space. Versions follow [Semantic Versioning](https://semver.org).
 
-## [8.1.0]
+## [8.1.0] - 2026-12-31
 
 **Fixed on Windows, Linux and the direct Android app**
 - The plans screen said the monthly plan starts with a free trial. It doesn't: only the yearly plan has free days, and the monthly one is charged when you buy it. Each plan now says exactly what you pay and when.
