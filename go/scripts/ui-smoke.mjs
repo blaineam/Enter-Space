@@ -71,8 +71,8 @@ await run('the plans screen sells the plans and keeps the disclosures', async ()
   assert.match(text, /\$49\.99/); assert.match(text, /\$9\.99/); assert.match(text, /\$149\.99/);
   assert.match(text, /between \$9\.99 and \$149\.99/, 'price range stated (policy 10.8.4)');
   assert.match(text, /Stripe/, 'the payment provider is named (policy 10.8.2)');
-  assert.match(text, /7 days/, 'trial terms');
-  assert.match(text, /not charged/);
+  assert.match(text, /You pay nothing today\. On \w+ \d+ it is \$49\.99 for a year, unless you cancel before then\./, 'the day and price of the first payment');
+  assert.match(text, /link\.com/, 'where to cancel or ask for the money back');
   assert.match(text, SUPPORT, 'the optional-support note');
   assert.equal(await dlg.locator('.plan input:checked').getAttribute('value'), 'yearly', 'yearly is preselected');
   assert.match(await dlg.locator('.cta').innerText(), /Start 7-day free trial/);
@@ -83,6 +83,9 @@ await run('the plans screen sells the plans and keeps the disclosures', async ()
   assert.match(await dlg.locator('.plans-terms').innerText(), /One payment/);
   await shot('plans-lifetime');
   await dlg.locator('.plan[data-plan="monthly"]').click();
+  assert.equal(await dlg.locator('.cta').innerText(), 'Subscribe', 'the monthly plan has no free trial');
+  assert.match(await dlg.locator('.plans-terms').innerText(), /^\$9\.99 today.*no free trial/);
+  assert.doesNotMatch(await dlg.locator('.plan[data-plan="monthly"]').innerText(), /free/i);
   await page.keyboard.press('ArrowLeft'); // radio group is keyboard operable
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.waitForTimeout(500);
