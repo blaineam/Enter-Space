@@ -47,8 +47,8 @@ func workerStub(t *testing.T, priv ed25519.PrivateKey, paid *bool, limit *bool) 
 			}
 		case "/v1/plans/enterspace-light":
 			reply(200, map[string]any{"plans": []map[string]any{
-				{"plan": "monthly", "kind": "subscription", "interval": "month", "free_trial_days": 7},
-				{"plan": "yearly", "kind": "subscription", "interval": "year", "free_trial_days": 7},
+				{"plan": "monthly", "kind": "subscription", "interval": "month", "free_trial_days": nil},
+				{"plan": "yearly", "kind": "subscription", "interval": "year", "free_trial_days": 7, "price_cents": 4999, "currency": "usd"},
 				{"plan": "lifetime-owner", "kind": "one-time", "free_trial_days": nil},
 			}})
 		case "/v1/licence/refresh":
@@ -122,7 +122,7 @@ func TestPurchaseAndLifetimeClaimRoutes(t *testing.T) {
 		FreeTrialDays int `json:"free_trial_days"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &offered)
-	if rec.Code != 200 || len(offered) != 3 || offered[0].Plan != "monthly" || offered[0].FreeTrialDays != 7 || offered[1].Plan != "yearly" || offered[2].Plan != "lifetime-owner" {
+	if rec.Code != 200 || len(offered) != 3 || offered[0].Plan != "monthly" || offered[0].FreeTrialDays != 0 || offered[1].Plan != "yearly" || offered[1].FreeTrialDays != 7 || offered[2].Plan != "lifetime-owner" {
 		t.Fatalf("plans: %d %s", rec.Code, rec.Body)
 	}
 	if rec := do("POST", "/api/license/checkout", `{"plan":"lifetime-owner"}`); rec.Code != 200 {

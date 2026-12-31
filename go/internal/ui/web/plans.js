@@ -31,7 +31,26 @@ function priceRange(plans) {
   const cents = plans.map((p) => p.price_cents).filter((c) => c > 0);
   return cents.length ? { lo: Math.min(...cents), hi: Math.max(...cents), currency: (plans.find((p) => p.price_cents > 0) || {}).currency } : null;
 }
-if (typeof module !== 'undefined') module.exports = { planMoney, yearlySaving, lifetimeYears, priceRange };
+// The free days of one plan. Each plan answers for itself: only the yearly one has a trial, and
+// the monthly one is charged at once.
+function trialDays(p) { return (p && p.free_trial_days) || 0; }
+// The day a trial that starts now turns into a payment, as the buyer's calendar writes it.
+function chargeDay(days, from, locale) {
+  const d = new Date(from); d.setDate(d.getDate() + days);
+  return d.toLocaleDateString(locale || undefined, { month: 'long', day: 'numeric' });
+}
+// What the chosen plan costs and when, said before anyone is sent to the checkout.
+function planTerms(id, p, now, locale) {
+  if (!p) return '';
+  const price = planMoney(p.price_cents, p.currency, locale);
+  if (id === 'lifetime-owner') return `One payment${price ? ' of ' + price : ''}, no subscription and no trial.`;
+  const every = id === 'yearly' ? 'year' : 'month';
+  const days = trialDays(p);
+  if (!days) return `${price ? price + ' today, then the same every ' + every : 'You pay when you confirm, then every ' + every}. Cancel any time. There is no free trial on this plan.`;
+  const day = chargeDay(days, now, locale);
+  return `You pay nothing today. On ${day} ${price ? `it is ${price} for a ${every}` : `the first ${every} is charged`}, unless you cancel before then. Enter Space reminds you two days earlier.`;
+}
+if (typeof module !== 'undefined') module.exports = { planMoney, yearlySaving, lifetimeYears, priceRange, trialDays, chargeDay, planTerms };
 
 const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -85,7 +104,6 @@ async function openPlans() {
   try { offered = await api('GET', '/api/license/plans'); } catch (e) { err = e.message || String(e); }
   const by = (id) => offered.find((p) => p.plan === id);
   const yearly = by('yearly'), monthly = by('monthly'), life = by('lifetime-owner');
-  const trial = (yearly || monthly || {}).free_trial_days || 0;
   const locale = navigator.language;
   const money = (p) => (p ? planMoney(p.price_cents, p.currency, locale) : '');
   const saving = yearlySaving(monthly && monthly.price_cents, yearly && yearly.price_cents);
@@ -103,12 +121,10 @@ async function openPlans() {
   const refresh = () => {
     const p = by(choice);
     const isLife = choice === 'lifetime-owner';
+    const trial = trialDays(p);
     cta.textContent = isLife ? 'Buy Lifetime' : trial ? `Start ${trial}-day free trial` : 'Subscribe';
     cta.disabled = !p;
-    const price = money(p);
-    terms.textContent = !p ? '' : isLife
-      ? `One payment${price ? ' of ' + price : ''}, no subscription and no trial.`
-      : `${trial ? `Free for ${trial} days. ` : ''}${price ? `Then ${price} per ${choice === 'yearly' ? 'year' : 'month'}. ` : ''}Cancel before the trial ends and you are not charged.`;
+    terms.textContent = planTerms(choice, p, Date.now(), locale);
     for (const r of radios) r.card.classList.toggle('on', r.input.value === choice);
   };
   const card = (id, p, name, big, per, extra, flag) => {
@@ -125,8 +141,8 @@ async function openPlans() {
     return label;
   };
   const plansRow = h('div', { class: 'plans-row', role: 'radiogroup', 'aria-label': 'Choose a plan' },
-    card('yearly', yearly, 'Yearly', money(yearly), 'per year', [saving ? `Save ${saving}% vs monthly` : '', trial ? `${trial}-day free trial` : ''].filter(Boolean).join(' · '), saving ? 'Best value' : 'Popular'),
-    card('monthly', monthly, 'Monthly', money(monthly), 'per month', trial ? `${trial}-day free trial` : 'Cancel any time'),
+    card('yearly', yearly, 'Yearly', money(yearly), 'per year', [saving ? `Save ${saving}% vs monthly` : '', trialDays(yearly) ? `Free until ${chargeDay(trialDays(yearly), Date.now(), locale)}` : ''].filter(Boolean).join(' · '), saving ? 'Best value' : 'Popular'),
+    card('monthly', monthly, 'Monthly', money(monthly), 'per month', trialDays(monthly) ? `Free until ${chargeDay(trialDays(monthly), Date.now(), locale)}` : 'Cancel any time'),
     card('lifetime-owner', life, 'Lifetime', money(life), 'once', years > 1 ? `Pays for itself in ${years} years of yearly` : 'No subscription'));
 
   cta.addEventListener('click', async () => {
@@ -154,6 +170,7 @@ async function openPlans() {
       h('ul', { class: 'plans-facts' },
         h('li', {}, 'One plan covers up to 10 of your computers.'),
         h('li', {}, 'Payment is handled by Stripe on a secure page in your browser. ' + rangeLine + 'Nothing is charged until you confirm there.'),
+        h('li', {}, 'Changed your mind? ', ...manageNote()),
         h('li', {}, 'Mac or iPhone Lifetime owner? Use your code in Settings → Packs.')),
       supportNote(),
       h('div', { class: 'row end' }, h('button', { type: 'button', onclick: () => { dlg.close(); showTab('settings'); } }, 'I have a key or code'))));

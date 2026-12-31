@@ -73,6 +73,7 @@ type Daemon struct {
 
 	plansMu    sync.Mutex
 	plansCache []license.Plan
+	checkouts  map[string]string // checkout session -> plan, for this run (trial.go)
 	plansAt    time.Time
 	insp       packs.Inspector
 	dop        packs.Doppel

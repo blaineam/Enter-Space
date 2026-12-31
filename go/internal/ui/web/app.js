@@ -108,6 +108,7 @@ async function refresh() {
 function renderBanners() {
   const b = $('banners'); fill(b);
   if (S.tier && S.tier.lapsed) b.append(h('div', { class: 'banner info' }, h('span', {}, lapsedNote())));
+  const ending = accountBanner(); if (ending) b.append(ending);
   if (S.notice) b.append(h('div', { class: 'banner info' }, h('span', {}, S.notice)));
   for (const p of (S.android && S.android.permissions) || []) {
     if (p.granted || !p.required) continue;

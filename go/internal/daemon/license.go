@@ -48,6 +48,8 @@ type licenseDoc struct {
 	// others are remembered but hidden (Hidden names them).
 	Lapsed bool     `json:"lapsed,omitempty"`
 	Hidden []string `json:"hidden,omitempty"`
+	// Trial is the free trial started on this computer, until it ends.
+	Trial *trial `json:"trial,omitempty"`
 }
 
 func (d *Daemon) licenseDoc() licenseDoc {
@@ -59,6 +61,7 @@ func (d *Daemon) licenseDoc() licenseDoc {
 		doc.Play, doc.BuyURL, doc.Catalog = true, "", nil
 	} else if _, env, err := d.licensingClient(); err == nil {
 		doc.Purchases, doc.Env = true, env.Name
+		doc.Trial = d.runningTrial()
 	}
 	if d.store != nil {
 		p := pinOf(d.store.Get())

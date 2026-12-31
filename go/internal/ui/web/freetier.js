@@ -80,7 +80,7 @@ function lapsedNote() {
 }
 
 // --- Packs (license) -------------------------------------------------------
-// One plan (monthly or yearly, with a free trial) unlocks every pack. Purchases
+// One plan (monthly, or yearly with a free trial) unlocks every pack. Purchases
 // go through the licensing service: the checkout page opens in the browser,
 // this window polls until it is confirmed, then installs the licence. Mac/iOS
 // Lifetime owners redeem a one-time code instead. A purchase works on up to 10
@@ -107,9 +107,33 @@ async function buyPlan(plan, say) {
 // The compact call to action on the Packs card and the locked tabs: one button
 // that opens the plans screen (plans.js). The trial and Stripe wording are
 // repeated there, where the buyer chooses.
+// Where a purchase is cancelled or refunded. Stripe sells it through Link, which mails the receipt.
+function manageNote() {
+  return ['Cancel a plan, or ask for your money back, at ',
+    h('a', { href: 'https://link.com', target: '_blank', rel: 'noopener' }, 'link.com'),
+    ' with the email address you paid with. Your receipt links there too. When a plan ends, none of your files are deleted.'];
+}
+
+// trialText says when a running trial turns into a payment. `trial` comes from the daemon, which
+// remembers the trial that was started on this computer (a later cancellation is only known to Stripe).
+const TRIAL_REMINDER_MS = 2 * 24 * 3600 * 1000;
+function trialText(trial, now, locale) {
+  const ends = trial ? Date.parse(trial.ends) : 0;
+  if (!(ends > now)) return '';
+  const day = new Date(ends).toLocaleDateString(locale || undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const price = planMoney(trial.priceCents, trial.currency, locale);
+  return `Your free days end on ${day}. ${price ? price + ' is charged then' : 'Your plan is charged then'}, unless you cancelled.`;
+}
+function trialEndsSoon(trial, now) { const left = trial ? Date.parse(trial.ends) - now : 0; return left > 0 && left <= TRIAL_REMINDER_MS; }
+// The banner of the last two days. Empty the rest of the time.
+function accountBanner() {
+  const t = S.tier && S.tier.trial;
+  return trialEndsSoon(t, Date.now()) ? h('div', { class: 'banner info trial-ending' }, h('span', {}, trialText(t, Date.now()), ' ', ...manageNote())) : null;
+}
+
 async function subscribeRow() {
   return h('div', { class: 'plans-teaser' },
-    h('button', { class: 'primary big', onclick: () => openPlans() }, 'See plans · start your free trial'),
+    h('button', { class: 'primary big', onclick: () => openPlans() }, 'See plans'),
     h('p', { class: 'hint' }, 'One plan unlocks every pack on up to 10 of your computers. Payment is handled by Stripe in your browser; nothing is charged until you confirm there.'));
 }
 
@@ -158,6 +182,8 @@ async function renderLicense() {
     L.problem ? h('p', { class: 'hint' }, 'Your license is not active: ' + L.problem + '.') : null,
     L.inGrace ? h('p', { class: 'hint' }, 'Your license is waiting to refresh. Connect to the internet; it keeps working meanwhile.') : null,
     L.licensed ? h('p', { class: 'hint' }, 'Licensed' + (L.holder ? ' to ' + L.holder : '') + '. ') : null,
+    L.licensed && L.trial ? h('p', { class: 'hint trial' }, trialText(L.trial, Date.now())) : null,
+    L.licensed && L.refreshable ? h('p', { class: 'hint' }, ...manageNote()) : null,
     h('div', { class: 'row' }, key, h('button', { class: 'primary', onclick: save }, 'Unlock'),
       L.licensed || L.problem ? h('button', { class: 'danger', onclick: async () => { await api('DELETE', '/api/license'); renderLicense(); } }, 'Remove key') : null),
     L.purchases ? h('div', {},

@@ -1,6 +1,6 @@
 # Windows packs vs the Apple Enter Space
 
-Windows is **one plan**, like Apple: a monthly or yearly subscription (each with a 7-day free
+Windows is **one plan**, like Apple: a monthly or yearly subscription (the yearly one with a 7-day free
 trial) that unlocks every pack, on up to 10 of the buyer's computers. Mac/iOS Lifetime owners
 get the same unlock through a code (`docs/LIFETIME-OWNERS.md`). Owner decision 2026-12-13;
 the per-pack one-time prices planned before that are gone. Prices are never in the app or this
@@ -33,11 +33,10 @@ its base URL and pinned public key. **Our copy ships `active: "live"`** since 20
 live Stripe is real money). If it ever says `test` again the app offers no purchase at all (`/api/license` reports `purchases:false`, the UI keeps its "Get Enter Space" link); a developer enables the test service with `LICENSING_ENV=test`. `LICENSING_ENV=live|test` (or `ESL_LICENSING_ENV`) overrides.
 
 Plans (read from `GET /v1/plans/enterspace-light`, never invented): `monthly` and `yearly`
-(subscription, 7-day free trial for an account's first subscription), `lifetime-owner`
+(subscription; only `yearly` has a 7-day free trial, for an account's first subscription), `lifetime-owner`
 (one-time, Apple Lifetime code only). All carry feature `all`; install limit 10.
 
-Flow: the Settings Packs card and each locked tab show "Start 7-day free trial" (yearly and
-monthly) and the trial terms before anyone is sent to Checkout → `POST /v1/checkout` → browser →
+Flow: the Settings Packs card and each locked tab open the plans screen, which states each plan's own terms (the day of the first payment for yearly) before anyone is sent to Checkout → `POST /v1/checkout` → browser →
 the app polls `POST /v1/claim {session_id, app, install_id, label}` → licence verified offline
 against the pinned key. **Every licence belongs to an install**: a stable per-machine
 `install_id` is sent on every claim; at 10 computers the service answers 409 `install_limit`

@@ -39,4 +39,5 @@ function freeAccountControls(r) {
 
 function freeTierNote() { return h('p', { class: 'hint' }, ACCOUNT_LIMIT + ' Encryption layers on that account work too.'); }
 function lapsedNote() { return ACCOUNT_LIMIT + ' Your other accounts are remembered: choose one in Remotes.'; }
+function accountBanner() { return null; }
 function labelSyncDialog() { /* nothing to label */ }

@@ -307,6 +307,8 @@ type Status struct {
 		Hidden       []string   `json:"hidden,omitempty"`
 		FreeRemote   string     `json:"freeRemote,omitempty"`
 		FreeChangeAt *time.Time `json:"freeChangeAt,omitempty"`
+		// Trial is the free trial started on this computer, until it ends.
+		Trial *trial `json:"trial,omitempty"`
 	} `json:"tier"`
 	Prefs   settings.Prefs   `json:"prefs"`
 	Mounts  []mountView      `json:"mounts"`
@@ -355,6 +357,7 @@ func (d *Daemon) snapshot() Status {
 	s.License = d.lic.Status()
 	ld := d.licenseDoc()
 	s.Tier.Lapsed, s.Tier.Hidden, s.Tier.FreeRemote, s.Tier.FreeChangeAt = ld.Lapsed, ld.Hidden, ld.FreeRemote, ld.FreeChangeAt
+	s.Tier.Trial = ld.Trial
 
 	ms := map[string]mounts.State{}
 	for _, st := range d.mounts.Snapshot() {

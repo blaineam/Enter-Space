@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/blaineam/enter-space/go/internal/desktop"
 	"github.com/blaineam/enter-space/go/internal/license"
 )
 
@@ -164,6 +165,7 @@ func (d *Daemon) postCheckout(w http.ResponseWriter, r *http.Request) {
 		licensingErr(w, err)
 		return
 	}
+	d.noteCheckout(sess, body.Plan)
 	writeJSON(w, map[string]string{"url": url, "sessionId": sess})
 }
 
@@ -193,7 +195,7 @@ func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
 		licensingErr(w, err)
 		return
 	}
-	d.install(w, got.Licence)
+	d.install(w, got.Licence, body.SessionID)
 }
 
 // postRedeem turns a Lifetime code from the Mac/iOS app into a licence for this install.
@@ -221,14 +223,16 @@ func (d *Daemon) postRedeem(w http.ResponseWriter, r *http.Request) {
 		licensingErr(w, err)
 		return
 	}
-	d.install(w, got.Licence)
+	d.install(w, got.Licence, "")
 }
 
-func (d *Daemon) install(w http.ResponseWriter, token string) {
+// install keeps a licence the service sent. session is the checkout it was bought in, if any.
+func (d *Daemon) install(w http.ResponseWriter, token, session string) {
 	if err := d.lic.Activate(token); err != nil {
 		httpErr(w, http.StatusBadGateway, "the licence the service sent could not be verified: "+err.Error())
 		return
 	}
+	d.noteBought(session)
 	d.hub.notify()
 	writeJSON(w, d.licenseDoc())
 }
@@ -304,6 +308,9 @@ func (d *Daemon) refreshLicence(ctx context.Context) error {
 		if d.lic.DueForRefresh() {
 			if got, err := c.Refresh(ctx, tok); err != nil {
 				first = err
+			} else if cur, _, ok := d.lic.Current(); !ok || cur != tok {
+				// The answer took a while, and meanwhile the person entered another key or
+				// removed this one: the newer choice stands.
 			} else if err := d.lic.Activate(got.Licence); err != nil {
 				first = err
 			} else {
@@ -333,6 +340,7 @@ func (d *Daemon) licenceRefresher(ctx context.Context, logf func(string, ...any)
 			logf("licence refresh: %v", err)
 		}
 		cancel()
+		d.remindTrial(desktop.Notify)
 		select {
 		case <-ctx.Done():
 			return
