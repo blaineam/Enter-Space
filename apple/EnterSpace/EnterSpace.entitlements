@@ -71,6 +71,8 @@
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.com.blainemiller.ReSpace</string>
+		<!-- Miller Suite: the shared purchase record. -->
+		<string>iCloud.com.blainemiller.suite</string>
 	</array>
 	<key>com.apple.developer.icloud-services</key>
 	<array>
@@ -106,6 +108,10 @@
 	<array>
 		<string>$(AppIdentifierPrefix)com.blainemiller.ReSpace</string>
 		<string>$(AppIdentifierPrefix)group.com.blainemiller.ReSpace</string>
+		<!-- Miller Suite: the Apple-signed plan record shared with the owner's other apps. -->
+		<string>$(AppIdentifierPrefix)com.blainemiller.suite</string>
+		<!-- The earlier shared group: still read and written, for apps that have not updated yet. -->
+		<string>$(AppIdentifierPrefix)com.blainemiller.suite.entitlement</string>
 	</array>
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>

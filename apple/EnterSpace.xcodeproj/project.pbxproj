@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E5517E000000000000000003 /* MillerSuite in Frameworks */ = {isa = PBXBuildFile; productRef = E5517E000000000000000002 /* MillerSuite */; };
+		E5517E000000000000000005 /* MillerSuite in Frameworks */ = {isa = PBXBuildFile; productRef = E5517E000000000000000004 /* MillerSuite */; };
 		0D00EB552DFA64CF001D49CC /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 0D00EB542DFA64CF001D49CC /* Alamofire */; };
 		0D00EB572DFA64EE001D49CC /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = 0D00EB562DFA64EE001D49CC /* Alamofire */; };
 		0D119D362F63743800002AD8 /* MediaStream in Frameworks */ = {isa = PBXBuildFile; productRef = 0D119D352F63743800002AD8 /* MediaStream */; };
@@ -285,6 +287,8 @@
 				EncryptedCacheManager.swift,
 				Extensions.swift,
 				FavoritesManager.swift,
+				FreeAccess.swift,
+				FreeTierRules.swift,
 				File.swift,
 				FileProviderLogic.swift,
 				FileProviderVersioning.swift,
@@ -448,6 +452,8 @@
 				DoppelWatermark.swift,
 				Extensions.swift,
 				FavoritesManager.swift,
+				FreeAccess.swift,
+				FreeTierRules.swift,
 				File.swift,
 				FileProviderVersioning.swift,
 				GitMirror.swift,
@@ -814,6 +820,7 @@
 				30037019DAFA9DA6E554FBC2 /* PLzmaSDK in Frameworks */,
 				344305EAA616BA44F01DD6E1 /* UnrarKit in Frameworks */,
 				B1744E0D45C2FB3984F49972 /* MillerKit in Frameworks */,
+				E5517E000000000000000003 /* MillerSuite in Frameworks */,
 				7A7C0A12A1B2C3D4E5F60718 /* LatheMeta in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -822,6 +829,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E5517E000000000000000005 /* MillerSuite in Frameworks */,
 				0DEMBED0072026001D49CC /* rclone.xcframework in Frameworks */,
 				0DD8EEA92F4EB2DD00C58F8F /* libresolv.9.tbd in Frameworks */,
 				0D37FE462F4D566400DC0B4B /* Alamofire in Frameworks */,
@@ -1126,6 +1134,7 @@
 				549B2B4220CBBD27EE86D930 /* UnrarKit */,
 				AB12CD34EF56AB12CD34EF02 /* WebRTC */,
 				BB9B7FD6B04EAD868D99FA8A /* MillerKit */,
+				E5517E000000000000000002 /* MillerSuite */,
 				7A7C0A11A1B2C3D4E5F60718 /* LatheMeta */,
 			);
 			productName = Ether.Space;
@@ -1157,6 +1166,7 @@
 				CD609E0CEC1DE5912EB0DD2C /* SwiftGitX */,
 				A2231A16A97D5F6B2F8859D4 /* PLzmaSDK */,
 				3B3E48C9EAC56BF70CAB99F3 /* UnrarKit */,
+				E5517E000000000000000004 /* MillerSuite */,
 			);
 			productName = EnterSpaceTV;
 			productReference = 0DD047742F4D53C800309130 /* EnterSpaceTV.app */;
@@ -1423,6 +1433,7 @@
 				AB12CD34EF56AB12CD34EF01 /* XCRemoteSwiftPackageReference "WebRTC" */,
 				0E17DD3B90750581A4ECE9A5 /* XCRemoteSwiftPackageReference "PLzmaSDK" */,
 				3852C72FB0BA792689A3C31C /* XCLocalSwiftPackageReference "UnrarKit" */,
+				E5517E000000000000000001 /* XCLocalSwiftPackageReference "MillerSuite" */,
 				5DB25A6E2A054257D8E229D2 /* XCRemoteSwiftPackageReference "MillerKit" */,
 				7A7C0A10A1B2C3D4E5F60718 /* XCRemoteSwiftPackageReference "Lathe" */,
 			);
@@ -2023,7 +2034,7 @@
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceFSKit/EnterSpaceFSKit.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2038,7 +2049,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.FSKit;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -2059,7 +2070,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2074,7 +2085,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.5;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.FSKit;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -2093,7 +2104,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceFilesUI/EnterSpaceFilesUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EnterSpaceFilesUI/Info.plist;
@@ -2105,7 +2116,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.EnterSpaceFilesUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2125,7 +2136,7 @@
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceFilesUI/EnterSpaceFilesUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EnterSpaceFilesUI/Info.plist;
@@ -2137,7 +2148,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.EnterSpaceFilesUI;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2158,7 +2169,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceFiles/EnterSpaceFiles.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2181,7 +2192,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.ReSpaceFiles;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -2207,7 +2218,7 @@
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceFiles/EnterSpaceFiles.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2230,7 +2241,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.ReSpaceFiles;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -2404,7 +2415,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "EnterSpace/EnterSpace-iOS.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2452,7 +2463,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				"PRODUCT_NAME[sdk=macosx*]" = "Enter Space";
@@ -2492,7 +2503,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2540,7 +2551,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				"PRODUCT_NAME[sdk=macosx*]" = "Enter Space";
@@ -2573,7 +2584,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceTV/EnterSpaceTV.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2588,7 +2599,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lresolv",
@@ -2614,7 +2625,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceTV/EnterSpaceTV.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2629,7 +2640,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lresolv",
@@ -2820,7 +2831,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceShare/EnterSpaceShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				INFOPLIST_FILE = EnterSpaceShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -2829,7 +2840,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -2848,7 +2859,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceShare/EnterSpaceShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				INFOPLIST_FILE = EnterSpaceShare/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -2857,7 +2868,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -2902,7 +2913,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceShareMac/EnterSpaceShareMac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = EnterSpaceShareMac/Info.plist;
@@ -2912,7 +2923,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.sharemac;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -2928,7 +2939,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceShareMac/EnterSpaceShareMac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = EnterSpaceShareMac/Info.plist;
@@ -2938,7 +2949,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.sharemac;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
@@ -2956,7 +2967,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatch/EnterSpaceWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2965,7 +2976,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.blainemiller.ReSpace;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -2987,7 +2998,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatch/EnterSpaceWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2996,7 +3007,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.blainemiller.ReSpace;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -3016,7 +3027,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatchComplication/EnterSpaceWatchComplication.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EnterSpaceWatchComplication/Info.plist;
@@ -3026,7 +3037,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp.PhotoComplication;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -3045,7 +3056,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceWatchComplication/EnterSpaceWatchComplication.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = EnterSpaceWatchComplication/Info.plist;
@@ -3055,7 +3066,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.watchkitapp.PhotoComplication;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -3076,7 +3087,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceWidgets/EnterSpaceWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -3090,7 +3101,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -3110,7 +3121,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = EnterSpaceWidgets/EnterSpaceWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1280;
+				CURRENT_PROJECT_VERSION = 1281;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -3124,7 +3135,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 7.12.3;
+				MARKETING_VERSION = 7.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.blainemiller.ReSpace.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -3290,6 +3301,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = EnterSpaceShared/Vendored/UnrarKit;
 		};
+		E5517E000000000000000001 /* XCLocalSwiftPackageReference "MillerSuite" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/MillerSuite;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -3449,6 +3464,14 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E72803E552010AACA3155F9C /* XCRemoteSwiftPackageReference "SwiftGitX" */;
 			productName = SwiftGitX;
+		};
+		E5517E000000000000000002 /* MillerSuite */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MillerSuite;
+		};
+		E5517E000000000000000004 /* MillerSuite */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MillerSuite;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

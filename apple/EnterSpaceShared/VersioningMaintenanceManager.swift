@@ -102,6 +102,8 @@ public class VersioningMaintenanceManager {
         remoteName: String,
         config: RemoteVersioningConfig
     ) async {
+        // Pruning deletes old versions; without a plan nothing is deleted.
+        guard FreeAccess.automationAllowed else { return }
         // FSKit test variant: no purge, from any caller (launch sweep or the
         // per-remote button in RemoteVersioningView). See the note on
         // `performMaintenanceForAllRemotes`.
@@ -144,6 +146,8 @@ public class VersioningMaintenanceManager {
     /// Perform maintenance for all configured remotes
     /// Call this on app launch or periodically
     public func performMaintenanceForAllRemotes() async {
+        // Pruning deletes old versions; without a plan nothing is deleted.
+        guard FreeAccess.automationAllowed else { return }
         // FSKit test variant: never run versioning maintenance.
         //
         // This path runs ~5s after services start and `operations/purge`s

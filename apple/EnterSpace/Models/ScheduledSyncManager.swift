@@ -1443,6 +1443,11 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
     #endif
 
     private func executeSync(_ sync: ScheduledSync, triggeredBy trigger: SyncTrigger) async {
+        // Without a plan nothing runs, however it was triggered. The sync stays saved.
+        guard FreeAccess.automationAllowed else {
+            if trigger == .manual { FreeAccess.requestPaid(.automation) }
+            return
+        }
         // FSKit test variant: never execute a sync, from any trigger.
         //
         // This is the single chokepoint every trigger funnels through
@@ -2441,6 +2446,7 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
         changedPaths: [String],
         watchedLocalPath: String
     ) async {
+        guard FreeAccess.automationAllowed else { return }
         // Only handle local-source copy/sync — others need full logic.
         //
         // A one-file job is one of those: this path computes each changed
@@ -3045,6 +3051,7 @@ class ScheduledSyncManager: NSObject, ObservableObject, @unchecked Sendable {
     /// scanning the full Photos library. Called from `photoLibraryDidChange`.
     @MainActor
     func executeTargetedPhotosSync(_ sync: ScheduledSync, changedIdentifiers: Set<String>) async {
+        guard FreeAccess.automationAllowed else { return }
         guard !isScheduledSyncInFlight(sync.id) else { return }
 
         // Network check: skip if on an expensive or restricted network

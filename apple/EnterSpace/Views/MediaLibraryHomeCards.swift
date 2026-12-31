@@ -93,7 +93,7 @@ struct MediaLibraryCard: View {
     }
 
     private var label: some View {
-        Text(verbatim: NSLocalizedString(title, tableName: "Localizable", bundle: .main, value: title, comment: ""))
+        Text(verbatim: PlanText.paid(NSLocalizedString(title, tableName: "Localizable", bundle: .main, value: title, comment: "")))
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
     }

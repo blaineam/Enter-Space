@@ -32,11 +32,13 @@ DERIVED="${SOREN_DERIVED_DATA:-/tmp/soren-dd-enter-space-photos-restore}"
 LOG="$(mktemp -t photos-restore-qa).log"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
-# Pin the release runtime (the OS 27 beta runtime may also be installed).
-RUNTIME=$(xcrun simctl list runtimes | grep -E '^iOS 26\.' | grep -v unavailable | tail -1 \
-  | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.[^ ]+).*/\1/')
+# The newest plain iOS runtime installed (26 or later). Device-specific variants
+# (their identifier carries a model suffix) are left out.
+RUNTIME=$(xcrun simctl list runtimes | grep -E '^iOS (2[6-9]|[3-9][0-9])\.' | grep -v unavailable \
+  | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.[^ ]+).*/\1/' \
+  | grep -E '\.iOS-[0-9]+-[0-9]+$' | tail -1)
 if [ -z "$RUNTIME" ]; then
-  echo "photos-restore: no iOS 26 simulator runtime installed"
+  echo "photos-restore: no iOS 26 or later simulator runtime installed"
   exit 1
 fi
 

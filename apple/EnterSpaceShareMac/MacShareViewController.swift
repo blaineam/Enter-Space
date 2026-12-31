@@ -310,7 +310,7 @@ private struct MacShareSheetRoot: View {
             ScrollView {
                 VStack(spacing: 10) {
                     actionButton(
-                        title: "Open in Code Editor",
+                        title: ShareInbox.paidTitle(String(localized: "Open in Code Editor")),
                         icon: "doc.text",
                         kind: .openInCodeEditor
                     )
@@ -320,12 +320,12 @@ private struct MacShareSheetRoot: View {
                         kind: .openInMediaGallery
                     )
                     actionButton(
-                        title: "Save to Remote",
+                        title: ShareInbox.paidTitle(String(localized: "Save to Remote")),
                         icon: "square.and.arrow.down.on.square",
                         kind: .saveToRemote
                     )
                     actionButton(
-                        title: "Send via Secure Drop",
+                        title: ShareInbox.paidTitle(String(localized: "Send via Secure Drop")),
                         icon: "lock.icloud",
                         kind: .secureDropSend
                     )
@@ -342,7 +342,7 @@ private struct MacShareSheetRoot: View {
                     // is the "obviously no" case; the dispatcher handles "maybe."
                     if ShareInbox.hasAnyTimePortalEligiblePath() {
                         actionButton(
-                            title: "Open in Time Portal",
+                            title: ShareInbox.paidTitle(String(localized: "Open in Time Portal")),
                             icon: "clock.arrow.circlepath",
                             kind: .openInTimePortal
                         )

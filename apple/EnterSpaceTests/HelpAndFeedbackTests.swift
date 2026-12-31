@@ -54,7 +54,7 @@ final class HelpAndFeedbackTests: XCTestCase {
 
     func testHelpTopicsAreUniqueAndComplete() {
         let topics = HelpView.HelpTopic.allCases
-        XCTAssertEqual(topics.count, 17)
+        XCTAssertEqual(topics.count, 18)
         XCTAssertEqual(Set(topics.map(\.rawValue)).count, topics.count, "raw values are catalog keys")
         XCTAssertEqual(Set(topics.map(\.icon)).count, topics.count, "each topic has its own glyph")
         for t in topics {

@@ -542,6 +542,11 @@ private struct WatchSyncDiagnosticView: View {
 
 struct WatchSyncSettingsView: View {
     var body: some View {
+        planContent.requiresPlan(.watch)
+    }
+
+    @ViewBuilder
+    private var planContent: some View {
         ScrollView {
             WatchSyncSectionContent()
                 .padding()

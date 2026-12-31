@@ -147,6 +147,7 @@ struct CreateScheduledSyncIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<ScheduledSyncEntity> & ProvidesDialog {
+        try IntentPlan.require()
         // A new sync could carry a locked remote's files somewhere open.
         try IntentLockdown.require(sourceRemote.id, destinationRemote.id)
         var sync = try ScheduledSyncIntentBuilder.makeSync(

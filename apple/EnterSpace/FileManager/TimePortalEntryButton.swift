@@ -139,7 +139,7 @@ struct TimePortalEntryButton: View {
             Button(action: open) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Time Portal")
+                        Text(verbatim: PlanText.paid(String(localized: "Time Portal")))
                             .foregroundColor(.primary)
                         Text("Browse this \(DeviceIdentifier.kindName) as it was and recover a file")
                             .font(.caption)
@@ -165,6 +165,7 @@ struct TimePortalEntryButton: View {
         .sheet(isPresented: $showsPortal) {
             NavigationStack {
                 UnifiedTimePortalView()
+                    .requiresPlan(.tools)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showsPortal = false }

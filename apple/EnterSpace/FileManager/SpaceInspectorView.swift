@@ -857,14 +857,7 @@ struct SpaceInspectorView: View {
         // even on macOS doesn't include the WebKit-window plumbing.
         #if os(macOS) && !FILE_PROVIDER_EXTENSION
         Task {
-            let rcUrl = await Rclone.getInstance().getRcUrl()
-            var rel = node.path.hasPrefix("/") ? String(node.path.dropFirst()) : node.path
-            if rel.isEmpty { rel = "" }
-            guard var components = URLComponents(url: rcUrl, resolvingAgainstBaseURL: false) else { return }
-            let encodedPath = rel.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rel
-            let encodedRemote = remote.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remote
-            components.percentEncodedPath = "/%5B\(encodedRemote):%5D/\(encodedPath)"
-            guard let browserURL = components.url else { return }
+            guard let browserURL = await PagePreview.url(remote: remote, filePath: node.path) else { return }
             await MainActor.run {
                 InAppBrowserWindowManager.shared.open(url: browserURL, title: node.name)
             }

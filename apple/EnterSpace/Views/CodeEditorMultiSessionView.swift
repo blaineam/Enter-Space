@@ -54,7 +54,14 @@ struct CodeEditorMultiSessionView: View {
         self.initialTarget = initialTarget
     }
 
+    /// The editor and git are paid. Every way in shows this view, so it is
+    /// gated here; unsaved buffers are kept for when there is a plan.
     var body: some View {
+        editor.requiresPlan(.tools)
+    }
+
+    @ViewBuilder
+    private var editor: some View {
         #if os(iOS)
         NavigationStack { content }
             .onAppear { openInitialIfNeeded() }

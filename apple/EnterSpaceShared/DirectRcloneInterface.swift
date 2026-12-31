@@ -62,7 +62,26 @@ private func rcloneLoadConfigNative(_ configPath: String, _ tempDir: String,
         throw err
     }
 }
+/// The free plan's limits for in-process calls, which all go through the
+/// wrappers below. Apple TV keeps them on its own free home.
+private func requireFreeAccess(_ paths: String...) throws {
+    #if !os(tvOS)
+    for path in paths { try FreeAccess.requireLocation(path) }
+    #endif
+}
+private func requireFreeTransfer(_ source: String, _ destination: String) throws {
+    #if !os(tvOS)
+    // One file written from this device is a save (editor, Files, Finder,
+    // file requests). Upload jobs are refused where they start.
+    if FreeAccess.isLocalPath(source) {
+        try FreeAccess.requireLocation(destination)
+    } else {
+        try FreeAccess.requireTransfer(from: source, to: destination)
+    }
+    #endif
+}
 private func listPaginated(_ remotePath: String, _ maxItems: Int) throws -> String {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     let result = RcloneListPaginated(remotePath, maxItems, &err)
     if let err = err {
@@ -71,6 +90,7 @@ private func listPaginated(_ remotePath: String, _ maxItems: Int) throws -> Stri
     return result
 }
 private func listPaginatedToFile(_ remotePath: String) throws -> String {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     let result = RcloneListPaginatedToFile(remotePath, &err)
     if let err = err {
@@ -79,6 +99,7 @@ private func listPaginatedToFile(_ remotePath: String) throws -> String {
     return result
 }
 private func readFileStream(_ remotePath: String, _ destPath: String, _ progressPath: String) throws {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     RcloneReadFileStream(remotePath, destPath, progressPath, &err)
     if let err = err {
@@ -86,6 +107,7 @@ private func readFileStream(_ remotePath: String, _ destPath: String, _ progress
     }
 }
 private func writeFileStream(_ sourcePath: String, _ remotePath: String, _ progressPath: String) throws {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     RcloneWriteFileStream(sourcePath, remotePath, progressPath, &err)
     if let err = err {
@@ -93,6 +115,7 @@ private func writeFileStream(_ sourcePath: String, _ remotePath: String, _ progr
     }
 }
 private func writeFileStreamWithBackup(_ sourcePath: String, _ remotePath: String, _ backupDir: String, _ progressPath: String) throws {
+    try requireFreeAccess(remotePath, backupDir)
     var err: NSError?
     RcloneWriteFileStreamWithBackup(sourcePath, remotePath, backupDir, progressPath, &err)
     if let err = err {
@@ -100,6 +123,7 @@ private func writeFileStreamWithBackup(_ sourcePath: String, _ remotePath: Strin
     }
 }
 private func deleteFileWithBackup(_ remotePath: String, _ backupDir: String, _ isDir: Bool) throws {
+    try requireFreeAccess(remotePath, backupDir)
     var err: NSError?
     RcloneDeleteFileWithBackup(remotePath, backupDir, isDir, &err)
     if let err = err {
@@ -107,6 +131,7 @@ private func deleteFileWithBackup(_ remotePath: String, _ backupDir: String, _ i
     }
 }
 private func renameFile(_ src: String, _ dst: String) throws {
+    try requireFreeTransfer(src, dst)
     var err: NSError?
     RcloneRenameFile(src, dst, &err)
     if let err = err {
@@ -114,6 +139,7 @@ private func renameFile(_ src: String, _ dst: String) throws {
     }
 }
 private func renameFileWithBackup(_ src: String, _ dst: String, _ backupDir: String) throws {
+    try requireFreeTransfer(src, dst)
     var err: NSError?
     RcloneRenameFileWithBackup(src, dst, backupDir, &err)
     if let err = err {
@@ -121,6 +147,7 @@ private func renameFileWithBackup(_ src: String, _ dst: String, _ backupDir: Str
     }
 }
 private func deleteFile(_ path: String, _ isDir: Bool) throws {
+    try requireFreeAccess(path)
     var err: NSError?
     RcloneDeleteFile(path, isDir, &err)
     if let err = err {
@@ -128,6 +155,7 @@ private func deleteFile(_ path: String, _ isDir: Bool) throws {
     }
 }
 private func mkDir(_ path: String) throws {
+    try requireFreeAccess(path)
     var err: NSError?
     RcloneMkDir(path, &err)
     if let err = err {
@@ -135,6 +163,11 @@ private func mkDir(_ path: String) throws {
     }
 }
 private func generatePublicLink(_ remotePath: String, _ expire: String, _ unlink: Bool) throws -> String {
+    #if !os(tvOS)
+    // Making a link is a tool; removing one is not.
+    if !unlink && !FreeAccess.allows(tool: .publicLink) { throw FreeAccess.Refusal(feature: .tools) }
+    #endif
+    try requireFreeAccess(remotePath)
     var err: NSError?
     let result = RcloneGeneratePublicLink(remotePath, expire, unlink, &err)
     if let err = err {
@@ -150,6 +183,7 @@ private func initScryptCache(_ cacheDir: String, _ encryptionPassword: String) {
 }
 // Time Portal functions
 private func rclone_listBackupSnapshots(_ remotePath: String, _ dateFormat: String) throws -> String {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     let result = RcloneListBackupSnapshots(remotePath, dateFormat, &err)
     if let err = err {
@@ -158,6 +192,7 @@ private func rclone_listBackupSnapshots(_ remotePath: String, _ dateFormat: Stri
     return result
 }
 private func rclone_copyWithBackup(_ src: String, _ dst: String, _ backupDir: String) throws {
+    try requireFreeTransfer(src, dst)
     var err: NSError?
     RcloneCopyWithBackup(src, dst, backupDir, &err)
     if let err = err {
@@ -165,6 +200,7 @@ private func rclone_copyWithBackup(_ src: String, _ dst: String, _ backupDir: St
     }
 }
 private func rclone_restoreVersion(_ backupPath: String, _ originalPath: String, _ safetyBackupDir: String) throws {
+    try requireFreeAccess(backupPath, originalPath)
     var err: NSError?
     RcloneRestoreVersion(backupPath, originalPath, safetyBackupDir, &err)
     if let err = err {
@@ -172,6 +208,7 @@ private func rclone_restoreVersion(_ backupPath: String, _ originalPath: String,
     }
 }
 private func rclone_listBackupContents(_ snapshotPath: String) throws -> String {
+    try requireFreeAccess(snapshotPath)
     var err: NSError?
     let result = RcloneListBackupContents(snapshotPath, &err)
     if let err = err {
@@ -180,6 +217,7 @@ private func rclone_listBackupContents(_ snapshotPath: String) throws -> String 
     return result
 }
 private func rclone_listBackupContentsChecked(_ snapshotPath: String, _ maxEntries: Int, _ timeoutSeconds: Int) throws -> String {
+    try requireFreeAccess(snapshotPath)
     var err: NSError?
     let result = RcloneListBackupContentsChecked(snapshotPath, maxEntries, timeoutSeconds, &err)
     if let err = err {
@@ -188,6 +226,7 @@ private func rclone_listBackupContentsChecked(_ snapshotPath: String, _ maxEntri
     return result
 }
 private func rclone_getFileInfo(_ remotePath: String) throws -> String {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     let result = RcloneGetFileInfo(remotePath, &err)
     if let err = err {
@@ -196,6 +235,7 @@ private func rclone_getFileInfo(_ remotePath: String) throws -> String {
     return result
 }
 private func rclone_rangeFileSize(_ remotePath: String) throws -> Int64 {
+    try requireFreeAccess(remotePath)
     var size: Int64 = -1
     var err: NSError?
     _ = RcloneRangeFileSize(remotePath, &size, &err)
@@ -205,6 +245,7 @@ private func rclone_rangeFileSize(_ remotePath: String) throws -> Int64 {
     return size
 }
 private func rclone_readRange(_ remotePath: String, _ offset: Int64, _ length: Int64) throws -> Data {
+    try requireFreeAccess(remotePath)
     var err: NSError?
     let result = RcloneReadRangeOnce(remotePath, offset, length, &err)
     if let err = err {
@@ -213,6 +254,7 @@ private func rclone_readRange(_ remotePath: String, _ offset: Int64, _ length: I
     return result ?? Data()
 }
 private func rclone_copyFile(_ src: String, _ dst: String) throws {
+    try requireFreeTransfer(src, dst)
     var err: NSError?
     RcloneCopyFile(src, dst, &err)
     if let err = err {
@@ -220,6 +262,7 @@ private func rclone_copyFile(_ src: String, _ dst: String) throws {
     }
 }
 private func rclone_copyTo(_ src: String, _ dst: String) throws {
+    try requireFreeTransfer(src, dst)
     var err: NSError?
     RcloneCopyTo(src, dst, &err)
     if let err = err {
@@ -227,6 +270,7 @@ private func rclone_copyTo(_ src: String, _ dst: String) throws {
     }
 }
 private func rclone_copyToWithBackup(_ src: String, _ dst: String, _ backupDir: String) throws {
+    try requireFreeTransfer(src, dst)
     var err: NSError?
     RcloneCopyFileWithBackup(src, dst, backupDir, &err)
     if let err = err {
@@ -2205,6 +2249,7 @@ class DirectRcloneInterface: @unchecked Sendable {
             self.goOperationsQueue.async {
                 do {
                     try self.ensureConfigLoaded()
+                    try requireFreeTransfer(srcFs, dstFs)
                     let params: [String: Any] = [
                         "srcFs": srcFs, "srcRemote": srcRemote,
                         "dstFs": dstFs, "dstRemote": dstRemote,

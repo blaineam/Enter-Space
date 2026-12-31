@@ -2,14 +2,14 @@
 //  SWFPreviewView.swift
 //  EnterSpace
 //
-//  Ruffle-powered SWF Flash preview served over HTTP via rclone alias remote.
+//  Ruffle-powered SWF Flash preview.
 //
 //  Design:
 //  - A persistent `.flash-previewer/` directory lives in app group Documents.
 //  - Only Ruffle JS/WASM files + player.html live there (nothing else).
-//  - A device-prefixed rclone alias remote points to that directory.
-//  - To preview: load player.html via rclone HTTP with the SWF's original
-//    remote HTTP URL as a query param. Same origin, no CORS, no file copying.
+//  - To preview: PagePreview serves player.html and the SWF's folder at one
+//    address, with the SWF's own address as a query param. Same origin, no
+//    CORS, no file copying.
 //
 
 import SwiftUI
@@ -18,11 +18,6 @@ import zlib
 // MARK: - SWF Preview Helper
 
 enum SWFPreviewHelper {
-
-    /// The rclone remote name (with device prefix) for the flash previewer.
-    static var remoteName: String {
-        DeviceIdentifier.shared.addPrefix(to: ".flash-previewer")
-    }
 
     /// The persistent directory for the Ruffle player site.
     private static var siteDirectory: URL? {
@@ -37,7 +32,7 @@ enum SWFPreviewHelper {
 
     // MARK: - Public API
 
-    /// Ensure the persistent Ruffle player site and rclone remote are set up.
+    /// Ensure the persistent Ruffle player site is set up.
     /// Called lazily on first SWF preview. Returns true if ready.
     static func ensureSetup() async -> Bool {
         guard let siteDir = siteDirectory else {
@@ -107,7 +102,6 @@ enum SWFPreviewHelper {
             try? String(siteVersion).write(to: versionFile, atomically: true, encoding: .utf8)
         }
 
-        await ensureRemoteExists(siteDir: siteDir)
         return true
     }
 
@@ -121,85 +115,8 @@ enum SWFPreviewHelper {
     static func playerURL(remote: String, filePath: String) async -> URL? {
         guard await ensureSetup() else { return nil }
 
-        let rcUrl = await Rclone.getInstance().getRcUrl()
-        guard let baseComponents = URLComponents(url: rcUrl, resolvingAgainstBaseURL: false) else {
-            return nil
-        }
-
-        // Build the SWF's HTTP URL on its original remote:
-        //   http://host:port/[remote:]/path/to/file.swf
-        let cleanPath = filePath.hasPrefix("/") ? String(filePath.dropFirst()) : filePath
-        let encodedSWFRemote = remote.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remote
-        let encodedSWFPath = cleanPath.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? cleanPath
-
-        var swfComponents = baseComponents
-        swfComponents.percentEncodedPath = "/%5B\(encodedSWFRemote):%5D/\(encodedSWFPath)"
-        guard let swfHTTPURL = swfComponents.url else { return nil }
-
-        // Build player URL:
-        //   http://host:port/[flash-previewer-remote:]/player.html?swf=<swf-http-url>
-        let encodedPlayerRemote = remoteName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remoteName
-
-        var playerComponents = baseComponents
-        playerComponents.percentEncodedPath = "/%5B\(encodedPlayerRemote):%5D/player.html"
-        playerComponents.queryItems = [
-            URLQueryItem(name: "swf", value: swfHTTPURL.absoluteString)
-        ]
-
-        return playerComponents.url
-    }
-
-    // MARK: - Rclone Remote
-
-    /// Create or update the flash-previewer alias remote pointing to the site directory.
-    /// Follows the exact same pattern as BookmarkManager.createRcloneAlias.
-    private static func ensureRemoteExists(siteDir: URL) async {
-        let name = remoteName
-        let json: [String: Any] = [
-            "name": name,
-            "type": "alias",
-            "parameters": ["remote": siteDir.path]
-        ]
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: json) else {
-            print("[SWF] Failed to serialize remote config JSON")
-            return
-        }
-
-        // Step 1: config/create (adds remote to rclone's in-memory config)
-        let created = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            Rclone.getInstance().request(
-                queryString: "config/create",
-                jsonData: jsonData,
-                timeout: .infinity,
-                decodeAs: Empty.self
-            ) { _, error in
-                if let error = error {
-                    print("[SWF] config/create result: \(error.localizedDescription)")
-                    // May fail if remote already exists — that's OK
-                }
-                // Treat as success either way (remote exists or was created)
-                continuation.resume(returning: true)
-            }
-        }
-
-        guard created else { return }
-        print("[SWF] flash-previewer alias remote -> \(siteDir.path)")
-
-        // Step 2: config/dump → jsonToIni → updateConfig (persist to rclone.conf + Keychain)
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            Rclone.getInstance().request(queryString: "config/dump", timeout: 30) { config, err in
-                if let conf = config, let iniConf = jsonToIni(jsonString: conf) {
-                    // The previewer alias is created right above, so this
-                    // write is entitled to revive it if the user ever deleted
-                    // a remote by the same name.
-                    Rclone.getInstance().updateConfig(iniConf, intent: .creating([name]))
-                    print("[SWF] Persisted flash-previewer remote to rclone.conf")
-                } else {
-                    print("[SWF] Warning: config/dump failed: \(err?.localizedDescription ?? "no config")")
-                }
-                continuation.resume()
-            }
-        }
+        guard let siteDir = siteDirectory else { return nil }
+        return await PagePreview.url(remote: remote, filePath: filePath, playerDirectory: siteDir)
     }
 
     // MARK: - Bundle Discovery
@@ -236,7 +153,7 @@ enum SWFPreviewHelper {
     // MARK: - HTML Template
 
     /// Player HTML reads the SWF URL from the `?swf=` query parameter.
-    /// The SWF is fetched over HTTP from its original rclone remote (same origin).
+    /// The SWF is fetched from the same preview address (same origin).
     private static func buildPlayerHTML() -> String {
         return """
         <!DOCTYPE html>

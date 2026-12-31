@@ -1335,6 +1335,11 @@ struct AddScheduledSyncView: View {
     }
 
     var body: some View {
+        planContent.requiresPlan(.automation)
+    }
+
+    @ViewBuilder
+    private var planContent: some View {
         NavigationStack {
             Form {
                 syncDetailsSection

@@ -200,7 +200,7 @@ struct AdvancedSettingsView_macOS: View {
                         .padding(.top, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } label: {
-                    Label("Serve", systemImage: "server.rack")
+                    Label(PlanText.paid(String(localized: "Serve")), systemImage: "server.rack")
                         .font(.headline)
                         .contentShape(Rectangle())
                         .onTapGesture {

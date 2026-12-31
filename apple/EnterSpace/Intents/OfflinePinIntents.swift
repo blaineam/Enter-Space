@@ -117,6 +117,7 @@ struct PinOfflineIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<PinEntity> & ProvidesDialog {
+        try IntentPlan.require()
         try IntentLockdown.require(folder.remote)
         guard let pin = IntentServices.pinManager.pin(
             remote: folder.remote, path: folder.path, wifiOnly: wifiOnly) else {
@@ -148,6 +149,7 @@ struct UnpinOfflineIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try IntentPlan.require()
         guard IntentServices.pinManager.pins.contains(where: { $0.id == pin.id }) else {
             throw EnterSpaceIntentError.message("That pin no longer exists.")
         }
@@ -174,6 +176,7 @@ struct SyncPinNowIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<PinEntity> & ProvidesDialog {
+        try IntentPlan.require()
         guard IntentServices.pinManager.pins.contains(where: { $0.id == pin.id }) else {
             throw EnterSpaceIntentError.message("That pin no longer exists.")
         }

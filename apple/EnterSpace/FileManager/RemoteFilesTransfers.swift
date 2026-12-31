@@ -24,6 +24,10 @@ enum RemoteFilesTransfers {
         destinationRemote: String,
         completion: @escaping (Error?) -> Void
     ) {
+        if !FreeAccess.require(.copying) {
+            completion(FreeAccess.Refusal(feature: .copying))
+            return
+        }
         let file = clipboardItem.file
         let sourceRemote = clipboardItem.sourceRemote
         // For remote paths, use URL(string:) with percent encoding to preserve remote path structure
@@ -144,6 +148,11 @@ enum RemoteFilesTransfers {
         destinationRemote: String,
         completion: @escaping (Error?) -> Void
     ) {
+        // Moving inside one location is renaming; anywhere else is a copy job.
+        if clipboardItem.sourceRemote != destinationRemote, !FreeAccess.require(.copying) {
+            completion(FreeAccess.Refusal(feature: .copying))
+            return
+        }
         let file = clipboardItem.file
         let sourceRemote = clipboardItem.sourceRemote
         // For remote paths, use URL(string:) with percent encoding to preserve remote path structure
@@ -235,6 +244,7 @@ enum RemoteFilesTransfers {
     /// Stage a dropped file or folder into the temp directory and queue its
     /// upload with the copy manager. False when it could not be staged.
     static func stageDroppedItem(url: URL, suggestedName: String?, remote: String, destination path: URL) async -> Bool {
+        guard FreeAccess.require(.copying) else { return false }
         print("   📁 Copying file immediately from: \(url.path)")
 
         // Start accessing security-scoped resource
@@ -341,6 +351,7 @@ enum RemoteFilesTransfers {
     /// with a row in the transfer list. Returns how many succeeded and failed.
     /// (On iOS the picker's temp copy is removed once uploaded.)
     static func uploadImported(urls: [URL], remote: String, directory: URL) async -> (success: Int, failed: Int) {
+        guard FreeAccess.require(.copying) else { return (0, urls.count) }
         var successCount = 0
         var errorCount = 0
 
@@ -463,6 +474,10 @@ enum RemoteFilesTransfers {
                                     items movable: [RemoteFilesView.InternalDragPayload.Item],
                                     intoRemote remote: String, intoDirPath rawDirPath: String,
                                     completion: @escaping ([String]) -> Void) {
+        if payload.sourceRemote != remote, !FreeAccess.require(.copying) {
+            completion(movable.map(\.name))
+            return
+        }
         let targetDir = normalizedRemotePath(rawDirPath)
         let isSameRemote = payload.sourceRemote == remote
         let group = DispatchGroup()

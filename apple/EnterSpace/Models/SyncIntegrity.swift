@@ -422,6 +422,7 @@ final class SyncIntegrityService: ObservableObject {
 
     /// Also called when the app comes to the foreground and from background tasks.
     func runDue() async {
+        guard FreeAccess.automationAllowed else { return }
         let manager = ScheduledSyncManager.shared
         guard manager.hasAttemptedInitialLoad else { return }
         for sync in manager.scheduledSyncs where sync.isEnabled && sync.maintenance.isActive {

@@ -902,6 +902,7 @@ final class WatchSyncManager: NSObject, ObservableObject {
     }
 
     func syncNow(trigger: String) async {
+        guard FreeAccess.automationAllowed else { return }
         Self.logger.notice("⌚️ syncNow(\(LogRedaction.text(trigger), privacy: .public)) entry — isSyncing=\(self.isSyncing) selections=\(self.selections.count) store=\(self.store != nil)")
         Self.traceLogger.notice("➡️ syncNow(\(LogRedaction.text(trigger), privacy: .public)) entry — isSyncing=\(self.isSyncing) selections=\(self.selections.count) store=\(self.store != nil)")
         guard !isSyncing else {

@@ -116,6 +116,19 @@ enum IntentServices {
     }
 }
 
+// MARK: - Free plan
+
+/// Shortcuts and Siri are automation, which needs a plan. Every intent that
+/// does work asks this first; opening and searching do not.
+enum IntentPlan {
+    static func require() throws {
+        if !FreeAccess.automationAllowed {
+            throw EnterSpaceIntentError.message(
+                String(localized: "Shortcuts are part of a paid plan. Paid plans are optional."))
+        }
+    }
+}
+
 // MARK: - Lockdown
 
 /// A Shortcut reaches storage without showing the app, so it does not get past

@@ -26,6 +26,8 @@ struct EnterSpaceTVApp: App {
 
     /// Tracks whether services have been started to prevent double-init
     private static var servicesStarted = false
+    /// File browsing is ready: with a plan, or on the free home.
+    private static var browsingStarted = false
 
     init() {
         // Ignore SIGPIPE before anything can touch a socket or pipe. The
@@ -64,7 +66,10 @@ struct EnterSpaceTVApp: App {
                     .environmentObject(rcloneManager)
                     .environmentObject(favoritesManager)
             } paywall: {
-                TVPaywallView()
+                // Without a plan: one remote, browsed by hand.
+                TVFreeHomeView(onStart: { Self.startFreeServices() })
+                    .environmentObject(rcloneManager)
+                    .environmentObject(favoritesManager)
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
@@ -80,7 +85,7 @@ struct EnterSpaceTVApp: App {
             // shows up if the listening port was reaped. Verify
             // connectivity, restart on miss. Keeps the gallery / browser
             // working without the user having to force-quit.
-            guard newPhase == .active, Self.servicesStarted else { return }
+            guard newPhase == .active, Self.servicesStarted || Self.browsingStarted else { return }
             // Kick an iCloud KVS pull immediately on resume so config edits
             // made on the Mac/iPhone while the TV slept are re-adopted right
             // away (TVContentView's external-change observer + 30 s refresh
@@ -131,6 +136,26 @@ struct EnterSpaceTVApp: App {
         // it through. Bypasses the slow iCloud KVS path.
         TVUnlockCloudKit.shared.registerLockSubscriptionIfNeeded()
         Task { await TVPhotosCoordinator.shared.logLaunchEvidence() }
+        startBrowsingServices()
+    }
+
+    /// The free home: only what browsing and playing files needs. No theater,
+    /// mirrors, photos, push subscriptions or device registration.
+    @MainActor
+    private static func startFreeServices() {
+        if EnterSpaceScreenshotMode.isActive { return }
+        // A plan that ran out mid-session: the Music tab is gone. Stop rather
+        // than pause, so the remote's play button cannot resume it.
+        if servicesStarted, MusicPlayer.shared.isActive || !MusicPlayer.shared.queue.isEmpty {
+            MusicPlayer.shared.stop()
+        }
+        startBrowsingServices()
+    }
+
+    @MainActor
+    private static func startBrowsingServices() {
+        guard !browsingStarted else { return }
+        browsingStarted = true
         configureMediaStreamForTV()
         EnterSpaceEncryptionProvider.configureMediaStream()
         pollForConfEncryptionPassword()

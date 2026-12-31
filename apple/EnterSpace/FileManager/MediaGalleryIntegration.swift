@@ -949,7 +949,7 @@ struct LocalFileMediaItem: MediaItem, SensitiveGatedMediaItem {
         }
 
         // Load from source
-        let hasAudio = await VideoMetadata.hasAudioTrack(url: url, headers: nil)
+        let hasAudio = await GalleryAudioProbe.hasAudioTrack(url: url, headers: nil)
 
         // Cache to disk
         if let cacheKey = diskCacheKey {
@@ -1872,11 +1872,11 @@ struct RemoteFileMediaItem: MediaItem, SensitiveGatedMediaItem {
 
         // Use session URL if available
         if let url = getSessionURL() {
-            hasAudio = await VideoMetadata.hasAudioTrack(url: url, headers: nil)
+            hasAudio = await GalleryAudioProbe.hasAudioTrack(url: url, headers: nil)
         } else if let httpURL = await getAVPlayerStreamingURL() {
             // AVURLAsset-backed probe → loopback HTTP.
             let headers = await MediaStreamConfiguration.headersAsync(for: httpURL)
-            hasAudio = await VideoMetadata.hasAudioTrack(url: httpURL, headers: headers)
+            hasAudio = await GalleryAudioProbe.hasAudioTrack(url: httpURL, headers: headers)
         }
 
         // Cache the result
@@ -2250,6 +2250,24 @@ struct RemoteFileAudioMediaItem: MediaItem {
 
     func hasAudioTrack() async -> Bool {
         true // Audio files always have audio
+    }
+}
+
+// MARK: - Audio Track Probe
+
+/// Whether a video has sound. AVFoundation's answer is final for a file it can
+/// read; the web player is asked only about formats it can't. The web player
+/// answers "has audio" when it isn't ready in time, so asking it about a silent
+/// clip gives a wrong answer on a busy device.
+private enum GalleryAudioProbe {
+    static func hasAudioTrack(url: URL, headers: [String: String]?) async -> Bool {
+        let options = headers.flatMap { $0.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": $0] }
+        let asset = AVURLAsset.makeForRCStream(url: url, options: options)
+        if let video = try? await asset.loadTracks(withMediaType: .video), !video.isEmpty,
+           let audio = try? await asset.loadTracks(withMediaType: .audio) {
+            return !audio.isEmpty
+        }
+        return await VideoMetadata.hasAudioTrack(url: url, headers: headers)
     }
 }
 

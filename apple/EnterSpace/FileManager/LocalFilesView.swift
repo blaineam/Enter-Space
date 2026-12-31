@@ -1180,7 +1180,7 @@ struct LocalFilesView: View {
                         print("📝 File exists: \(FileManager.default.fileExists(atPath: file.url.path))")
                         editingFileURL = file.url  // This triggers .sheet(item:)
                     } label: {
-                        Label("Edit Text", systemImage: "square.and.pencil")
+                        Label(PlanText.paid(String(localized: "Edit Text")), systemImage: "square.and.pencil")
                     }
 
                     Divider()
@@ -1514,7 +1514,7 @@ struct LocalFilesView: View {
 
                 // Offer to open in editor
                 newlyCreatedFileURL = newFileURL
-                showingOpenInEditorConfirmation = true
+                showingOpenInEditorConfirmation = !PlanText.isFree
             }
         } catch {
             errorMessage = String(localized: "Failed to create file: \(error.localizedDescription)")

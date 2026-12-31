@@ -14537,6 +14537,165 @@
           }
         }
       }
+    },
+    "Paid Feature" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenpflichtige Funktion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Función de pago"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonction payante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funzione a pagamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有料機能"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유료 기능"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recurso pago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付费功能"
+          }
+        }
+      }
+    },
+    "This tool is part of a paid plan. Opening and managing the files in your free storage stays free." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Werkzeug gehört zu einem kostenpflichtigen Tarif. Das Öffnen und Verwalten der Dateien in deinem kostenlosen Speicher bleibt kostenlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta herramienta forma parte de un plan de pago. Abrir y gestionar los archivos de tu almacenamiento gratuito sigue siendo gratis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet outil fait partie d’une formule payante. Ouvrir et gérer les fichiers de votre stockage gratuit reste gratuit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo strumento fa parte di un piano a pagamento. Aprire e gestire i file nel tuo spazio gratuito resta gratis."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このツールは有料プランの機能です。無料のストレージ内のファイルを開いたり管理したりする操作は、引き続き無料です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 도구는 유료 요금제에 포함됩니다. 무료 저장 공간의 파일을 열고 관리하는 것은 계속 무료입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta ferramenta faz parte de um plano pago. Abrir e gerenciar os arquivos do seu armazenamento gratuito continua grátis."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工具属于付费方案。打开和管理免费存储中的文件仍然免费。"
+          }
+        }
+      }
+    },
+    "Paid plans are optional. Nothing you saved is deleted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenpflichtige Tarife sind optional. Nichts Gespeichertes wird gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los planes de pago son opcionales. No se elimina nada de lo que guardaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les formules payantes sont facultatives. Rien de ce que vous avez enregistré n’est supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I piani a pagamento sono facoltativi. Nulla di ciò che hai salvato viene eliminato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有料プランは任意です。保存したものは何も削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유료 요금제는 선택 사항입니다. 저장한 항목은 삭제되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os planos pagos são opcionais. Nada do que você salvou é apagado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付费方案为可选。你保存的内容不会被删除。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

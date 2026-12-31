@@ -553,6 +553,10 @@ public class ServeManager: ObservableObject {
     // MARK: - Auto-launch
 
     private func startAutoLaunchServes() async {
+        #if !os(tvOS)
+        // Starting on its own is automation.
+        guard FreeAccess.automationAllowed else { return }
+        #endif
         // FSKit test variant: do not auto-start serves (each one spawns an
         // rclone serve against a real remote and, on macOS, a mount plus a
         // 30s remount monitor). The variant's own App Group has no serve
@@ -679,6 +683,11 @@ public class ServeManager: ObservableObject {
         // remote is not served.
         if case .single(let name) = config.remoteSource, ESLockdown.isLocked(name) {
             instance.statusMessage = String(localized: "This storage is locked")
+            return
+        }
+        // Serving is a paid tool. Files and Finder do not come through here.
+        if !FreeAccess.allows(tool: .serving) {
+            instance.statusMessage = FreeAccess.Refusal(feature: .serving).errorDescription ?? ""
             return
         }
         #endif
@@ -995,6 +1004,16 @@ public class ServeManager: ObservableObject {
         for config in configurations {
             guard case .single(let name) = config.remoteSource,
                   instances[config.id]?.isRunning == true, ESLockdown.isLocked(name) else { continue }
+            await stopServe(configId: config.id)
+        }
+    }
+    #endif
+
+    #if !os(tvOS)
+    /// Stop the servers a plan's end takes away. Their settings are kept.
+    public func stopServesBeyondFreePlan() async {
+        guard FreeAccess.isFree else { return }
+        for config in configurations where instances[config.id]?.isRunning == true {
             await stopServe(configId: config.id)
         }
     }

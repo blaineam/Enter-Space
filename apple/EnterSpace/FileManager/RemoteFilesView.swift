@@ -1054,7 +1054,8 @@ struct RemoteFilesView: View {
     var body: some View {
         // Every way of opening a remote's files comes through here.
         RemoteLockdownGate(remote: remote, onClose: { isPresented = false }) {
-            unlockedBody
+            AnyView(unlockedBody)
+                .requiresLocation(remote, onClose: { isPresented = false })
         }
     }
 
@@ -1447,6 +1448,7 @@ struct RemoteFilesView: View {
                     isGenerating: $isGeneratingLink,
                     rcloneManager: rcloneManager
                 )
+                .requiresPlan(.tools)
             }
             .sheet(isPresented: $showingBulkRename) {
                 BulkRenameSheet(
@@ -1458,6 +1460,7 @@ struct RemoteFilesView: View {
                         performBulkRename(plan)
                     }
                 )
+                .requiresPlan(.tools)
             }
             .sheet(isPresented: $showingSecureDrop) {
                 if let file = secureDropFile {
@@ -1467,6 +1470,7 @@ struct RemoteFilesView: View {
                         sourceRemote: remote,
                         sourcePath: filePath
                     )
+                    .requiresPlan(.tools)
                 }
             }
             .sheet(isPresented: $showingTimePortal) {
@@ -1476,6 +1480,7 @@ struct RemoteFilesView: View {
                         ? (path.path == "/" ? "" : path.path)
                         : timePortalFolderPath
                 )
+                .requiresPlan(.tools)
             }
             .sheet(isPresented: $showingSpaceInspector) {
                 SpaceInspectorView(
@@ -1483,6 +1488,7 @@ struct RemoteFilesView: View {
                     initialPath: path.path == "/" ? "" : path.path,
                     isPresented: $showingSpaceInspector
                 )
+                .requiresPlan(.tools)
 #if os(macOS)
                 // Screenshot harness only: SpaceInspector's List reports an
                 // indeterminate ideal height, and in the shots build's
@@ -1497,9 +1503,11 @@ struct RemoteFilesView: View {
                     remote: remote,
                     path: path.path == "/" ? "" : String(path.path.drop(while: { $0 == "/" }))
                 )
+                .requiresPlan(.tools)
             }
             .sheet(item: $requestFilesTarget) { target in
                 RequestFilesView(target: target)
+                    .requiresPlan(.tools)
                     .environmentObject(rcloneManager)
             }
             .sheet(isPresented: $showingFileVersions) {
@@ -1513,6 +1521,7 @@ struct RemoteFilesView: View {
                         source: .remoteVersioning(remoteName: remote)
                     )
                     FileVersionTimelineView(file: version, remoteName: remote)
+                        .requiresPlan(.tools)
                         #if os(iOS)
                         .presentationDetents([.large])
                         .presentationDragIndicator(.visible)
@@ -2460,7 +2469,7 @@ struct RemoteFilesView: View {
             Button {
                 editingFile = file  // This triggers .sheet(item:)
             } label: {
-                Label("Edit Text", systemImage: "square.and.pencil")
+                Label(PlanText.paid(String(localized: "Edit Text")), systemImage: "square.and.pencil")
             }
         }
 
@@ -2557,7 +2566,7 @@ struct RemoteFilesView: View {
                     }
                 }
             } label: {
-                Label("Keep Offline", systemImage: "arrow.down.circle")
+                Label(PlanText.paid(String(localized: "Keep Offline")), systemImage: "arrow.down.circle")
             }
         }
 
@@ -2584,7 +2593,7 @@ struct RemoteFilesView: View {
                     // selection, instead of silently syncing everything.
                     watchSyncPromptTarget = WatchSyncPromptTarget(remote: remote, path: file.path, folderName: file.name)
                 } label: {
-                    Label("Sync to Watch", systemImage: "applewatch")
+                    Label(PlanText.paid(String(localized: "Sync to Watch")), systemImage: "applewatch")
                 }
             }
             #endif
@@ -2600,7 +2609,7 @@ struct RemoteFilesView: View {
                 Button {
                     presentRequestFiles(folderPath: file.path)
                 } label: {
-                    Label("Request Files Here…", systemImage: "square.and.arrow.down.on.square")
+                    Label(PlanText.paid(String(localized: "Request Files Here…")), systemImage: "square.and.arrow.down.on.square")
                 }
             }
 
@@ -2611,7 +2620,7 @@ struct RemoteFilesView: View {
                     timePortalFolderPath = folderPath.hasPrefix("/") ? String(folderPath.dropFirst()) : folderPath
                     showingTimePortal = true
                 } label: {
-                    Label("Time Portal", systemImage: "clock.arrow.circlepath")
+                    Label(PlanText.paid(String(localized: "Time Portal")), systemImage: "clock.arrow.circlepath")
                 }
             }
         }
@@ -2622,7 +2631,7 @@ struct RemoteFilesView: View {
                 selectedFileForVersions = file
                 showingFileVersions = true
             } label: {
-                Label("Time Portal", systemImage: "clock.arrow.circlepath")
+                Label(PlanText.paid(String(localized: "Time Portal")), systemImage: "clock.arrow.circlepath")
             }
         }
 
@@ -2644,7 +2653,7 @@ struct RemoteFilesView: View {
                 selectedLinkExpiration = "none"
                 showingPublicLinkDialog = true
             } label: {
-                Label("Share Public Link", systemImage: "link")
+                Label(PlanText.paid(String(localized: "Share Public Link")), systemImage: "link")
             }
         }
 
@@ -2653,7 +2662,7 @@ struct RemoteFilesView: View {
             secureDropFile = file
             showingSecureDrop = true
         } label: {
-            Label("Secure Drop", systemImage: "lock.shield.fill")
+            Label(PlanText.paid(String(localized: "Secure Drop")), systemImage: "lock.shield.fill")
         }
 
         Divider()
@@ -3208,7 +3217,7 @@ struct RemoteFilesView: View {
 
                         // Offer to open in editor
                         self.newlyCreatedFilePath = remoteFilePath
-                        self.showingOpenInEditorConfirmation = true
+                        self.showingOpenInEditorConfirmation = !PlanText.isFree
                     }
                 }
             }
@@ -3727,7 +3736,7 @@ struct RemoteFilesView: View {
                         Button {
                             showingBulkRename = true
                         } label: {
-                            Label("Rename All…", systemImage: "pencil.line")
+                            Label(PlanText.paid(String(localized: "Rename All…")), systemImage: "pencil.line")
                         }
                     }
                 }
@@ -3782,7 +3791,7 @@ struct RemoteFilesView: View {
                     print("🔘 Import Files button tapped (from main menu)")
                     showingFileImporter = true
                 } label: {
-                    Label("Import Files", systemImage: "square.and.arrow.down")
+                    Label(PlanText.paid(String(localized: "Import Files")), systemImage: "square.and.arrow.down")
                 }
 
                 if !filteredFiles.filter({ !$0.isDir && isRemoteMediaFile($0.name) }).isEmpty {
@@ -3801,7 +3810,7 @@ struct RemoteFilesView: View {
                         timePortalFolderPath = "" // Use current path
                         showingTimePortal = true
                     } label: {
-                        Label("Time Portal", systemImage: "clock.arrow.circlepath")
+                        Label(PlanText.paid(String(localized: "Time Portal")), systemImage: "clock.arrow.circlepath")
                     }
 
                     Divider()
@@ -3810,14 +3819,14 @@ struct RemoteFilesView: View {
                 Button {
                     showingSpaceInspector = true
                 } label: {
-                    Label("Inspect Space Usage", systemImage: "chart.pie")
+                    Label(PlanText.paid(String(localized: "Inspect Space Usage")), systemImage: "chart.pie")
                 }
 
                 // Doppel - Find duplicate files in this subtree (exact-match v1)
                 Button {
                     showingDoppel = true
                 } label: {
-                    Label("Find Duplicates with Doppel", systemImage: "doc.on.doc")
+                    Label(PlanText.paid(String(localized: "Find Duplicates with Doppel")), systemImage: "doc.on.doc")
                 }
 
                 // Ask someone to SEND files into the folder currently open.
@@ -3825,7 +3834,7 @@ struct RemoteFilesView: View {
                     Button {
                         presentRequestFiles(folderPath: path.path)
                     } label: {
-                        Label("Request Files Here…", systemImage: "square.and.arrow.down.on.square")
+                        Label(PlanText.paid(String(localized: "Request Files Here…")), systemImage: "square.and.arrow.down.on.square")
                     }
                 }
 
@@ -3950,7 +3959,7 @@ struct RemoteFilesView: View {
             Button { prepareRenameFile() } label: { Label("Rename", systemImage: "pencil") }
         }
         if selectedFiles.count > 1 {
-            Button { showingBulkRename = true } label: { Label("Rename All…", systemImage: "pencil.line") }
+            Button { showingBulkRename = true } label: { Label(PlanText.paid(String(localized: "Rename All…")), systemImage: "pencil.line") }
         }
         selectionScopeButtons
         Divider()
@@ -4119,12 +4128,28 @@ struct RemoteFilesView: View {
                 // Fall through to raw URL if download/render failed
             }
 
-            // Get the rclone RC URL
+            // Web pages in your storage open separately from the rest of the app.
+            if !file.isDir {
+                guard let pageURL = await PagePreview.url(remote: remote, filePath: file.path) else {
+                    return
+                }
+                await MainActor.run {
+                    #if os(macOS)
+                    InAppBrowserWindowManager.shared.open(url: pageURL, title: file.name)
+                    #elseif os(iOS)
+                    webViewURL = pageURL.absoluteString
+                    showingWebView = true
+                    #endif
+                }
+                return
+            }
+
+            // A folder opens as the RC server's own listing.
             let rcUrl = await Rclone.getInstance().getRcUrl()
 
-            // Construct the URL using the correct format: http://host:port/[remote:]/path/to/file
+            // Construct the URL using the correct format: http://host:port/[remote:]/path/to/folder/
             let pathWithTrailingSlash = file.path.hasPrefix("/") ? String(file.path.dropFirst()) : file.path
-            let finalPath = file.isDir ? (pathWithTrailingSlash.hasSuffix("/") ? pathWithTrailingSlash : pathWithTrailingSlash + "/") : pathWithTrailingSlash
+            let finalPath = pathWithTrailingSlash.hasSuffix("/") ? pathWithTrailingSlash : pathWithTrailingSlash + "/"
 
             guard var components = URLComponents(url: rcUrl, resolvingAgainstBaseURL: false) else {
                 print("Failed to get URL components")

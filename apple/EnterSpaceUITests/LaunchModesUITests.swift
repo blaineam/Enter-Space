@@ -33,19 +33,17 @@ final class LaunchModesUITests: ESUITestCase {
 
     func testPaywallShowsFeaturesAndRestore() {
         launch(nil, ["-UITestShowPaywall"])
-        XCTAssertTrue(text("Your files. Everywhere.").waitForExistence(timeout: 20))
-        for f in ["90+ Cloud Providers", "Scheduled Syncs", "Doppel Duplicates", "Space Inspector", "Time Portal"] {
-            XCTAssertTrue(text(f).exists, "feature '\(f)' missing from the paywall")
+        let headline = app.descendants(matching: .any)["SuiteShowcaseHeadline"].firstMatch
+        XCTAssertTrue(headline.waitForExistence(timeout: 20))
+        for f in ["Right inside Files and Finder", "Syncs that run themselves"] {
+            XCTAssertTrue(app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS %@", f)).firstMatch.exists,
+                          "feature '\(f)' missing from the paywall")
         }
-        XCTAssertTrue(button("Restore Purchases").exists)
-        // SwiftUI `Link`s: newer runtimes expose them as links, older ones as buttons.
-        XCTAssertTrue(app.descendants(matching: .any)["Privacy Policy"].exists)
-        XCTAssertTrue(app.descendants(matching: .any)["Terms of Use (EULA)"].exists)
+        for id in ["SuiteShowcaseRestore", "SuiteShowcaseTerms", "SuiteShowcasePrivacy"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.exists, id)
+        }
         XCTAssertFalse(app.buttons["storage.row.Home NAS"].exists, "the app must stay gated behind the paywall")
-        // Plans come from StoreKit; with none loaded the purchase button stays disabled.
-        if text("Loading plans...").exists {
-            XCTAssertFalse(button("Select a Plan").isEnabled)
-        }
     }
 
     func testBiometricLockCoversTheAppAfterBackgroundingAndUnlocks() {

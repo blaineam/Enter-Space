@@ -103,6 +103,11 @@ struct ScheduledSyncView: View {
     }
 
     var body: some View {
+        planContent.requiresPlan(.automation)
+    }
+
+    @ViewBuilder
+    private var planContent: some View {
         NavigationStack {
             List {
                 // Show empty state or syncs list

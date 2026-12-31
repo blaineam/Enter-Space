@@ -70,6 +70,7 @@ struct HelpView: View {
         case serveAccess     = "Serve & Remote Access"
         case security        = "Security & Privacy"
         case shortcuts       = "Shortcuts & Automation"
+        case plans           = "Plans & Refunds"
         case troubleshooting = "Troubleshooting"
         case legal           = "Terms & Licenses"
 
@@ -90,6 +91,7 @@ struct HelpView: View {
             case .serveAccess:     return "server.rack"
             case .security:        return "lock.shield.fill"
             case .shortcuts:       return "wand.and.stars"
+            case .plans:           return "creditcard.fill"
             case .troubleshooting: return "wrench.and.screwdriver.fill"
             case .legal:           return "doc.text.fill"
             }
@@ -394,6 +396,7 @@ struct HelpView: View {
                 case .serveAccess:     ServeAccessHelpView()
                 case .security:        SecurityView()
                 case .shortcuts:       ShortcutsHelpView()
+                case .plans:           PlansHelpView()
                 case .troubleshooting: TroubleshootingView()
                 case .legal:           LegalHelpView()
                 }
@@ -425,6 +428,7 @@ struct HelpView: View {
             case .serveAccess:     ServeAccessHelpView()
             case .security:        SecurityView()
             case .shortcuts:       ShortcutsHelpView()
+            case .plans:           PlansHelpView()
             case .troubleshooting: TroubleshootingView()
             case .legal:           LegalHelpView()
             }

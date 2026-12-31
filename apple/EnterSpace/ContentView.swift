@@ -538,7 +538,9 @@ struct ContentView: View {
     private static let headerGlyphSize: CGFloat = 12
     private static let headerGlyphFrame: CGFloat = 14
     private static let headerGlyphPadding: CGFloat = 6
+    private static let headerScreenCentreMinWidth: CGFloat = 0
 #else
+    private static let headerScreenCentreMinWidth: CGFloat = 430
     private static let headerGlyphSize: CGFloat = 17
     private static let headerGlyphFrame: CGFloat = 20
     private static let headerGlyphPadding: CGFloat = 10
@@ -546,6 +548,16 @@ struct ContentView: View {
 
     var nav: some View {
         GeometryReader { geometry in
+        #if os(iOS)
+        // A narrow iPad window: its controls push the left buttons in, leaving no room for the words.
+        let showsBrandWords = geometry.containerCornerInsets.topLeading.width == 0 || geometry.size.width >= 450
+        #else
+        let showsBrandWords = true
+        #endif
+        // The plans button makes the right side wider than the left. On a phone,
+        // centre the title between the two groups.
+        let titleShift: CGFloat = showsBrandWords && !AppPlansButton.isHiddenForCapture
+            && geometry.size.width < Self.headerScreenCentreMinWidth ? 50 : 0
         // The ZStack's three overlays each use `.frame(maxWidth: .infinity)`
         // to pin the title to the CENTER and the glyph clusters to the
         // edges. Inside a GeometryReader the child is positioned top-LEADING
@@ -617,7 +629,9 @@ struct ContentView: View {
                     // Brand words use dedicated keys (not "Enter", which means
                     // "type/input" in other languages). Locales may translate
                     // to e.g. 进入 + 空间 while English stays Enter + Space.
-                    Text(verbatim: NSLocalizedString("Enter Space brand first", tableName: "Localizable", bundle: .main, value: "Enter", comment: "Brand first word")).font(.system(size: 16))
+                    if showsBrandWords {
+                        Text(verbatim: NSLocalizedString("Enter Space brand first", tableName: "Localizable", bundle: .main, value: "Enter", comment: "Brand first word")).font(.system(size: 16))
+                    }
                     Image("Logo")
                         .resizable()
                         .aspectRatio(contentMode: .fit)
@@ -631,11 +645,19 @@ struct ContentView: View {
                                 await rcloneManager.restartServer()
                             }
                         }
-                    Text(verbatim: NSLocalizedString("Enter Space brand second", tableName: "Localizable", bundle: .main, value: "Space", comment: "Brand second word")).font(.system(size: 16))
-                }.padding(.horizontal, 8).frame(maxWidth: .infinity, alignment: .center)
+                    if showsBrandWords {
+                        Text(verbatim: NSLocalizedString("Enter Space brand second", tableName: "Localizable", bundle: .main, value: "Space", comment: "Brand second word")).font(.system(size: 16))
+                    }
+                }.padding(.horizontal, 8)
+                    .padding(.trailing, titleShift)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 // TOP-RIGHT: Help (?) and Settings (cog) glass circle buttons.
                 HStack(spacing: 6) {
                     Spacer()
+                    #if os(iOS)
+                    // Words only where the header has room for them.
+                    HeaderPlansButton(compact: geometry.size.width < 700)
+                    #endif
                     Button(action: { openHelp() }) {
                         Image(systemName: "questionmark")
                             .font(.system(size: Self.headerGlyphSize, weight: .semibold))
@@ -941,7 +963,7 @@ struct ContentView: View {
                 Button {
                     versioningSheetTarget = VersioningSettingsTarget(remoteName: remote.name ?? "")
                 } label: {
-                    Label("Versioning Settings", systemImage: "clock.arrow.circlepath")
+                    Label(PlanText.paid(String(localized: "Versioning Settings")), systemImage: "clock.arrow.circlepath")
                 }
                 .accessibilityIdentifier("remote.versioning")
 
@@ -1140,7 +1162,7 @@ struct ContentView: View {
                         activateApp()
                     }
                 } label: {
-                    Label("Versioning Settings", systemImage: "clock.arrow.circlepath")
+                    Label(PlanText.paid(String(localized: "Versioning Settings")), systemImage: "clock.arrow.circlepath")
                 }
 
 
@@ -1559,7 +1581,7 @@ struct ContentView: View {
                     activateApp()
 #endif
                 } label: {
-                    Label("Versioning Settings", systemImage: "clock.arrow.circlepath")
+                    Label(PlanText.paid(String(localized: "Versioning Settings")), systemImage: "clock.arrow.circlepath")
                 }
             }
 
@@ -1849,7 +1871,7 @@ struct ContentView: View {
                     HStack {
                         Image(systemName: "clock.arrow.circlepath")
                             .foregroundColor(.accentColor)
-                        Text("Scheduled Syncs")
+                        Text(verbatim: PlanText.paid(String(localized: "Scheduled Syncs")))
                             .foregroundColor(.primary)
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -2140,6 +2162,8 @@ struct ContentView: View {
             // usage-bar settings, instead of an always-shown quick toggle. The
             // list mirrors the chosen mode into `storageSortMode` and re-sorts
             // live via the `.storageSortModeChanged` observer below.
+            FreePlanRow()
+
             Section {
                 ForEach(sortedStorageItems()) { item in
                     switch item {
@@ -2155,6 +2179,7 @@ struct ContentView: View {
         }
         // Missing remotes, above the list: an empty banner takes no row.
         .safeAreaInset(edge: .top, spacing: 0) { RecoverRemotesBanner() }
+        .safeAreaInset(edge: .top, spacing: 0) { TrialEndingBanner() }
         .refreshable {
             withAnimation(.easeInOut(duration: 0.6)) {
                 logoRotation += 360
@@ -2216,7 +2241,7 @@ struct ContentView: View {
                     Image(systemName: "clock.arrow.circlepath")
                         .foregroundColor(.blue)
                         .font(.title2)
-                    Text("Scheduled Syncs")
+                    Text(verbatim: PlanText.paid(String(localized: "Scheduled Syncs")))
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption)
@@ -2335,7 +2360,7 @@ struct ContentView: View {
                     Image(systemName: "clock.arrow.circlepath")
                         .foregroundColor(.blue)
                         .font(.title2)
-                    Text("Scheduled Syncs")
+                    Text(verbatim: PlanText.paid(String(localized: "Scheduled Syncs")))
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption)
@@ -2499,6 +2524,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .glassEffect(.regular, in: .capsule)
                 Spacer()
+                HeaderPlansButton()
             }
             .padding(.horizontal, 8)
             .padding(.bottom, 8)
@@ -2838,6 +2864,11 @@ struct ContentView: View {
                 // bottom bar next to Quit App.
 
                 RecoverRemotesBanner()
+                TrialEndingBanner()
+
+                FreePlanRow()
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 6)
 
                 ForEach(sortedStorageItems()) { item in
                     switch item {
@@ -2879,8 +2910,8 @@ struct ContentView: View {
 
                 Spacer()
 
-                // Subscription management
-                if SubscriptionManager.shared.status.isUnlocked {
+                // Plans and subscription management
+                if SubscriptionManager.shared.status != .loading {
                     Button(action: {
                         openPaywallWindow()
                     }) {
@@ -2892,7 +2923,8 @@ struct ContentView: View {
                             // standing out as the only blue glyph.
                             Image(systemName: "creditcard")
                                 .frame(width: 28)
-                            Text("Subscription Details")
+                            Text(SubscriptionManager.shared.status.isUnlocked
+                                 ? LocalizedStringKey("Subscription Details") : LocalizedStringKey("Paid Plans"))
                             Spacer()
                         }
                         .contentShape(Rectangle())
@@ -2902,6 +2934,11 @@ struct ContentView: View {
                     .buttonStyle(.plain)
 
                     Divider().padding(.leading, 44)
+                }
+
+                SuitePlansMenuRow {
+                    openWindow(id: PaywallView.suiteWindowID)
+                    activateApp()
                 }
 
                 // (Quit App moved to the bottom of the main content area so it's
@@ -3078,7 +3115,7 @@ struct ContentView: View {
                 activateApp()
             }) {
                 HStack {
-                    Text("Scheduled Syncs")
+                    Text(verbatim: PlanText.paid(String(localized: "Scheduled Syncs")))
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption)
@@ -3375,6 +3412,7 @@ struct ContentView: View {
                     model: backupWizardModel,
                     initialStep: pendingWizardResumeStep ?? backupWizardModel.step
                 )
+                .requiresPlan(.automation)
                 .environmentObject(rcloneManager)
             }
             #endif
@@ -3532,6 +3570,7 @@ struct ContentView: View {
             }
             .sheet(item: $versioningSheetTarget) { target in
                 RemoteVersioningView(remoteName: target.remoteName)
+                    .requiresPlan(.tools)
             }
 #endif
 #if os(iOS)
@@ -3889,6 +3928,7 @@ struct ContentView: View {
             }
             .sheet(item: $fpeRequestFilesTarget) { target in
                 RequestFilesView(target: target)
+                    .requiresPlan(.tools)
                     .environmentObject(rcloneManager)
             }
             // Raised when a remote is switched to FSKit (POSIX)/Both while the
@@ -4020,7 +4060,7 @@ struct ContentView: View {
             ) {
                 // Show Code Editor option for text/code files (not media or folders)
                 if !isMediaFile(fpeActionFileName) && !fpeActionRemotePath.hasSuffix("/") {
-                    Button("Open in Code Editor") {
+                    Button(PlanText.paid(String(localized: "Open in Code Editor"))) {
                         handleFPEActionCodeEditor()
                     }
                 }
@@ -4033,7 +4073,7 @@ struct ContentView: View {
                 }
 
                 // Public Link is always available
-                Button("Generate Public Link") {
+                Button(PlanText.paid(String(localized: "Generate Public Link"))) {
                     handleFPEActionPublicLink()
                 }
 
@@ -4102,6 +4142,7 @@ struct ContentView: View {
             // single flow — no manual save-to-remote step first.
             .sheet(item: $shareEntrySecureDropTarget) { target in
                 SecureDropView(localURL: target.url, isDirectory: target.isDirectory)
+                    .requiresPlan(.tools)
                     .environmentObject(rcloneManager)
             }
             // Browse a shared folder so the user can pick file(s) to
@@ -6469,6 +6510,8 @@ final class FSKitMountManager: ObservableObject {
             // still waiting to upload: taking it out earlier would give up on
             // a save the volume already accepted.
             if ESLockdown.isLocked(name), !hasPendingUploads(name) { return false }
+            // Without a plan the volume holds the one free location.
+            if FreeAccess.isLocked(name), !hasPendingUploads(name) { return false }
             // The provider icon is the master switch: off means the remote does
             // not surface as a filesystem at all, whatever its integration mode
             // says. Without this the icon only ever governed the File Provider,

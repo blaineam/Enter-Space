@@ -18,6 +18,7 @@ struct RunScheduledSyncIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try IntentPlan.require()
         let manager = ScheduledSyncManager.shared
 
         // If no sync provided, list available syncs

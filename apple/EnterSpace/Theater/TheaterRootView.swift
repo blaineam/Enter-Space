@@ -62,6 +62,11 @@ struct TheaterRootView: View {
     }
 
     var body: some View {
+        planContent.requiresPlan(.theater)
+    }
+
+    @ViewBuilder
+    private var planContent: some View {
         MediaLibraryLockdownGate(kind: .theater) {
             unlockedBody
         }

@@ -37,6 +37,7 @@ struct OpenInPreviewIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try IntentPlan.require()
         if let file {
             SpotlightIndexManager.navigate(toRemote: file.remote, path: file.path)
             return .result(dialog: "Opening \(file.name) in Enter Space.")
@@ -76,6 +77,7 @@ struct AddLocalBookmarkIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try IntentPlan.require()
         guard let url = folder.fileURL else {
             throw EnterSpaceIntentError.message(
                 "That folder can't be accessed. Pick a folder from Files (or Finder on Mac).")

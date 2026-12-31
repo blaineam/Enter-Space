@@ -902,6 +902,9 @@ public final class BackupVerificationRunner: ObservableObject {
     /// spending egress drilling a backup the user turned off would be a bug the
     /// user pays for.
     public func runDueDrills(limitedTo syncIDs: [UUID]? = nil, budget: VerificationBudget = .default) async {
+        #if !os(tvOS)
+        guard FreeAccess.automationAllowed else { return }
+        #endif
         guard !isRunning else { return }
         guard let catalog = BackupCatalog.shared else { return }
 

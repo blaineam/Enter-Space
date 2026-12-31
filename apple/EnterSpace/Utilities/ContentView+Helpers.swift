@@ -116,6 +116,8 @@ extension ContentView {
 #endif
 
     func openWebGUI() {
+        // The web interface reaches every location at once.
+        guard FreeAccess.require(.webInterface) else { return }
 #if os(iOS)
         // Save current credentials to iCloud Keychain before opening web view
         if !webUsername.isEmpty && !webPassword.isEmpty {

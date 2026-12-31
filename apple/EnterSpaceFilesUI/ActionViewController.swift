@@ -127,6 +127,18 @@ class ActionViewController: FPUIActionExtensionViewController {
 
         let name = fileName ?? URL(fileURLWithPath: path).lastPathComponent
 
+        // Time Portal and public links are paid tools; an earlier version of
+        // one file (Version History) is not.
+        let action = currentActionIdentifier?.components(separatedBy: ".").last ?? ""
+        if let tool = FreeTierRules.tool(forAction: action), !FreeAccess.allows(tool: tool) {
+            await MainActor.run {
+                embedSwiftUIView(PaidActionView { [weak self] in
+                    self?.extensionContext.completeRequest()
+                })
+            }
+            return
+        }
+
         // Route to appropriate UI based on action
         let isTimePortalAction = currentActionIdentifier?.contains("TimePortal") ?? false
 
@@ -356,6 +368,32 @@ class ActionViewController: FPUIActionExtensionViewController {
             }
         )
         embedSwiftUIView(errorView)
+    }
+}
+
+// MARK: - Paid actions
+
+/// What a paid File Provider action shows without a plan.
+struct PaidActionView: View {
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "lock.fill")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            Text("Paid Feature")
+                .font(.title2.weight(.semibold))
+            Text("This tool is part of a paid plan. Opening and managing the files in your free storage stays free.")
+                .multilineTextAlignment(.center)
+            Text("Paid plans are optional. Nothing you saved is deleted.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Done", action: onDone)
+                .buttonStyle(.borderedProminent)
+        }
+        .padding(28)
     }
 }
 

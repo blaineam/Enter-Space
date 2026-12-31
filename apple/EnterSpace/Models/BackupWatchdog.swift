@@ -692,6 +692,8 @@ final class BackupWatchdog: ObservableObject {
     /// Recompute against live state and publish. Called on launch, on
     /// foreground, after every run, and from the periodic timer.
     func refresh() async {
+        // Nothing is scheduled without a plan, so nothing is overdue.
+        guard FreeAccess.automationAllowed else { return }
         let syncs = ScheduledSyncManager.shared.scheduledSyncs
 
         // The catalog is a local SQLite read of at most `runHistoryLimit` rows

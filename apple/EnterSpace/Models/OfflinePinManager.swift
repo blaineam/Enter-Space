@@ -264,6 +264,11 @@ final class OfflinePinManager: ObservableObject {
 
     @discardableResult
     func pin(remote: String, path: String, wifiOnly: Bool = true) -> OfflinePin? {
+        // Keeping a folder mirrored is automation. Already mirrored files stay readable.
+        guard FreeAccess.require(.automation) else {
+            lastPinError = FreeAccess.Refusal(feature: .automation).errorDescription
+            return nil
+        }
         let normalized = OfflinePin.normalize(path)
         Self.tapLogger.notice("➡️ pin() entry remote=\(LogRedaction.text(remote), privacy: .public) path=\(LogRedaction.text(normalized), privacy: .public) wifiOnly=\(wifiOnly)")
         lastPinError = nil
@@ -501,6 +506,10 @@ final class OfflinePinManager: ObservableObject {
 
     /// Manual "Sync Now" or pin-creation initial sync.
     func syncNow(pinId: UUID, manual: Bool = false) async {
+        guard FreeAccess.automationAllowed else {
+            if manual { FreeAccess.requestPaid(.automation) }
+            return
+        }
         Self.tapLogger.notice("➡️ syncNow() entry pinId=\(LogRedaction.text(pinId), privacy: .public) manual=\(manual)")
         guard let pin = pins.first(where: { $0.id == pinId }) else {
             Self.tapLogger.error("❌ syncNow() no pin found for id — aborting (pin removed mid-flight?)")
@@ -512,6 +521,7 @@ final class OfflinePinManager: ObservableObject {
     /// Refresh every pin (foreground, BG task, timer). Skips are quiet:
     /// paused or cellular-with-wifiOnly pins keep their previous status.
     func syncAllPins(trigger: String) async {
+        guard FreeAccess.automationAllowed else { return }
         guard !globalPauseEnabled else {
             Self.logger.info("⏸️ Offline sync paused — skipping refresh (\(LogRedaction.text(trigger), privacy: .public))")
             return

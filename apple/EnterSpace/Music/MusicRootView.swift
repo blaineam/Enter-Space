@@ -59,6 +59,11 @@ struct MusicRootView: View {
     private var section: Section { Section(rawValue: sectionRaw) ?? .albums }
 
     var body: some View {
+        planContent.requiresPlan(.music)
+    }
+
+    @ViewBuilder
+    private var planContent: some View {
         MediaLibraryLockdownGate(kind: .music, onClose: onDone) {
             unlockedBody
         }

@@ -277,6 +277,7 @@ enum ShareEntryDispatcher {
                 sourceRemote: nil,
                 sourcePath: sync.sourcePath
             )
+            .requiresPlan(.tools, onClose: { NSApp.keyWindow?.performClose(nil) })
             .frame(minWidth: 600, minHeight: 500)
 
             let hostingController = NSHostingController(rootView: portalView)
@@ -323,6 +324,8 @@ enum ShareEntryDispatcher {
     /// Paste" hint banner. Reuses the existing remote files paste flow
     /// rather than building a separate destination picker.
     private static func primeClipboardForSaveToRemote(items: [(url: URL, isDirectory: Bool)]) {
+        // Sending to a location is a copy job.
+        guard FreeAccess.require(.copying) else { return }
         dispatchLogger.info("primeClipboardForSaveToRemote: \(items.count) item(s)")
         let stubs = items.map { item in
             RemoteFile(
@@ -366,6 +369,8 @@ enum ShareEntryDispatcher {
     /// the upload finishes) is a follow-up; this just wires the entry
     /// point so the share-sheet button works today.
     private static func presentSecureDropForLocal(localURL: URL, isDirectory: Bool) {
+        // Sending to a location is a copy job.
+        guard FreeAccess.require(.copying) else { return }
         dispatchLogger.info("presentSecureDropForLocal: \(LogRedaction.name(localURL.path), privacy: .public)")
         #if os(macOS)
         // Mac: open the dedicated Secure Drop window directly. The

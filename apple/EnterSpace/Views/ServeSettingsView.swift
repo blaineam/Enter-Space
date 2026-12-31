@@ -35,7 +35,18 @@ struct ServeSettingsSectionContent: View {
     let openWebGUI: () -> Void
     let openSSLCertificateWindow: (() -> Void)?
 
+    @ObservedObject private var subscriptionManager = SubscriptionManager.shared
+
     var body: some View {
+        // Serving and the web interface are paid. Saved serves are kept.
+        if subscriptionManager.status == .notSubscribed && !EnterSpaceScreenshotMode.isActive {
+            PaidSectionNotice(feature: .serving)
+        } else {
+            settings
+        }
+    }
+
+    private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Web Access subsection (RC API credentials + HTTPS)
             webAccessSubsection

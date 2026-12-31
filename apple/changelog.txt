@@ -1,76 +1,71 @@
-Unreleased  [iOS]  Dragging files and folders into a remote
---------------------
-  Fixed: on iPhone and iPad, a file or folder dropped onto a remote (or onto
-  App Documents) could be ignored without any message, when the app dragged
-  from handed over its address rather than its contents. A dropped file also
-  keeps its extension now.
-
-Unreleased  [iOS, macOS, tvOS]  Theater Continue Watching for TV shows
---------------------
-  A show now stays on Continue Watching between episodes: it continues from
-  the episode watched last, or the one after it once that one is finished,
-  wherever in the show you started. Before, it dropped off the shelf when an
-  episode ended and the show page offered the first episode not yet watched.
-  Rewatching a watched movie or episode brings it back after a minute.
-  Apple TV: a Continue Watching card now plays from that spot (press and hold
-  for details), names the episode, and the show page opens on its season.
-
-Unreleased  [tvOS]  Theater, saved remotes and legal screens
---------------------
-  Apple TV: a video or song that can't play now says why, with Try Again and
-  Close, instead of leaving a black screen (Theater, Files and Photos). A slow
-  start shows "Still loading…" and is only given up after 75 seconds with no
-  data at all. Theater also says at once when the secure local server isn't
-  running, and closing or skipping while an item loads now stops that load.
-  Apple TV: a Theater scan that fails now says which folder failed, why, and
-  what to do, instead of saying your library is empty. Titles from that folder
-  stay, and your other folders are still scanned.
-  Apple TV: Theater keeps its library, watch history and episode layouts in
-  cache files instead of app settings, which tvOS limits to about 1 MB.
-  Apple TV: saved remotes are protected. A missing config file is rebuilt from
-  the stored copies, an empty answer from rclone reloads instead of showing no
-  remotes, and a write with no remotes is refused (deleting your last remote
-  still works). Sync from iCloud now always reloads.
-  Apple TV: switching Apple TV users also removes the previous user's server
-  config, Theater files and music index. Recent watch history survives a cache
-  purge.
-  Apple TV: an encrypted config with no readable password now says so when
-  opening files directly.
-  Apple TV: posters, certificates, libraries and the photo index are now saved
-  where a real Apple TV allows it (the app's own cache folder), so artwork
-  appears, the local server starts securely and nothing is wiped on every
-  launch.
-  Apple TV: it no longer replaces or deletes a published photo, theater or
-  music index, folder list, mirror setting or iCloud key with less than what is
-  there. An item it knows less about (no match, date, place, rating, album or
-  playlist song) counts as less, and its play counts are added to the published
-  ones, never written over them.
-  Apple TV: folder changes made while iCloud is slow are applied one at a time,
-  so adding two folders no longer drops one.
-  Apple TV: Theater makes at most two video frame posters at a time and stops
-  the ones you scroll past.
-  Apple TV: Terms of Use and Open source licenses have a solid background, and
-  Terms of Use can be opened from the subscription screen.
-  Apple TV: the log records remote counts and storage sizes at launch (never
-  names or contents) to help diagnose problems.
-
-Unreleased  [iOS · macOS · tvOS · watchOS]  Free-tier rules (groundwork, not wired in yet)
---------------------
-  Groundwork for a free tier (owner decision 2026-12-14): one storage account is
-  free, with any number of encryption and alias layers on it, basic Files access
-  to it and up to two saved manual copy/sync/move tasks, each run by hand at most once a day. A second account, the macOS Finder
-  volume, versioned backups and everything that runs by itself are paid and
-  optional; the free account can be changed once a day; reading, downloading and restoring your own data stays free, and
-  encryption is never gated. This build adds only the tested rules
-  (EnterSpaceShared/FreeTierRules.swift); the app does not use them yet, so
-  nothing changes for anyone. When a subscription is not renewed, one storage account
-  stays usable (the first one unless chosen, changeable once a day), the others are
-  hidden and remembered, and a banner says so; renewing brings them back. The backup
-  wizard and versioned backups are paid. Purchases, grandfathered owners and Miller Suite
-  members keep every feature.
-
 Enter Space - Changelog
 =======================
+
+7.13.0 (1281)  [iOS · macOS · tvOS]: everything since 7.12.3 below.
+
+Unreleased  [iOS · macOS]  Clearer plans and trial
+--------------------
+  New: the plans screen shows the day of the first payment and the price before
+  you start a free trial. New: a reminder two days before a free trial ends.
+  New: Plans & Refunds in Help, to cancel a plan or ask Apple for a refund.
+  Improved: a clearer first tour, which without a plan ends on the free
+  location. The Mac plans window is not brought back at launch.
+
+Unreleased  [iOS · macOS · tvOS]  Plans button on the main screen
+--------------------
+  The plans are one tap from the main screen. The button is a gem in the app's
+  accent colour on the free plan, still during playback and transfers, and a
+  small quiet outline in the same place once a plan is active.
+
+Unreleased  [iOS · macOS]  Silent videos
+--------------------
+  A video without sound is no longer reported as having it on a busy device.
+
+Unreleased  [iOS · macOS]  Web pages
+--------------------
+  Web pages in your storage open separately from the rest of the app.
+
+Unreleased  [iOS · macOS]  New plans screen
+--------------------
+  The plans screen is now a picture of what each paid feature does, with the
+  price, renewal terms, Restore and the legal links always in view. The Miller
+  Suite and Ultimate plans are on the same screen, and what you already own is
+  not offered again. The free trial is only mentioned to someone who can still
+  have it. Apple TV keeps its own plans screen.
+
+Unreleased  [iOS · macOS]  Use one location without a plan
+--------------------
+  Enter Space now opens without a plan. One location (its encryption layers
+  included) is free to browse, open and use in Files or Finder, and can be
+  changed once a day. Opening and previewing files, the media gallery and
+  managing your files stay free. Copying and moving between locations,
+  scheduled syncs, backups, offline folders, saved tasks, Shortcuts, the web
+  interface, Apple Watch sync, Theater, Music and Photos are part of a paid
+  plan, which is optional. So are the tools, in the free location too: the
+  duplicate finder, Space Inspector, the editor and git, Time Portal and
+  versioning settings, public links, Secure Drop, file requests, serving,
+  batch rename and merging split iCloud backups. They are marked "Paid".
+  Without a plan, saved serves and file requests are kept but do not run.
+  When a plan or trial ends you choose which location stays open;
+  the others are locked, and nothing is deleted. Plans you already have, and
+  grandfathered and Miller Suite access, unlock everything as before. People who
+  bought Enter Space before it had plans keep everything.
+
+Unreleased  [tvOS]  One remote without a plan
+--------------------
+  Apple TV: without a plan you can now add one remote, or pick one you
+  already have, and browse and play its files. Encryption layers on it are
+  included. Other remotes stay saved, locked and unchanged, and the free one
+  can be changed once a day. Theater, Photos, Music, search and settings
+  still need a plan. Nothing changes with a plan.
+
+Unreleased  [iOS · macOS · tvOS]  Miller Suite
+--------------------
+  A Miller Suite or Ultimate plan now unlocks Enter Space, whether it was bought
+  here or in another Suite app. On iPhone, iPad and Mac the new "Miller Suite
+  Plans" screen opens from the paywall and from Settings once the App Store
+  offers the plans. Apple TV honours a plan and shows it, but sells nothing new. Enter Space's
+  own monthly, yearly and lifetime purchases are unchanged.
 
 7.12.3 (1280)  [iOS · macOS · tvOS]: everything since 7.11.2 / 7.12.0 below.
 

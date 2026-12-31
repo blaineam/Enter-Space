@@ -749,22 +749,4 @@ final class FileProviderLogicTests: XCTestCase {
         b.recordSuccess("k")
         XCTAssertTrue(b.shouldAttempt("k", now: t))
     }
-
-    func testSubscriptionGateAllowsAFlickerButBlocksARealLapse() {
-        let now = Date(timeIntervalSince1970: 1_000_000)
-        XCTAssertTrue(L.subscriptionGateAllows(flag: true, lastActive: nil, now: now))
-        // Flag briefly false/absent right after the app confirmed access: keep serving.
-        XCTAssertTrue(L.subscriptionGateAllows(flag: false, lastActive: now.addingTimeInterval(-60), now: now))
-        XCTAssertTrue(L.subscriptionGateAllows(flag: nil, lastActive: now.addingTimeInterval(-3600), now: now))
-        // Never confirmed, or confirmed longer than the grace ago: block.
-        XCTAssertFalse(L.subscriptionGateAllows(flag: false, lastActive: nil, now: now))
-        XCTAssertFalse(L.subscriptionGateAllows(flag: nil, lastActive: nil, now: now))
-        XCTAssertFalse(L.subscriptionGateAllows(flag: false, lastActive: now.addingTimeInterval(-L.subscriptionGateGrace - 1), now: now))
-        // A timestamp from the future (clock change) never grants access.
-        XCTAssertFalse(L.subscriptionGateAllows(flag: false, lastActive: now.addingTimeInterval(120), now: now))
-    }
-
-    func testTheGateReadsTheKeyTheSubscriptionManagerWrites() {
-        XCTAssertEqual(L.subscriptionLastActiveKey, SubscriptionRules.lastActiveKey)
-    }
 }

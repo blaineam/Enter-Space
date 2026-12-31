@@ -197,6 +197,7 @@ struct GetSettingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        try IntentPlan.require()
         guard let definition = EnterSpaceSettingsCatalog.definition(for: setting.id),
               !EnterSpaceSettingsCatalog.isSecretKey(definition.id) else {
             throw EnterSpaceIntentError.message("That setting isn't readable from Shortcuts.")
@@ -229,6 +230,7 @@ struct SetSettingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        try IntentPlan.require()
         guard let definition = EnterSpaceSettingsCatalog.definition(for: setting.id),
               !EnterSpaceSettingsCatalog.isSecretKey(definition.id) else {
             throw EnterSpaceIntentError.message("That setting can't be changed from Shortcuts.")

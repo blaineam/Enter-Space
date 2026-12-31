@@ -966,7 +966,7 @@ class Rclone: @unchecked Sendable {
     /// it changes, so this takes effect at once and interrupts no transfer.
     public func applyWebAccessPolicy() {
         let path = htpasswdPath().path
-        if ESLockdown.anyLocked {
+        if ESLockdown.anyLocked || FreeAccess.isFree {
             guard let contents = try? String(contentsOfFile: path, encoding: .utf8) else { return }
             let own = RemoteLockdownState.htpasswd(contents, keepingOnly: defaultUser)
             guard own != contents else { return }
@@ -1873,6 +1873,12 @@ class Rclone: @unchecked Sendable {
             }
             return
         }
+        #if !os(tvOS)
+        if let refusal = FreeAccess.refusal(endpoint: queryString, json: jsonData) {
+            DispatchQueue.main.async { completion(nil, refusal) }
+            return
+        }
+        #endif
         Task(priority: priority) { [weak self] in
             guard let self = self else {
                 completion(nil, NSError(domain: "Rclone", code: -1, userInfo: [NSLocalizedDescriptionKey: "Rclone instance deallocated"]))
@@ -2046,6 +2052,12 @@ class Rclone: @unchecked Sendable {
         timeout: TimeInterval,
         completion: @escaping (String?, Error?) -> Void
     ) {
+        #if !os(tvOS)
+        if let refusal = FreeAccess.refusal(endpoint: queryString) {
+            completion(nil, refusal)
+            return
+        }
+        #endif
         Task { [weak self] in
             guard let self = self else {
                 completion(nil, NSError(domain: "Rclone", code: -1, userInfo: [NSLocalizedDescriptionKey: "Rclone instance deallocated"]))
@@ -2102,6 +2114,12 @@ class Rclone: @unchecked Sendable {
         progress: Progress,
         completion: @escaping (T?, Error?) -> Void
     ) where T: Decodable & Sendable {
+        #if !os(tvOS)
+        if let refusal = FreeAccess.refusal(endpoint: queryString) {
+            completion(nil, refusal)
+            return
+        }
+        #endif
         // Capture type outside concurrent context to avoid Sendable warning
         let responseType = decodeAs
 
@@ -4164,7 +4182,7 @@ class Rclone: @unchecked Sendable {
         #if os(tvOS)
         let storageIsLocked = false
         #else
-        let storageIsLocked = ESLockdown.anyLocked
+        let storageIsLocked = ESLockdown.anyLocked || FreeAccess.isFree
         if !self.useFP { applyWebAccessPolicy() }
         #endif
         let externalEnabled = SharedData.enableExternalHTTPS && !self.useFP && !storageIsLocked

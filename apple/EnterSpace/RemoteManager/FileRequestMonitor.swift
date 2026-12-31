@@ -177,6 +177,13 @@ final class FileRequestMonitor: ObservableObject {
 
     func startIfNeeded() {
         pruneExpired()
+        // File requests are a paid tool. Without a plan nothing is received or
+        // processed; the requests and what was uploaded to them are kept.
+        guard FreeAccess.automationAllowed else {
+            stop()
+            P2PFileRequestHost.shared.sync([])
+            return
+        }
         P2PFileRequestHost.shared.sync(requests)
         guard !requests.isEmpty else { stop(); return }
         guard timer == nil else { return }
@@ -211,7 +218,7 @@ final class FileRequestMonitor: ObservableObject {
         if let data = try? JSONEncoder().encode(requests) {
             UserDefaults.appGroup.set(data, forKey: Self.storageKey)
         }
-        P2PFileRequestHost.shared.sync(requests)
+        P2PFileRequestHost.shared.sync(FreeAccess.automationAllowed ? requests : [])
     }
 
     /// Called by P2PFileRequestHost after a sender's batch has fully landed
@@ -226,7 +233,7 @@ final class FileRequestMonitor: ObservableObject {
     // MARK: - Polling
 
     func pollOnce() async {
-        guard !polling else { return }
+        guard FreeAccess.automationAllowed, !polling else { return }
         polling = true
         defer { polling = false }
         pruneExpired()

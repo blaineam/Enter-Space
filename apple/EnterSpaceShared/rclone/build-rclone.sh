@@ -170,6 +170,7 @@ PYEOF
     echo "Copying custom functions to gomobile directory for FULL build..."
     # rclone.go already has package rclone, just need to strip the build tag
     grep -v '//go:build' "$SCRIPT_DIR/rclone.go" | grep -v '// +build' > ./librclone/gomobile/rclone_direct.go
+    grep -v '//go:build' "$SCRIPT_DIR/preview.go" | grep -v '// +build' > ./librclone/gomobile/preview_direct.go
 
     echo "Building FULL rclone.xcframework (with RC server + direct functions + tvOS)..."
     # Mac Catalyst is not used (SUPPORTS_MACCATALYST = NO) — omit maccatalyst targets.
@@ -182,7 +183,7 @@ PYEOF
     kill $KEEPALIVE_PID 2>/dev/null; wait $KEEPALIVE_PID 2>/dev/null
 
     # Clean up copied files from gomobile directory
-    rm -f ./librclone/gomobile/rclone_direct.go
+    rm -f ./librclone/gomobile/rclone_direct.go ./librclone/gomobile/preview_direct.go
 
     if [ $FULL_BUILD_RESULT -ne 0 ]; then
         echo "❌ Full build failed!"

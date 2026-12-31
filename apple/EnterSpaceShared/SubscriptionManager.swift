@@ -12,6 +12,11 @@ import Foundation
 import StoreKit
 import Combine
 import CryptoKit
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 // MARK: - Product Identifiers
 
@@ -66,8 +71,8 @@ enum SubscriptionRules {
     }
 
     /// App-group key holding when the app last confirmed access, read by the Files
-    /// extension's gate. FileProviderLogic.subscriptionLastActiveKey must match (a test
-    /// asserts it): FileProviderLogic is not compiled for tvOS, so it can't be shared.
+    /// extensions through `FreeAccess`. FreeAccess.lastActiveKey must match (a test
+    /// asserts it): FreeAccess is not compiled for tvOS, so it can't be shared.
     static let lastActiveKey = "EnterSpace_SubscriptionLastActiveAt"
 
     /// Whether a verified current entitlement unlocks the app: one of our
@@ -76,6 +81,18 @@ enum SubscriptionRules {
         guard subscriptionProductIDs.contains(productID) else { return false }
         guard let expirationDate else { return true }
         return expirationDate > now
+    }
+
+    /// Which of the current entitlements counts. StoreKit lists them in no set
+    /// order: Lifetime wins over a subscription bought before it, which is
+    /// reported too because it renews until it is cancelled.
+    static func activeEntitlement(_ entitlements: [(productID: String, expirationDate: Date?)],
+                                  now: Date) -> (productID: String?, subscriptionRunning: Bool) {
+        let granting = Set(entitlements.filter {
+            grantsAccess(productID: $0.productID, expirationDate: $0.expirationDate, now: now)
+        }.map(\.productID))
+        let best = [SubscriptionProduct.lifetime, .yearly, .monthly].map(\.rawValue).first(where: granting.contains)
+        return (best, !granting.subtracting([SubscriptionProduct.lifetime.rawValue]).isEmpty)
     }
 
     /// "version:hex(HMAC-SHA256(version))" as stored in the Keychain.
@@ -122,6 +139,9 @@ class SubscriptionManager: ObservableObject {
                     SharedData.defaultsGroup?.set(Date().timeIntervalSince1970, forKey: SubscriptionRules.lastActiveKey)
                 }
                 SharedData.defaultsGroup?.synchronize()
+                #if !os(tvOS)
+                FreeAccess.setPlan(isFree: status == .notSubscribed)
+                #endif
             }
         }
     }
@@ -130,6 +150,18 @@ class SubscriptionManager: ObservableObject {
 
     /// The product ID of the user's current active subscription/purchase, if any.
     @Published private(set) var activeProductID: String?
+
+    /// A monthly or yearly plan is running, also when Lifetime is what counts.
+    @Published private(set) var subscriptionRunning = false
+
+    /// Unlocked by a Miller Suite or Ultimate plan rather than an Enter Space purchase.
+    @Published private(set) var isSuiteMember = false
+
+    /// The App Store lists the Suite plans, so there is something to show.
+    @Published private(set) var suitePlansAvailable = false
+
+    /// The Miller Suite check, iCloud included, has answered once. Before that "no plan" may still change.
+    @Published private(set) var planChecked = false
 
     // MARK: - Grandfathering
     
@@ -178,7 +210,9 @@ class SubscriptionManager: ObservableObject {
         if Self.suppressStoreKitForQA {
             // UI tests (DEBUG only) can ask for the paywall instead; products
             // still load (scheme StoreKit config) but nothing is ever bought.
-            status = ESUITestMode.showsPaywall ? .notSubscribed : .subscribed
+            // `-UITestFreePlan` is the free plan with the app open, as it is outside tests.
+            status = ESUITestMode.showsPaywall || ESUITestMode.flag("-UITestFreePlan") ? .notSubscribed : .subscribed
+            planChecked = true
             return
         }
         // Start listening for transaction updates (renewals, revocations, etc.)
@@ -187,6 +221,16 @@ class SubscriptionManager: ObservableObject {
         // Clean up legacy grandfathering flags from earlier builds.
         // These are no longer used — grandfathering is derived from transaction history.
         SharedData.defaultsGroup?.removeObject(forKey: "EnterSpace_GrandfatheredLifetime")
+
+        // A Suite plan can be bought in another app while this one is in the background.
+        #if os(macOS)
+        let becameActive = NSApplication.didBecomeActiveNotification
+        #else
+        let becameActive = UIApplication.didBecomeActiveNotification
+        #endif
+        NotificationCenter.default.addObserver(forName: becameActive, object: nil, queue: .main) { _ in
+            Task { @MainActor in await SubscriptionManager.shared.recheckSuite() }
+        }
 
         Task {
             await loadProducts()
@@ -229,6 +273,7 @@ class SubscriptionManager: ObservableObject {
         #if DEBUG
         if Self.debugForceGrandfathered {
             activeProductID = nil
+            subscriptionRunning = false
             status = .grandfathered
             return
         }
@@ -239,24 +284,82 @@ class SubscriptionManager: ObservableObject {
         // never override a verified grandfathered user's lifetime access.
         if await checkAppTransactionGrandfathered() {
             activeProductID = nil
+            subscriptionRunning = false
+            isSuiteMember = false
             status = .grandfathered
+            shareSuitePurchase()
             return
         }
 
-        // Not grandfathered — check for active subscription/lifetime IAP entitlements
+        // Not grandfathered — check for active subscription/lifetime IAP entitlements.
+        // All of them are read before one is chosen.
+        var entitlements: [(productID: String, expirationDate: Date?)] = []
         for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result,
-               SubscriptionRules.grantsAccess(productID: transaction.productID,
-                                              expirationDate: transaction.expirationDate,
-                                              now: Date()) {
-                activeProductID = transaction.productID
-                status = .subscribed
-                return
+            if case .verified(let transaction) = result {
+                entitlements.append((transaction.productID, transaction.expirationDate))
             }
+        }
+        let active = SubscriptionRules.activeEntitlement(entitlements, now: Date())
+        subscriptionRunning = active.subscriptionRunning
+        if let productID = active.productID {
+            activeProductID = productID
+            isSuiteMember = false
+            status = .subscribed
+            shareSuitePurchase()
+            return
         }
 
         activeProductID = nil
-        status = .notSubscribed
+        await applySuite()
+    }
+
+    // MARK: - Miller Suite
+
+    /// Reached only without an Enter Space purchase: a Suite or Ultimate plan can still unlock.
+    private func applySuite() async {
+        if await EnterSpaceSuite.shared.coversLocally() {
+            guard activeProductID == nil, status != .grandfathered else { return }
+            noteSuiteConfirmed(true)
+            isSuiteMember = true
+            status = .subscribed
+            return
+        }
+        // Don't keep the paywall waiting on iCloud. A known member stays unlocked meanwhile,
+        // including one confirmed in an earlier launch: "not yet heard" must not lock anything.
+        if !isSuiteMember, suiteRecentlyConfirmed { isSuiteMember = true }
+        status = isSuiteMember ? .subscribed : .notSubscribed
+        let answer = await EnterSpaceSuite.shared.covers()
+        defer { planChecked = true }
+        // An own purchase may have landed while iCloud answered.
+        guard activeProductID == nil, status != .grandfathered else { return }
+        if let answer { noteSuiteConfirmed(answer) }
+        isSuiteMember = EnterSpaceSuiteRules.membership(answer: answer, was: isSuiteMember)
+        status = isSuiteMember ? .subscribed : .notSubscribed
+    }
+
+    private static let suiteConfirmedKey = "EnterSpace_SuiteConfirmedAt"
+
+    private var suiteRecentlyConfirmed: Bool {
+        guard let stamp = SharedData.defaultsGroup?.object(forKey: Self.suiteConfirmedKey) as? Double else { return false }
+        return EnterSpaceSuiteRules.confirmationStands(Date(timeIntervalSince1970: stamp), now: Date())
+    }
+
+    private func noteSuiteConfirmed(_ covered: Bool) {
+        if covered {
+            SharedData.defaultsGroup?.set(Date().timeIntervalSince1970, forKey: Self.suiteConfirmedKey)
+        } else {
+            SharedData.defaultsGroup?.removeObject(forKey: Self.suiteConfirmedKey)
+        }
+    }
+
+    private func recheckSuite() async {
+        guard status == .notSubscribed || isSuiteMember else { return }
+        await applySuite()
+    }
+
+    /// Passes a Suite plan bought here on to the other apps, even when something else already unlocks.
+    private func shareSuitePurchase() {
+        Task { await EnterSpaceSuite.shared.covers() }
     }
 
     /// Uses AppTransaction to check if the user originally purchased the app
@@ -350,6 +453,13 @@ class SubscriptionManager: ObservableObject {
     // MARK: - Product Loading
 
     func loadProducts() async {
+        #if !os(tvOS)
+        // On its own task: launch must not wait on this to learn the subscription status.
+        Task {
+            let suite = try? await Product.products(for: EnterSpaceSuiteConfig.productIDs)
+            suitePlansAvailable = !(suite ?? []).isEmpty
+        }
+        #endif
         do {
             let productIDs = SubscriptionProduct.allCases.map(\.rawValue)
             let storeProducts = try await Product.products(for: Set(productIDs))
@@ -370,7 +480,11 @@ class SubscriptionManager: ObservableObject {
 
     // MARK: - Purchase
 
-    func purchase(_ product: Product) async throws {
+    /// How a purchase ended. A failed one throws.
+    enum PurchaseOutcome: Equatable { case bought, pending, cancelled }
+
+    @discardableResult
+    func purchase(_ product: Product) async throws -> PurchaseOutcome {
         purchaseError = nil
 
         let result = try await product.purchase()
@@ -381,15 +495,19 @@ class SubscriptionManager: ObservableObject {
             await transaction.finish()
             await updateSubscriptionStatus()
             print("✅ Purchase successful: \(product.id)")
+            return .bought
 
         case .userCancelled:
             print("⏸️ User cancelled purchase")
+            return .cancelled
 
         case .pending:
             print("⏳ Purchase pending (Ask to Buy, etc.)")
+            return .pending
 
         @unknown default:
             print("❓ Unknown purchase result")
+            return .cancelled
         }
     }
 
@@ -408,11 +526,15 @@ class SubscriptionManager: ObservableObject {
         // QA harness / screenshots: never touch StoreKit (AppStore.sync pops the
         // signed-out "Sign in to Apple Account" modal that blocks UI verification).
         if Self.suppressStoreKitForQA { return }
+        // An earlier failure is not this attempt's result.
+        purchaseError = nil
         do {
             try await AppStore.sync()
-            // Force-refresh AppTransaction from Apple's servers so
-            // grandfathered status reflects the latest purchase data.
-            _ = AppTransaction.refresh
+            // Buying the app before it went free is also a purchase to restore.
+            // Ask Apple again only when this device has no readable record of it.
+            if case .verified? = try? await AppTransaction.shared {} else {
+                _ = try? await AppTransaction.refresh()
+            }
             await updateSubscriptionStatus()
             print("🔄 Purchases restored")
         } catch {

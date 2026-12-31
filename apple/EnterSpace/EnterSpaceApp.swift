@@ -203,22 +203,33 @@ struct EnterSpaceApp: App {
         print("🚀 App initialized — waiting for subscription verification before starting services")
     }
 
-    /// Starts all backend services (rclone RC server, ServeManager, scheduled syncs,
-    /// MediaStream, File Provider, etc.). Called ONLY after subscription status is
-    /// confirmed as unlocked. This ensures unsubscribed users get a fully bricked app
-    /// with no background services running.
+    /// UI tests can ask for the paywall in place of the app.
+    private var freeUsesContent: Bool {
+        #if DEBUG
+        return !ESUITestMode.showsPaywall
+        #else
+        return true
+        #endif
+    }
+
+    /// Starts the backend once the plan is known. What browsing one location
+    /// needs starts for everyone; what runs on its own (syncs, backups,
+    /// checks, mirrors, indexing) starts only with a plan.
     func startServicesIfSubscribed() {
         // Screenshot automation: never touch CloudKit/iCloud/push — on a
         // signed-out simulator CKContainer.init traps (SIGTRAP).
         if EnterSpaceScreenshotMode.isActive { return }
-        // Guard: only start once
-        guard !servicesStarted else { return }
-        guard SubscriptionManager.shared.status.isUnlocked else {
-            print("🔒 Services NOT started — no active subscription")
-            return
+        guard SubscriptionManager.shared.status != .loading else { return }
+        startBrowsingServices()
+        if SubscriptionManager.shared.status.isUnlocked {
+            startPaidServices()
         }
-        servicesStarted = true
-        print("🔓 Subscription confirmed — starting all services")
+    }
+
+    private func startPaidServices() {
+        guard !paidServicesStarted else { return }
+        paidServicesStarted = true
+        print("🔓 Plan confirmed — starting background services")
 
         // Start the Apple TV unlock-request observer. Watches iCloud
         // KVS for unlock requests from registered TVs and posts local
@@ -274,9 +285,6 @@ struct EnterSpaceApp: App {
         // Recurring maintenance (periodic full Photos backup, integrity checks).
         // Nothing runs unless a sync has opted into an interval.
         Task { @MainActor in SyncIntegrityService.shared.startScheduler() }
-        Task { @MainActor in FileProviderHealer.startWatchingSyncs() }
-        FileProviderHealer.startWatchingNetwork()
-        FileProviderChangeNotifier.start()
 
         // Install the CloudKit subscription that delivers an APNs
         // silent push when a TV writes an UnlockRequest record.
@@ -287,14 +295,49 @@ struct EnterSpaceApp: App {
         TVUnlockCloudKit.shared.registerSubscriptionIfNeeded()
 
         #if os(macOS)
+        // Removable volumes are only used by syncs and backups; this is what
+        // raises their permission prompt.
+        let _ = VolumeManager.shared
+        #endif
+
+        // Schedule versioning maintenance for all configured remotes
+        // This runs in the background with low priority to avoid impacting startup
+        Task.detached(priority: .utility) {
+            // Wait a bit for rclone to start
+            try? await Task.sleep(nanoseconds: 5_000_000_000) // 5 seconds
+            await VersioningMaintenanceManager.shared.performMaintenanceForAllRemotes()
+        }
+
+        // Start Core Spotlight full-content indexing (installs the reindex
+        // delegate and kicks off a throttled background crawl). Deferred a
+        // few seconds so it never competes with service startup.
+        Task.detached(priority: .utility) {
+            try? await Task.sleep(nanoseconds: 8_000_000_000) // 8 seconds
+            await MainActor.run { SpotlightIndexManager.shared.start() }
+        }
+
+        // Touch OfflinePinManager so its freshness hooks (foreground
+        // observer on iOS, periodic timer on macOS) are installed from
+        // launch — otherwise pinned-folder mirrors would only refresh
+        // after the user first visits a view that references it.
+        Task { @MainActor in _ = OfflinePinManager.shared }
+    }
+
+    private func startBrowsingServices() {
+        guard !servicesStarted else { return }
+        servicesStarted = true
+
+        // The reminder before a free trial's first charge.
+        Task { @MainActor in TrialReminder.shared.start() }
+        Task { @MainActor in FileProviderHealer.startWatchingSyncs() }
+        FileProviderHealer.startWatchingNetwork()
+        FileProviderChangeNotifier.start()
+
+        #if os(macOS)
         // Initialize BookmarkManager FIRST to ensure home folder access is granted before anything else
         // This prevents race conditions with scheduled syncs on app launch
         let _ = BookmarkManager.shared
         print("✅ BookmarkManager initialized - home folder access granted")
-
-        // Initialize VolumeManager to trigger removable volumes TCC prompt via ICDeviceBrowser
-        let _ = VolumeManager.shared
-        print("✅ VolumeManager initialized - ICDeviceBrowser started to trigger TCC prompt")
 
         // Cache the App Store storefront so Inline Assist can stay off in mainland China.
         Task { await EditorAssistRegion.refreshStorefront() }
@@ -360,11 +403,6 @@ struct EnterSpaceApp: App {
         // Initialize DisplayAwakeManager to observe sync state for keeping device awake
         _ = DisplayAwakeManager.shared
 
-        // Touch OfflinePinManager so its freshness hooks (foreground
-        // observer on iOS, periodic timer on macOS) are installed from
-        // launch — otherwise pinned-folder mirrors would only refresh
-        // after the user first visits a view that references it.
-        Task { @MainActor in _ = OfflinePinManager.shared }
         // Changes made in Files while a storage was unreachable: ask the
         // system to send them when the app starts, comes forward, or the
         // network returns (OfflineChangesModel installs those hooks).
@@ -383,27 +421,35 @@ struct EnterSpaceApp: App {
         checkForPendingMediaGalleryAction()
         checkForPendingPublicLinkAction()
 
-        // Schedule versioning maintenance for all configured remotes
-        // This runs in the background with low priority to avoid impacting startup
-        Task.detached(priority: .utility) {
-            // Wait a bit for rclone to start
-            try? await Task.sleep(nanoseconds: 5_000_000_000) // 5 seconds
-            await VersioningMaintenanceManager.shared.performMaintenanceForAllRemotes()
-        }
-
-        // Start Core Spotlight full-content indexing (installs the reindex
-        // delegate and kicks off a throttled background crawl). Deferred a
-        // few seconds so it never competes with service startup.
-        Task.detached(priority: .utility) {
-            try? await Task.sleep(nanoseconds: 8_000_000_000) // 8 seconds
-            await MainActor.run { SpotlightIndexManager.shared.start() }
-        }
-
-        print("🚀 All services started")
+        print("🚀 Browsing services started")
     }
 
     /// Tracks whether services have already been started to prevent double-init
     @State private var servicesStarted = false
+    @State private var paidServicesStarted = false
+
+    /// A plan ended or started while running.
+    private func handlePlanChange() {
+        startServicesIfSubscribed()
+        Task { @MainActor in
+            if FreeAccess.isFree {
+                MusicPlayer.shared.stop()
+                for execution in ScheduledSyncManager.shared.activeExecutions {
+                    if let sync = ScheduledSyncManager.shared.scheduledSyncs.first(where: { $0.id == execution.syncId }) {
+                        try? await ScheduledSyncManager.shared.cancelSync(sync)
+                    }
+                }
+                await ServeManager.shared.stopServesBeyondFreePlan()
+            }
+            // Stops receiving file requests without a plan, resumes with one.
+            FileRequestMonitor.shared.startIfNeeded()
+            Rclone.getInstance().applyWebAccessPolicy()
+            #if os(macOS)
+            FSKitMountManager.shared.reconcile(force: true)
+            #endif
+            FileProviderHealer.heal(reason: "plan changed", minInterval: 0)
+        }
+    }
 
     /// Clears any lingering File Provider error so the domain leaves the
     /// "Paused" state and re-enumerates. Harmless when there is no error.
@@ -1015,11 +1061,15 @@ struct EnterSpaceApp: App {
     var body: some Scene {
 #if os(iOS)
             WindowGroup {
-                SubscriptionGateView(onUnlocked: { startServicesIfSubscribed() }) {
+                SubscriptionGateView(onUnlocked: { startServicesIfSubscribed() }, freeUsesContent: freeUsesContent) {
                     ContentView()
                         .environmentObject(rcloneManager)
                         .environmentObject(navigationManager)
                         .defaultAppStorage(.appGroup)
+                        .freePlanSurfaces()
+                        .onReceive(NotificationCenter.default.publisher(for: FreeAccess.didChange)) { _ in
+                            handlePlanChange()
+                        }
                         .onOpenURL { url in
                             handleIncomingURL(url: url)
                         }
@@ -1231,8 +1281,17 @@ struct EnterSpaceApp: App {
             PaywallView()
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 900, height: 650)
+        .defaultSize(width: 1000, height: 750)
         .defaultPosition(.center)
+        // Never brought back at launch: no plans screen opens by itself.
+        .restorationBehavior(.disabled)
+        .handlesExternalEvents(matching: [])
+        Window("Miller Suite Plans", id: PaywallView.suiteWindowID) {
+            PaywallView(showingSuite: true)
+        }
+        .defaultSize(width: 1000, height: 750)
+        .defaultPosition(.center)
+        .restorationBehavior(.disabled)
         .handlesExternalEvents(matching: [])
         Window("Welcome", id: "welcome-window") {
             WelcomeView()
@@ -1268,6 +1327,7 @@ struct EnterSpaceApp: App {
         // that exists instead of stacking duplicates, matching Help/Theater.
         Window("Recovery Confidence", id: RecoveryConfidenceWindow.id) {
             RecoveryConfidenceView()
+                .requiresPlan(.automation)
                 .environmentObject(rcloneManager)
         }
         .defaultSize(width: 620, height: 680)
@@ -1295,6 +1355,7 @@ struct EnterSpaceApp: App {
         // one that exists.
         Window("Recover a File", id: UnifiedTimePortalWindow.id) {
             UnifiedTimePortalView()
+                .requiresPlan(.tools)
                 .environmentObject(rcloneManager)
         }
         .defaultSize(width: 940, height: 720)
@@ -1305,11 +1366,11 @@ struct EnterSpaceApp: App {
             // window exists to escape — so the menu command is phrased as the
             // question the user actually has.
             CommandGroup(after: .toolbar) {
-                Button("Recover a File…") {
+                PaidMenuItem(title: String(localized: "Recover a File…")) {
                     openWindow(id: UnifiedTimePortalWindow.id)
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                Button("Merge Split iCloud Backups…") {
+                PaidMenuItem(title: String(localized: "Merge Split iCloud Backups…")) {
                     openWindow(id: ICloudReshapeWindow.id)
                 }
                 Divider()
@@ -1322,6 +1383,7 @@ struct EnterSpaceApp: App {
         // reshape without a rendered plan and a per-destination confirmation.
         Window("Merge Split iCloud Backups", id: ICloudReshapeWindow.id) {
             ICloudReshapeView()
+                .requiresPlan(.tools)
                 .environmentObject(rcloneManager)
         }
         // Size to content: the reshape plan is short when there is nothing to
@@ -1404,6 +1466,7 @@ struct EnterSpaceApp: App {
         WindowGroup("Public Link", id: "public-link-window", for: PublicLinkTarget.self) { $target in
             if let target = target {
                 PublicLinkWindowView(target: target)
+                    .requiresPlan(.tools)
                     .environmentObject(rcloneManager)
             }
         }
@@ -1413,6 +1476,7 @@ struct EnterSpaceApp: App {
         WindowGroup("Versioning Settings", id: "versioning-settings-window", for: VersioningSettingsTarget.self) { $target in
             if let target = target {
                 RemoteVersioningView(remoteName: target.remoteName)
+                    .requiresPlan(.tools)
                     .frame(minWidth: 450, minHeight: 400)
             }
         }
@@ -1490,6 +1554,7 @@ struct EnterSpaceApp: App {
             if let target = target {
                 NavigationStack {
                     SecureDropView(localURL: target.url, isDirectory: target.isDirectory)
+                        .requiresPlan(.tools)
                         .environmentObject(rcloneManager)
                 }
                 .frame(minWidth: 540, minHeight: 540)
@@ -1553,6 +1618,7 @@ struct EnterSpaceApp: App {
         // the wizard rather than a separate Mac window decoration.
         Window("Set up Backups", id: "backup-setup-wizard-window") {
             BackupSetupWizardView()
+                .requiresPlan(.automation)
                 .environmentObject(rcloneManager)
         }
         .handlesExternalEvents(matching: [])
@@ -1638,11 +1704,15 @@ struct EnterSpaceApp: App {
 
     @ViewBuilder
     private var menuBarPopoverContent: some View {
-        SubscriptionGateView(onUnlocked: { startServicesIfSubscribed() }) {
+        SubscriptionGateView(onUnlocked: { startServicesIfSubscribed() }, freeUsesContent: freeUsesContent) {
             ContentView()
                 .environmentObject(rcloneManager)
                 .environmentObject(navigationManager)
                 .defaultAppStorage(.appGroup)
+                .freePlanSurfaces()
+                .onReceive(NotificationCenter.default.publisher(for: FreeAccess.didChange)) { _ in
+                    handlePlanChange()
+                }
                 .onAppear {
                     // ContentView appeared (menu bar popup opened)
                     print("📲 ContentView appeared")
@@ -1660,7 +1730,7 @@ struct EnterSpaceApp: App {
                     .font(.headline)
                     .foregroundStyle(.white)
 
-                Text("Subscribe to unlock all features")
+                Text("Paid plans are optional")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
 
@@ -1701,14 +1771,6 @@ struct EnterSpaceApp: App {
                     return
                 }
 
-                // Auto-open paywall window if user hasn't subscribed
-                Task { @MainActor in
-                    // Wait for subscription status to be determined
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    if SubscriptionManager.shared.status == .notSubscribed {
-                        openWindow(id: "paywall-window")
-                    }
-                }
             }
     }
 
@@ -2836,6 +2898,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
                 await rcloneManager.setupServer()
 
                 let publicLinkView = PublicLinkWindowView(target: target)
+                    .requiresPlan(.tools, onClose: { NSApp.keyWindow?.performClose(nil) })
                     .environmentObject(rcloneManager)
                     .frame(minWidth: 400, minHeight: 300)
 
@@ -2893,6 +2956,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
                     currentPath: path,
                     selectedFilePath: nil  // nil = folder browse mode with timeline scrubber
                 )
+                .requiresPlan(.tools, onClose: { NSApp.keyWindow?.performClose(nil) })
                 .frame(minWidth: 600, minHeight: 500)
 
                 let hostingController = NSHostingController(rootView: timePortalView)

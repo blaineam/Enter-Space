@@ -36,6 +36,7 @@ struct GetFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let cleanPath = OfflinePin.normalize(path)
         guard let info = try await IntentServices.fileOps.fileInfo(remote: remote.id, path: cleanPath), !info.isDir else {
@@ -70,6 +71,7 @@ struct CopyFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let dstPath = destination.path.isEmpty ? file.name : "\(destination.path)/\(file.name)"
         try await IntentServices.fileOps.copy(
@@ -101,6 +103,7 @@ struct CopyFolderIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FolderEntity> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let dstPath = destination.path.isEmpty ? folder.name : "\(destination.path)/\(folder.name)"
         try await IntentServices.fileOps.copy(
@@ -133,6 +136,7 @@ struct MoveFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let dstPath = destination.path.isEmpty ? file.name : "\(destination.path)/\(file.name)"
         try await IntentServices.fileOps.move(
@@ -166,6 +170,7 @@ struct RenameFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity> & ProvidesDialog {
+        try IntentPlan.require()
         let cleanName = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty, !cleanName.contains("/") else {
             throw EnterSpaceIntentError.message("“\(newName)” isn't a valid file name.")
@@ -206,6 +211,7 @@ struct DeleteFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        try IntentPlan.require()
         if confirm {
             try await requestConfirmation(
                 actionName: .custom(
@@ -240,6 +246,7 @@ struct CreateFolderIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FolderEntity> & ProvidesDialog {
+        try IntentPlan.require()
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty, !cleanName.contains("/") else {
             throw EnterSpaceIntentError.message("“\(name)” isn't a valid folder name.")
@@ -277,6 +284,7 @@ struct UploadFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
 
         let name: String = {
@@ -328,6 +336,7 @@ struct DownloadFileIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("intent-download-\(UUID().uuidString)", isDirectory: true)
@@ -362,6 +371,7 @@ struct ShareLinkIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<URL> & ProvidesDialog {
+        try IntentPlan.require()
         if let expiration, !expiration.isEmpty {
             let pattern = "^[0-9]+(\\.[0-9]+)?(s|m|h|d|w|M|y)$"
             guard expiration.range(of: pattern, options: .regularExpression) != nil else {

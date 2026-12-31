@@ -20,6 +20,7 @@ struct CheckForChangesIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
+        try IntentPlan.require()
         let requested = await FileProviderNudge.checkForChanges(automatic: false)
         return .result(value: requested)
     }

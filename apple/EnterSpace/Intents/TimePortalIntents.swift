@@ -40,6 +40,7 @@ struct RecoverFromDateIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity?> & ProvidesDialog {
+        try IntentPlan.require()
         try IntentLockdown.require(remote.id)
         try await IntentServices.fileOps.ensureReady()
 

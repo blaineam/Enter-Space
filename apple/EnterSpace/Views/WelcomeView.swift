@@ -680,7 +680,13 @@ struct WelcomeCardData: Identifiable {
 
 struct WelcomeView: View {
     @Environment(\.dismiss) private var dismiss
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #else
+    @State private var showingPlans = false
+    #endif
     @EnvironmentObject private var rcloneManager: RcloneManager
+    @ObservedObject private var subscriptionManager = SubscriptionManager.shared
     @State private var currentPage = 0
     @State private var dragOffset: CGFloat = 0
     @State private var dragProgress: CGFloat = 0  // -1 to 1 for letter animation
@@ -755,9 +761,9 @@ struct WelcomeView: View {
 
     private var filesIntegrationSubtitle: String {
         #if os(macOS)
-        return "Access all your clouds directly\nfrom Finder"
+        return "Your Dropbox, Google Drive and NAS,\nright in Finder"
         #else
-        return "Access all your clouds directly\nfrom the Files app"
+        return "Your Dropbox, Google Drive and NAS,\nright in the Files app"
         #endif
     }
 
@@ -766,7 +772,7 @@ struct WelcomeView: View {
             WelcomeCardData(
                 id: 0,
                 title: "Welcome to Enter Space",
-                subtitle: "Your universal cloud file manager\nOne app for all your clouds",
+                subtitle: filesIntegrationSubtitle,
                 icon: nil,
                 useAppLogo: true,
                 gradientStart: Color(red: 0.20, green: 0.08, blue: 0.50),
@@ -774,7 +780,7 @@ struct WelcomeView: View {
             ),
             WelcomeCardData(
                 id: 1,
-                title: "Powerful Features",
+                title: "What You Can Do",
                 subtitle: "", // Features shown in custom view
                 icon: "sparkles",
                 useAppLogo: false,
@@ -783,8 +789,10 @@ struct WelcomeView: View {
             ),
             WelcomeCardData(
                 id: 2,
-                title: "Ready to Explore?",
-                subtitle: "Connect your first cloud\nand begin your journey",
+                title: subscriptionManager.status.isUnlocked ? "Ready to Explore?" : "Start Free",
+                subtitle: subscriptionManager.status.isUnlocked
+                    ? "Connect your first cloud\nand begin your journey"
+                    : "Use one location free,\nfor as long as you like",
                 icon: "rocket.fill",
                 useAppLogo: false,
                 gradientStart: Color(red: 0.35, green: 0.1, blue: 0.45),
@@ -971,11 +979,7 @@ struct WelcomeView: View {
             )
             .frame(minWidth: 500, idealWidth: 700, minHeight: 500, idealHeight: 600)
         }
-        .sheet(isPresented: $showingNewRemote, onDismiss: {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                showingSyncShowcaseCard = true
-            }
-        }) {
+        .sheet(isPresented: $showingNewRemote, onDismiss: { afterConnecting() }) {
             NewRemoteView()
                 .environmentObject(rcloneManager)
                 .frame(minWidth: 600, idealWidth: 800, minHeight: 600, idealHeight: 700)
@@ -1020,14 +1024,11 @@ struct WelcomeView: View {
                 }
             )
         }
-        .fullScreenCover(isPresented: $showingNewRemote, onDismiss: {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                showingSyncShowcaseCard = true
-            }
-        }) {
+        .fullScreenCover(isPresented: $showingNewRemote, onDismiss: { afterConnecting() }) {
             NewRemoteView()
                 .environmentObject(rcloneManager)
         }
+        .sheet(isPresented: $showingPlans) { PaywallView() }
         .fullScreenCover(isPresented: $showingScheduledSync, onDismiss: {
             UserDefaults.standard.set(true, forKey: "HasSeenWelcomeGuide")
             dismiss()
@@ -1035,6 +1036,29 @@ struct WelcomeView: View {
             AddScheduledSyncView(editingSync: nil)
                 .environmentObject(rcloneManager)
         }
+        #endif
+    }
+
+    // MARK: - Connecting and Plans
+
+    /// With a plan the tour goes on to scheduled syncs. Without one it ends here, on the free location,
+    /// instead of leading to something that has to be paid for.
+    private func afterConnecting() {
+        if subscriptionManager.status.isUnlocked {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                showingSyncShowcaseCard = true
+            }
+        } else if !rcloneManager.remotes.isEmpty {
+            UserDefaults.standard.set(true, forKey: "HasSeenWelcomeGuide")
+            dismiss()
+        }
+    }
+
+    private func showPlans() {
+        #if os(macOS)
+        openWindow(id: "paywall-window")
+        #else
+        showingPlans = true
         #endif
     }
 
@@ -1269,7 +1293,7 @@ struct WelcomeView: View {
                 FeatureBulletRow(
                     icon: "play.circle.fill",
                     iconColor: .pink,
-                    text: "Stream video and audio from any cloud",
+                    text: "Play videos and music without downloading",
                     dragProgress: $dragProgress,
                     containerCenterY: centerY,
                     rowIndex: 1,
@@ -1278,9 +1302,9 @@ struct WelcomeView: View {
                 )
 
                 FeatureBulletRow(
-                    icon: "doc.text.fill",
+                    icon: "photo.fill",
                     iconColor: .green,
-                    text: "Edit files with syntax highlighting",
+                    text: "Look through photos and documents anywhere",
                     dragProgress: $dragProgress,
                     containerCenterY: centerY,
                     rowIndex: 2,
@@ -1291,7 +1315,7 @@ struct WelcomeView: View {
                 FeatureBulletRow(
                     icon: "clock.arrow.circlepath",
                     iconColor: .orange,
-                    text: "Browse and restore file versions",
+                    text: "Go back to an earlier version of a file",
                     dragProgress: $dragProgress,
                     containerCenterY: centerY,
                     rowIndex: 3,
@@ -1307,9 +1331,9 @@ struct WelcomeView: View {
 
     private var filesIntegrationText: String {
         #if os(macOS)
-        return "Access all clouds directly from Finder"
+        return "Open your cloud files in Finder"
         #else
-        return "Access all clouds directly from Files app"
+        return "Open your cloud files in the Files app"
         #endif
     }
 
@@ -1319,8 +1343,8 @@ struct WelcomeView: View {
         VStack(spacing: 16) {
             SpaceActionButton(
                 icon: "plus.circle.fill",
-                title: "Add Remote",
-                subtitle: "62 cloud types supported",
+                title: "Connect a Location",
+                subtitle: "Dropbox, Google Drive, a NAS and more",
                 colors: [.blue, .cyan],
                 action: {
                     showingProviderCard = true
@@ -1328,16 +1352,28 @@ struct WelcomeView: View {
                 dragProgress: $dragProgress
             )
 
-            SpaceActionButton(
-                icon: "arrow.triangle.2.circlepath",
-                title: "Scheduled Sync",
-                subtitle: "Automate backups & sync tasks",
-                colors: [.purple, .pink],
-                action: {
-                    showingSyncShowcaseCard = true
-                },
-                dragProgress: $dragProgress
-            )
+            // Scheduled syncs belong to a plan, so without one the second button says what plans add instead.
+            if subscriptionManager.status.isUnlocked {
+                SpaceActionButton(
+                    icon: "arrow.triangle.2.circlepath",
+                    title: "Scheduled Sync",
+                    subtitle: "Automate backups & sync tasks",
+                    colors: [.purple, .pink],
+                    action: {
+                        showingSyncShowcaseCard = true
+                    },
+                    dragProgress: $dragProgress
+                )
+            } else {
+                SpaceActionButton(
+                    icon: "square.stack.3d.up.fill",
+                    title: "See Plans",
+                    subtitle: "More locations, syncs and backups",
+                    colors: [.purple, .pink],
+                    action: { showPlans() },
+                    dragProgress: $dragProgress
+                )
+            }
         }
         .frame(maxWidth: 360)
         .padding(.horizontal, 20)

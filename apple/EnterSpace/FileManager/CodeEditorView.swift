@@ -1750,20 +1750,12 @@ struct CodeEditorView: View {
         return (alias, bestRel)
     }
 
-    /// Mirror of RemoteFilesView.openInBrowser — builds the rclone HTTP URL
-    /// for `<remote>:<path>` and opens it in the in-app browser. Lets the
+    /// Mirror of RemoteFilesView.openInBrowser — serves `<remote>:<path>` at
+    /// its own preview address and opens it in the in-app browser. Lets the
     /// preview load nested pages, CSS / JS / fetch() etc. against a real
     /// HTTP server instead of a file:// dump that breaks every relative URL.
     private func openRemoteHTTPPreview(remote: String, path: String) async {
-        let rcUrl = await Rclone.getInstance().getRcUrl()
-        let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
-        guard var components = URLComponents(url: rcUrl, resolvingAgainstBaseURL: false) else {
-            return
-        }
-        let encodedPath = trimmed.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? trimmed
-        let encodedRemote = remote.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remote
-        components.percentEncodedPath = "/%5B\(encodedRemote):%5D/\(encodedPath)"
-        guard let browserURL = components.url else { return }
+        guard let browserURL = await PagePreview.url(remote: remote, filePath: path) else { return }
         await MainActor.run { launchPreview(url: browserURL) }
     }
 

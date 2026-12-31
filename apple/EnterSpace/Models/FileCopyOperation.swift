@@ -225,6 +225,12 @@ class FileCopyManager: ObservableObject {
             // Check for cancellation before starting
             try Task.checkCancellation()
 
+            // Saving to this device is reading your own files; sending to a
+            // location is a copy job.
+            if operation.destinationRemote != nil, !FreeAccess.require(.copying) {
+                throw FreeAccess.Refusal(feature: .copying)
+            }
+
             // Update status to copying
             operations[index].status = .copying
 

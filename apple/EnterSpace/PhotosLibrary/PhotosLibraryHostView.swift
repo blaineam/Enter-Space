@@ -48,6 +48,11 @@ struct PhotosLibraryHostView: View {
     @State private var clearThumbsFailed = false
 
     var body: some View {
+        planContent.requiresPlan(.photos)
+    }
+
+    @ViewBuilder
+    private var planContent: some View {
         MediaLibraryLockdownGate(kind: .photos, onClose: onDone) {
             unlockedBody
         }

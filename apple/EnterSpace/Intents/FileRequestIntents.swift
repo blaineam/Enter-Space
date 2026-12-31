@@ -43,6 +43,7 @@ struct CreateFileRequestIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        try IntentPlan.require()
         try IntentLockdown.require(remote.id)
         try await IntentServices.fileOps.ensureReady()
         let config = try await Self.remoteConfig(name: remote.id)

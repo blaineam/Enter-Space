@@ -136,6 +136,7 @@ struct RunSpaceInspectorIntent: AppIntent {
     /// tree, folders rolled up). A shortcut can build its own dictionary keyed by
     /// `Path` and look up any item's size, or iterate the list directly.
     func perform() async throws -> some IntentResult & ReturnsValue<[StorageEntryEntity]> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let cleanPath = OfflinePin.normalize(path ?? "")
         let tree = try await IntentServices.fileOps.flatSizeTree(remote: remote.id, path: cleanPath)
@@ -309,6 +310,7 @@ struct RunDoppelIntent: AppIntent {
     /// match one another (a list of lists). The human summary rides in the
     /// dialog.
     func perform() async throws -> some IntentResult & ReturnsValue<[DoppelDuplicateGroupEntity]> & ProvidesDialog {
+        try IntentPlan.require()
         try await IntentServices.fileOps.ensureReady()
         let cleanPath = OfflinePin.normalize(path ?? "")
         try IntentLockdown.require(remote.id)

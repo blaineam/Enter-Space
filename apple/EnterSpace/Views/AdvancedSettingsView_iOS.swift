@@ -160,8 +160,8 @@ struct AdvancedSettingsView_iOS: View {
         if showAsTab {
             // Simple list view for tab mode - no complex generics
             List {
-                // Subscription management
-                if SubscriptionManager.shared.status.isUnlocked {
+                // Plans and subscription management
+                if SubscriptionManager.shared.status != .loading {
                     Section {
                         Button {
                             showSubscriptionDetails = true
@@ -171,7 +171,8 @@ struct AdvancedSettingsView_iOS: View {
                                 // use .accentColor for their leading icon.
                                 Image(systemName: "creditcard")
                                     .foregroundColor(.accentColor)
-                                Text("Subscription Details")
+                                Text(SubscriptionManager.shared.status.isUnlocked
+                                     ? LocalizedStringKey("Subscription Details") : LocalizedStringKey("Paid Plans"))
                                     .foregroundColor(.primary)
                                 Spacer()
                                 Image(systemName: "chevron.right")
@@ -181,6 +182,8 @@ struct AdvancedSettingsView_iOS: View {
                         }
                     }
                 }
+
+                SuitePlansSettingsSection()
 
                 // Scheduled Syncs at top of settings
                 if let showScheduledSyncs = showScheduledSyncs {
@@ -218,7 +221,7 @@ struct AdvancedSettingsView_iOS: View {
                         .padding(.top, 8)
                         .padding(.leading, -20)
                     } label: {
-                        Label("Serve", systemImage: "server.rack")
+                        Label(PlanText.paid(String(localized: "Serve")), systemImage: "server.rack")
                     }
                 }
                 .listRowSeparator(.hidden)
@@ -755,7 +758,7 @@ struct AdvancedSettingsView_iOS: View {
 
     private var serveSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Serve", systemImage: "server.rack")
+            Label(PlanText.paid(String(localized: "Serve")), systemImage: "server.rack")
                 .font(.headline)
 
             ServeSettingsSectionContent(

@@ -10,6 +10,9 @@ import SwiftUI
 import StoreKit
 
 struct TVPaywallView: View {
+    /// Set when the plans are shown over the free home: the way back.
+    var onBack: (() -> Void)? = nil
+
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @State private var selectedProduct: Product?
     @State private var isPurchasing = false
@@ -54,7 +57,14 @@ struct TVPaywallView: View {
                                 .fontWeight(.bold)
                                 .foregroundStyle(.white)
 
-                            if subscriptionManager.status == .grandfathered {
+                            if subscriptionManager.isSuiteMember {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "checkmark.seal.fill")
+                                    Text("Included with Miller Suite")
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.white)
+                            } else if subscriptionManager.status == .grandfathered {
                                 HStack(spacing: 6) {
                                     Image(systemName: "heart.fill")
                                     Text("Early Supporter — Lifetime Access")
@@ -92,15 +102,26 @@ struct TVPaywallView: View {
                         }
                     }
                     .padding(.top, 10)
+
+                    SuiteSupportNote.text
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 // Right side: pricing
                 VStack(spacing: 20) {
-                    Text("Choose Your Plan")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.white)
+                    if let onBack {
+                        Button("Back") { onBack() }
+                    }
+
+                    if !subscriptionManager.isSuiteMember {
+                        Text("Choose Your Plan")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.white)
+                    }
 
                     if subscriptionManager.products.isEmpty {
                         ProgressView()
@@ -114,7 +135,9 @@ struct TVPaywallView: View {
                             activeProductID: subscriptionManager.activeProductID)
 
                         ForEach(subscriptionManager.products, id: \.id) { product in
-                            if TVPaywallLogic.isHidden(productID: product.id, hasLifetime: hasLifetime) {
+                            // A Suite member already has everything: don't sell it twice.
+                            if subscriptionManager.isSuiteMember
+                                || TVPaywallLogic.isHidden(productID: product.id, hasLifetime: hasLifetime) {
                                 EmptyView()
                             } else {
                                 let isCurrentPlan = TVPaywallLogic.isCurrentPlan(

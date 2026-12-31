@@ -88,7 +88,7 @@ struct ICloudMergeEntryButton: View {
             Button(action: open) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Merge Split iCloud Backups")
+                        Text(verbatim: PlanText.paid(String(localized: "Merge Split iCloud Backups")))
                             .foregroundColor(.primary)
                         Text(subtitle)
                             .font(.caption)

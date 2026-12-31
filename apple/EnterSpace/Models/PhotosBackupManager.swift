@@ -411,6 +411,7 @@ class PhotosBackupManager: ObservableObject {
         logWriter: SyncLogWriter? = nil,
         progressCallback: ((PhotosBackupResult) -> Void)? = nil
     ) async throws -> PhotosBackupResult {
+        guard FreeAccess.automationAllowed else { throw FreeAccess.Refusal(feature: .automation) }
         // Check authorization on main actor
         let authStatus = await MainActor.run { self.authorizationStatus }
         guard authStatus == .authorized || authStatus == .limited else {

@@ -173,7 +173,7 @@ final class FolderChangeTracker: @unchecked Sendable {
             return nil
         }
         // Never ask a locked remote. The snapshot stays for after the unlock.
-        if ESLockdown.isLocked(remote) { return nil }
+        if ESLockdown.isLocked(remote) || FreeAccess.isLocked(remote) { return nil }
         let path = folder.path
         let previous = store.snapshot(folder)
         var files: [RemoteFile]

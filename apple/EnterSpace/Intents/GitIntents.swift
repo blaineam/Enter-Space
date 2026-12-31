@@ -182,6 +182,7 @@ struct WriteFileContentIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<FileEntity> & ProvidesDialog {
+        try IntentPlan.require()
         let cleanPath = OfflinePin.normalize(path)
         guard !cleanPath.isEmpty else {
             throw EnterSpaceIntentError.message("A file path is required.")
@@ -217,6 +218,7 @@ struct CommitChangesIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<GitRepoEntity> & ProvidesDialog {
+        try IntentPlan.require()
         let cleanMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanMessage.isEmpty else {
             throw EnterSpaceIntentError.message("A commit message is required.")
@@ -255,6 +257,7 @@ struct PushBranchIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<GitRepoEntity> & ProvidesDialog {
+        try IntentPlan.require()
         let service = GitServiceCache.shared.service(for: repo.repository)
         var branchName = branch?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if branchName.isEmpty {

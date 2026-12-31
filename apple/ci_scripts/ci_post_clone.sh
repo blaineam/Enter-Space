@@ -47,6 +47,16 @@ if [ -n "$CI_BUILD_NUMBER" ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# 0b. Files that are not in this repository (see each script for its variables).
+# Without them the build succeeds with stand-ins: do not submit such a build.
+# Tracing is off so no clone URL is ever logged.
+# ---------------------------------------------------------------------------
+"$REPO_DIR/apple/Scripts/sync-suite-registry.sh"
+set +x
+"$REPO_DIR/apple/Scripts/sync-paywall-art.sh"
+set -x
+
+# ---------------------------------------------------------------------------
 # 1. Install Go
 # ---------------------------------------------------------------------------
 echo "--- Installing Go via Homebrew ---"
@@ -106,9 +116,9 @@ fi
 # 3. Compute cache key
 # ---------------------------------------------------------------------------
 RCLONE_SHA=$(git -C "$RCLONE_FORK_DIR" rev-parse HEAD)
-# Hash both the build script AND rclone.go (selective backend/serve imports
+# Hash the build script, rclone.go and preview.go (selective backend/serve imports
 # affect the binary but live in the Enter Space repo, not rclone-fork).
-BUILD_HASH=$(cat "$BUILD_SCRIPT_DIR/build-rclone.sh" "$BUILD_SCRIPT_DIR/rclone.go" | shasum | awk '{print $1}' | cut -c1-8)
+BUILD_HASH=$(cat "$BUILD_SCRIPT_DIR/build-rclone.sh" "$BUILD_SCRIPT_DIR/rclone.go" "$BUILD_SCRIPT_DIR/preview.go" | shasum | awk '{print $1}' | cut -c1-8)
 CACHE_KEY="${RCLONE_SHA}-${BUILD_HASH}"
 # Tag must be a valid git ref. Full key is 49 chars (40-char SHA + hyphen + 8-char hash).
 CACHE_TAG="xcfw-${CACHE_KEY}"

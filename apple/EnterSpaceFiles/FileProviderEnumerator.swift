@@ -536,7 +536,7 @@ class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         path: String,
         enabledRemoteNames: [String]
     ) async -> [FileProviderItem] {
-        guard !ESLockdown.isLocked(remote) else { return [] }
+        guard !FileProviderExtension.isClosed(remote) else { return [] }
         return await withCheckedContinuation { continuation in
             let pathArg = path.isEmpty ? nil : URL(string: path)
             var collected: [RemoteFile] = []
@@ -763,7 +763,7 @@ class FileProviderEnumerator: NSObject, NSFileProviderEnumerator {
         let potentialRemote = String(enumeratedItemIdentifier.rawValue.split(separator: "/").first ?? "")
         // A locked remote's folder is refused, not listed as empty: an empty
         // listing would tell the system everything in it was deleted.
-        if !potentialRemote.isEmpty, ESLockdown.isLocked(potentialRemote) {
+        if !potentialRemote.isEmpty, FileProviderExtension.isClosed(potentialRemote) {
             observer.finishEnumeratingWithError(FileProviderExtension.lockedReadError(
                 identifier: enumeratedItemIdentifier.rawValue, askedBySystem: askedBySystem,
                 askedByFileViewer: openedByUser))

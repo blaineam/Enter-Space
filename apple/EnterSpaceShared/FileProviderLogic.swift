@@ -62,22 +62,6 @@ nonisolated enum FileProviderLogic {
         code == .notAuthenticated || code == .insufficientQuota
     }
 
-    /// Whether the extension may serve Files. The app writes the subscription flag
-    /// from the main process; it is briefly false or absent while StoreKit or the
-    /// Keychain is slow, and a domain-level `notAuthenticated` on every enumeration
-    /// in that window left Files on "Paused" for minutes. A recent confirmation by the
-    /// app therefore wins over a flag that is currently not true. A real lapse still
-    /// blocks once the last confirmation is older than `grace`.
-    static func subscriptionGateAllows(flag: Bool?, lastActive: Date?, now: Date,
-                                       grace: TimeInterval = subscriptionGateGrace) -> Bool {
-        if flag == true { return true }
-        guard let lastActive else { return false }
-        let age = now.timeIntervalSince(lastActive)
-        return age >= 0 && age < grace
-    }
-    static let subscriptionGateGrace: TimeInterval = 24 * 3600
-    static let subscriptionLastActiveKey = "EnterSpace_SubscriptionLastActiveAt"
-
     /// The transient codes that used to be raised as domain-level errors.
     static func isTransient(_ code: NSFileProviderError.Code) -> Bool {
         code == .serverUnreachable || code == .cannotSynchronize

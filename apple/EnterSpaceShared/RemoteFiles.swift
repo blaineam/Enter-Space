@@ -1715,6 +1715,14 @@ extension RemoteFiles {
     }
     
     static func copy(srcRemote: String, srcPath: URL, dstRemote: String, dstPath: URL, completion: @escaping (Error?) -> Void) {
+        // Copying is a paid job. The File Provider is Files/Finder's own
+        // by-hand use, held to the one location by the calls underneath.
+        #if !os(tvOS) && !FILE_PROVIDER_EXTENSION
+        if !FreeAccess.require(.copying) {
+            completion(FreeAccess.Refusal(feature: .copying))
+            return
+        }
+        #endif
         let completion = reporting(remote: dstRemote, paths: [dstPath.path], completion)
         self.load(remote: srcRemote, path: srcPath.deletingLastPathComponent()) { error, files in
             if error != nil {
@@ -1858,6 +1866,14 @@ extension RemoteFiles {
 
     /// Copy a file or directory using string paths (preferred for remote paths)
     static func copyWithStringPaths(srcRemote: String, srcPath: String, dstRemote: String, dstPath: String, completion: @escaping (Error?) -> Void) {
+        // Copying is a paid job. The File Provider is Files/Finder's own
+        // by-hand use, held to the one location by the calls underneath.
+        #if !os(tvOS) && !FILE_PROVIDER_EXTENSION
+        if !FreeAccess.require(.copying) {
+            completion(FreeAccess.Refusal(feature: .copying))
+            return
+        }
+        #endif
         let completion = reporting(remote: dstRemote, paths: [dstPath], completion)
         // Get the parent directory to find the source file info
         let srcPathNS = srcPath as NSString

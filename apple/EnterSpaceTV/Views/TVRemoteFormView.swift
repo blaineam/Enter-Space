@@ -29,6 +29,8 @@ struct TVRemoteFormView: View {
     /// Testability seam: open the Optional / Advanced sections on appear.
     /// Production never sets it.
     var startsExpanded = false
+    /// Set by the free home: restricts what can be added.
+    var freeLimits: TVFreeFormLimits? = nil
     @EnvironmentObject var rcloneManager: RcloneManager
     @Environment(\.dismiss) private var dismiss
 
@@ -72,7 +74,8 @@ struct TVRemoteFormView: View {
                 TVProviderFormDestination(
                     providerKey: providerKey,
                     rcloneManager: rcloneManager,
-                    dismiss: dismiss
+                    dismiss: dismiss,
+                    freeLimits: freeLimits
                 )
             }
             .sheet(item: $pathBrowseItem) { item in
@@ -447,7 +450,9 @@ struct TVRemoteFormView: View {
     }
 
     private var supportedProviders: [Provider] {
-        TVRemoteFormLogic.supportedProviders(rcloneManager.providers)
+        let all = TVRemoteFormLogic.supportedProviders(rcloneManager.providers)
+        guard let freeLimits else { return all }
+        return all.filter { freeLimits.offers($0.typeKey) }
     }
 
     private func providerForRemote(_ remote: Remote) -> Provider? {
@@ -662,6 +667,7 @@ struct TVProviderFormDestination: View {
     let dismiss: DismissAction
     /// Testability seam: open the Optional / Advanced sections on appear.
     var startsExpanded = false
+    var freeLimits: TVFreeFormLimits? = nil
 
     @State private var remoteName: String = ""
     @State private var fieldValues: [String: String] = [:]
@@ -698,6 +704,9 @@ struct TVProviderFormDestination: View {
             if startsExpanded {
                 optionalExpanded = true
                 advancedExpanded = true
+            }
+            if let name = freeLimits?.requiredName, remoteName.isEmpty {
+                remoteName = name
             }
         }
         .sheet(item: $pathBrowseItem) { item in
@@ -736,10 +745,12 @@ struct TVProviderFormDestination: View {
     private var selectableRemotes: [Remote] {
         let hidden = SharedData.hiddenRemoteNames
         let tvHidden = FavoritesManager.shared.cachedTVHiddenRemotes
-        return TVRemoteFormLogic.selectableRemotes(
+        let all = TVRemoteFormLogic.selectableRemotes(
             rcloneManager.remotes,
             hiddenNames: hidden.union(tvHidden),
             hiddenUnlocked: TVHiddenRemotesUnlock.isUnlocked(deviceId: DeviceIdentifier.shared.id))
+        guard let freeLimits else { return all }
+        return all.filter { freeLimits.pickableNames.contains($0.name ?? "") }
     }
 
     @ViewBuilder
@@ -918,7 +929,7 @@ struct TVProviderFormDestination: View {
                 Text(label).font(.caption).foregroundStyle(.secondary)
                 TextField(label, text: bindingFor(key: key, defaultValue: option.defaultStr))
             }
-            if !remoteName.trimmingCharacters(in: .whitespaces).isEmpty {
+            if freeLimits == nil, !remoteName.trimmingCharacters(in: .whitespaces).isEmpty {
                 Button {
                     let name = remoteName.trimmingCharacters(in: .whitespaces)
                     pathBrowseItem = PathBrowseItem(remoteName: name, optionKey: key)
@@ -957,13 +968,34 @@ struct TVProviderFormDestination: View {
 
     // MARK: - Save
 
+    /// On the free home, refuse a name that is taken or could be read as a
+    /// path, and a layer with no storage chosen.
+    private func refusesSave(_ name: String, target: String?) -> Bool {
+        guard let freeLimits else { return false }
+        var limits = freeLimits
+        limits.reservedNames.formUnion(rcloneManager.remotes.compactMap(\.name))
+        errorMessage = limits.nameProblem(name) ?? limits.targetProblem(target)
+        return errorMessage != nil
+    }
+
     private func save(provider: Provider) {
-        isSaving = true
         errorMessage = nil
         let trimmedName = remoteName.trimmingCharacters(in: .whitespaces)
-        let params = TVRemoteFormLogic.saveParameters(from: fieldValues)
+        if refusesSave(trimmedName, target: fieldValues["remote"]) { return }
+        isSaving = true
+        let entered = TVRemoteFormLogic.saveParameters(from: fieldValues)
         Task {
             do {
+                var params = entered
+                // rclone reads password options in its obscured form.
+                do {
+                    for option in provider.options ?? [] where option.isPassword {
+                        let key = TVRemoteFormLogic.fieldKey(for: option)
+                        if let clear = params[key] as? String {
+                            params[key] = try await rcloneManager.obscureString(clear)
+                        }
+                    }
+                }
                 try await rcloneManager.createRemoteDirect(
                     name: trimmedName, type: provider.typeKey, parameters: params
                 )
@@ -975,9 +1007,11 @@ struct TVProviderFormDestination: View {
     }
 
     private func saveFallback() {
-        isSaving = true
         errorMessage = nil
         let trimmedName = remoteName.trimmingCharacters(in: .whitespaces)
+        // No fields here, so a layer can never have its storage.
+        if refusesSave(trimmedName, target: nil) || freeLimits?.offers(providerKey) == false { return }
+        isSaving = true
         Task {
             do {
                 try await rcloneManager.createRemoteDirect(

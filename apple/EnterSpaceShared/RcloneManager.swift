@@ -1293,6 +1293,12 @@ class RcloneManager: ObservableObject {
             throw NSError(domain: "RcloneManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "A remote with this name already exists"])
         }
 
+        #if !os(tvOS)
+        if FreeAccess.refusesRename(to: trimmedNewName) {
+            throw FreeAccess.Refusal(feature: .location)
+        }
+        #endif
+
         // Step 1: Load current config from Keychain (INI format)
         guard let currentConfig = KeychainManager.shared.getString(forKey: KeychainManager.rcloneConfigKey), !currentConfig.isEmpty else {
             throw NSError(domain: "RcloneManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to load config from Keychain"])
@@ -1398,6 +1404,9 @@ class RcloneManager: ObservableObject {
         guard ESLockdown.shared.update({ $0.rename(oldName, to: trimmedNewName) }) else {
             throw NSError(domain: "RcloneManager", code: -1, userInfo: [NSLocalizedDescriptionKey: String(localized: "The Lockdown setting could not be saved.")])
         }
+        #endif
+        #if !os(tvOS)
+        FreeAccess.didRename(oldName, to: trimmedNewName)
         #endif
         Rclone.getInstance().updateConfig(newConfig, intent: .creating([trimmedNewName]))
 

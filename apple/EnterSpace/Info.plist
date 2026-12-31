@@ -248,5 +248,9 @@
 			<dict/>
 		</dict>
 	</array>
+	<key>MillerSuiteCloudKit</key>
+	<true/>
+	<key>MillerSuiteIdentifier</key>
+	<string>com.blainemiller.suite</string>
 </dict>
 </plist>

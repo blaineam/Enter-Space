@@ -46,6 +46,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     ) {
         MainActor.assumeIsolated {
             self.interfaceController = interfaceController
+            // Theater and Music are paid.
+            if FreeAccess.isFree {
+                let locked = CPListTemplate(title: "Enter Space", sections: [])
+                locked.emptyViewTitleVariants = [String(localized: "Paid Feature")]
+                locked.emptyViewSubtitleVariants = [String(localized: "Theater and Music are part of a paid plan.")]
+                interfaceController.setRootTemplate(locked, animated: false, completion: nil)
+                return
+            }
             CarPlayStreamingAccess.shared.openWindowIfUnlocked()
             let configuration = CPSessionConfiguration(delegate: self)
             self.sessionConfiguration = configuration

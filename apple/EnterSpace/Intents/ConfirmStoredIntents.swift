@@ -114,6 +114,7 @@ struct ConfirmFileStoredIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<StoredStatusAppEnum> & ProvidesDialog {
+        try IntentPlan.require()
         let cleanPath = OfflinePin.normalize(path)
         let status = await StoredConfirmation.check(
             remote: remote.id, path: cleanPath, expectedBytes: Int64(expectedBytes),

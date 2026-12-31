@@ -174,6 +174,27 @@ final class ServeManagerTests: XCTestCase {
                        .refusedUnauthenticatedExposure, "asking for auth on a type without it is not auth")
     }
 
+    func testServingByHandNeedsAPlan() async throws {
+        let suite = "ServeManagerTests.free"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        FreeAccess.override(FreeAccess.Environment(defaults: defaults, kvs: InMemoryKVS(),
+                                                   config: { "[qa_local]\ntype = local\n" },
+                                                   now: { Date() }), isFree: true)
+        defer {
+            FreeAccess.override(nil)
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let port = try freePort()
+        let config = ServeConfiguration(serveType: .http, remoteSource: .single("qa_local"), port: port)
+        await manager.startServe(config: config)
+        let instance = try XCTUnwrap(manager.instances[config.id])
+        XCTAssertFalse(instance.isRunning)
+        XCTAssertFalse(instance.statusMessage.isEmpty)
+        let up = await isListening(port)
+        XCTAssertFalse(up)
+    }
+
     // MARK: - Serving every enabled remote
 
     func testAllEnabledWithNothingEnabledDoesNotStart() async throws {

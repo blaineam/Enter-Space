@@ -360,6 +360,10 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
     /// The refusal for listing or downloading from a locked remote. On iOS,
     /// someone doing so is offered the way into the app to unlock it.
     static func lockedReadError(identifier: String, askedBySystem: Bool, askedByFileViewer: Bool) -> Error {
+        // Locked by the free plan rather than Lockdown: no unlock to offer.
+        if !ESLockdown.isLocked(FileProviderLogic.remoteComponent(of: identifier)) {
+            return NSFileProviderError(.serverUnreachable)
+        }
         #if os(iOS)
         let canPrompt = true
         #else
@@ -375,6 +379,11 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
         return FPEDomainHealth.make(code, "lockdown")
     }
 
+    /// Closed by Lockdown, or by the free plan's one location.
+    static func isClosed(_ remote: String) -> Bool {
+        ESLockdown.isLocked(remote) || FreeAccess.isLocked(remote)
+    }
+
     // NSFileProviderCustomAction protocol method
     /// The refusal for a change that touches a locked remote, or nil.
     ///
@@ -385,7 +394,7 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
     private static func lockdownRefusal(_ identifiers: [String]) -> Error? {
         let locked = identifiers.contains { identifier in
             let remote = FileProviderLogic.remoteComponent(of: identifier)
-            return !remote.isEmpty && ESLockdown.isLocked(remote)
+            return !remote.isEmpty && Self.isClosed(remote)
         }
         return locked ? NSFileProviderError(.serverUnreachable) : nil
     }
@@ -791,7 +800,13 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             let blocked = FileProviderLogic.blockedRemote(isEnabled: SharedData.enabledRemotes.contains(potentialRemote),
                                                           isHidden: SharedData.hiddenRemoteNames.contains(potentialRemote),
                                                           isUnsupported: DirectRcloneInterface.shared.isFilenOrWrapsFilenRemote(potentialRemote),
-                                                          isLocked: ESLockdown.isLocked(potentialRemote))
+                                                          isLocked: Self.isClosed(potentialRemote))
+            // The free plan's lock leaves what is on the device where it is:
+            // no eviction, and no "no such item".
+            if blocked == .locked && !ESLockdown.isLocked(potentialRemote) {
+                completionHandler(nil, NSFileProviderError(.serverUnreachable))
+                return
+            }
             if let blocked {
                 print("📄 Item '\(identifier.rawValue)' belongs to \(blocked.rawValue) remote '\(potentialRemote)' - evicting")
                 if blocked == .unsupported {
@@ -929,7 +944,11 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
             let blocked = FileProviderLogic.blockedRemote(isEnabled: SharedData.enabledRemotes.contains(potentialRemote),
                                                           isHidden: SharedData.hiddenRemoteNames.contains(potentialRemote),
                                                           isUnsupported: DirectRcloneInterface.shared.isFilenOrWrapsFilenRemote(potentialRemote),
-                                                          isLocked: ESLockdown.isLocked(potentialRemote))
+                                                          isLocked: Self.isClosed(potentialRemote))
+            if blocked == .locked && !ESLockdown.isLocked(potentialRemote) {
+                completionHandler(nil, nil, NSFileProviderError(.serverUnreachable))
+                return Progress()
+            }
             if let blocked {
                 print("📁 Item '\(itemIdentifier.rawValue)' belongs to \(blocked.rawValue) remote '\(potentialRemote)' - evicting")
                 if blocked == .unsupported {
@@ -2792,22 +2811,8 @@ class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension, NSFile
    }
     
     func enumerator(for containerItemIdentifier: NSFileProviderItemIdentifier, request: NSFileProviderRequest) throws -> NSFileProviderEnumerator {
-        // Block File Provider access when user has no active subscription.
-        // The extension runs as a separate process and can't do async StoreKit checks,
-        // so we rely on the flag synced via app group by SubscriptionManager.
-        let defaults = SharedData.defaultsGroup
-        let flag = defaults?.object(forKey: "EnterSpace_SubscriptionActive") as? Bool
-        let lastActiveStamp = defaults?.object(forKey: FileProviderLogic.subscriptionLastActiveKey) as? Double
-        let lastActive = lastActiveStamp.map { Date(timeIntervalSince1970: $0) }
-        if !FileProviderLogic.subscriptionGateAllows(flag: flag, lastActive: lastActive, now: Date()) {
-            // Recorded so the next diagnostics pull says WHY: flag value and how long
-            // ago the app last confirmed access. No secrets.
-            let ago = lastActive.map { Int(Date().timeIntervalSince($0)) }
-            defaults?.set("flag=\(flag.map { "\($0)" } ?? "absent") lastActiveSecondsAgo=\(ago.map { "\($0)" } ?? "never") at \(ISO8601DateFormatter().string(from: Date()))", forKey: "fpeSubscriptionGateLast")
-            Self.logger.warning("🔒 File Provider blocked — no active subscription")
-            throw FPEDomainHealth.make(.notAuthenticated, "enumerator.subscriptionGate")
-        }
-
+        // Without a plan one location stays open in Files; the others are
+        // refused per remote (`isClosed`, and every rclone call asks too).
         return FileProviderEnumerator(enumeratedItemIdentifier: containerItemIdentifier, domain: self.domain, extensionInstance: self, openedByUser: request.isFileViewerRequest,
                                       askedBySystem: request.isSystemRequest)
     }

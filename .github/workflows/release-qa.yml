@@ -1,0 +1,223 @@
+# Release checks for the Apple app, on GitHub's Macs: one job per release suite, same flags as the
+# local QA runner. No signing secrets. The plans screen art and app list are stand-ins here.
+name: Apple release QA
+
+on:
+  push:
+    branches: ['ci/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-release-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The rclone fork commit this release is built from.
+  RCLONE_COMMIT: 58df1e38d6b823f98f4b3dd45949c15e421236a0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rclone:
+    name: rclone.xcframework
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clone the rclone fork (next to apple/)
+        run: |
+          git init -q rclone-fork
+          git -C rclone-fork fetch -q --depth 1 https://github.com/blaineam/rclone.git "$RCLONE_COMMIT"
+          git -C rclone-fork checkout -q FETCH_HEAD
+      - name: Restore the library
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apple/EnterSpaceShared/rclone/rclone.xcframework
+          key: rclone-xcframework-xcode27-${{ env.RCLONE_COMMIT }}-${{ hashFiles('apple/EnterSpaceShared/rclone/build-rclone.sh', 'apple/EnterSpaceShared/rclone/rclone.go', 'apple/EnterSpaceShared/rclone/preview.go') }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          go-version: stable
+          cache: false
+      - name: Build the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: apple/EnterSpaceShared/rclone
+        run: |
+          /bin/sh build-rclone.sh
+          for slice in ios-arm64 ios-arm64-simulator macos-arm64_x86_64 tvos-arm64 tvos-arm64-simulator; do
+            test -d "rclone.xcframework/$slice/Rclone.framework"
+          done
+      - name: Save the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apple/EnterSpaceShared/rclone/rclone.xcframework
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      # A tar keeps the framework's symbolic links.
+      - run: tar -czf rclone.xcframework.tar.gz -C apple/EnterSpaceShared/rclone rclone.xcframework
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rclone-xcframework
+          path: rclone.xcframework.tar.gz
+          retention-days: 3
+
+  app:
+    name: ${{ matrix.suite }}
+    needs: rclone
+    runs-on: xcode-27
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: macos-unit, minutes: 90 }
+          - { suite: ios-unit, minutes: 120 }
+          - { suite: tvos-unit, minutes: 75 }
+          - { suite: ui-ios, minutes: 180 }
+          - { suite: ui-ipad, minutes: 180 }
+          - { suite: ui-tvos, minutes: 90 }
+          - { suite: photos-restore, minutes: 90 }
+          - { suite: sync-engine, minutes: 90 }
+          - { suite: client-cert-e2e, minutes: 90 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clone the rclone fork (next to apple/)
+        run: |
+          git init -q rclone-fork
+          git -C rclone-fork fetch -q --depth 1 https://github.com/blaineam/rclone.git "$RCLONE_COMMIT"
+          git -C rclone-fork checkout -q FETCH_HEAD
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.suite == 'sync-engine' || matrix.suite == 'client-cert-e2e'
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rclone-xcframework
+      - name: Unpack the library and write the stand-ins
+        run: |
+          tar -xzf rclone.xcframework.tar.gz -C apple/EnterSpaceShared/rclone
+          apple/Scripts/sync-paywall-art.sh
+          apple/Scripts/sync-suite-registry.sh
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> "$GITHUB_ENV"
+          xcodebuild -version
+      - name: Run ${{ matrix.suite }}
+        working-directory: apple
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          export RCLONE_FORK_DIR="$GITHUB_WORKSPACE/rclone-fork"
+
+          sim() { # device type name
+            local id; id=$(xcrun simctl create "ES QA" "$1")
+            xcrun simctl bootstatus "$id" -b >&2
+            echo "$id"
+          }
+          run_tests() { # scheme destination extra...
+            local scheme="$1" destination="$2"; shift 2
+            xcodebuild test -project EnterSpace.xcodeproj -scheme "$scheme" -destination "$destination" \
+              CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/dd" -resultBundlePath "$out/$SUITE.xcresult" \
+              -collect-test-diagnostics never -parallel-testing-enabled NO "$@" 2>&1 | tee "$out/$SUITE.log"
+          }
+
+          case "$SUITE" in
+            macos-unit)
+              run_tests EnterSpace 'platform=macOS,arch=arm64' -only-testing:EnterSpaceTests ;;
+            ios-unit)
+              run_tests EnterSpace "platform=iOS Simulator,id=$(sim 'iPhone 17 Pro')" ENABLE_DEBUG_DYLIB=NO \
+                -only-testing:EnterSpaceTests -skip-testing:EnterSpaceTests/SpotlightSystemIndexIntegrationTests ;;
+            tvos-unit)
+              run_tests EnterSpaceTV "platform=tvOS Simulator,id=$(sim 'Apple TV 4K (3rd generation)')" \
+                -only-testing:EnterSpaceTVTests ;;
+            ui-ios)
+              run_tests EnterSpace "platform=iOS Simulator,id=$(sim 'iPhone 17 Pro')" ENABLE_DEBUG_DYLIB=NO \
+                -only-testing:EnterSpaceUITests ;;
+            ui-ipad)
+              run_tests EnterSpace "platform=iOS Simulator,id=$(sim 'iPad Pro 13-inch (M5)')" ENABLE_DEBUG_DYLIB=NO \
+                -only-testing:EnterSpaceUITests ;;
+            ui-tvos)
+              run_tests EnterSpaceTV "platform=tvOS Simulator,id=$(sim 'Apple TV 4K (3rd generation)')" \
+                -only-testing:EnterSpaceTVUITests ;;
+            photos-restore)
+              SOREN_DERIVED_DATA="$RUNNER_TEMP/dd" bash Scripts/photos-restore-qa.sh 2>&1 | tee "$out/$SUITE.log" ;;
+            sync-engine)
+              brew list rclone >/dev/null 2>&1 || brew install rclone
+              SYNC_QA_DERIVED="$RUNNER_TEMP/dd" SYNC_QA_KEEP_RESULT="$out/$SUITE.xcresult" \
+                bash Scripts/sync-engine-qa.sh 2>&1 | tee "$out/$SUITE.log" ;;
+            client-cert-e2e)
+              CERT_E2E_DERIVED="$RUNNER_TEMP/dd" bash Scripts/client-cert-e2e-qa.sh 2>&1 | tee "$out/$SUITE.log" ;;
+            *) echo "unknown suite $SUITE"; exit 1 ;;
+          esac
+      - name: Collect logs and screenshots
+        if: failure() || cancelled()
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out/extra"
+          cp -R ~/Library/Logs/EnterSpace-qa "$out/extra/" 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/*.ips "$out/extra/" 2>/dev/null || true
+          # The script suites keep their own logs and results in the user's temporary folder.
+          find "$(getconf DARWIN_USER_TEMP_DIR)" -maxdepth 2 \( -name 'photos-restore-qa*.log' -o -name '*.xcresult' \) \
+            -exec cp -R {} "$out/extra/" \; 2>/dev/null || true
+          for r in "$out"/*.xcresult "$out"/extra/*.xcresult; do
+            [ -d "$r" ] || continue
+            xcrun xcresulttool export attachments --path "$r" --output-path "$out/attachments/$(basename "$r" .xcresult)" || true
+          done
+          tar -czf "$RUNNER_TEMP/$SUITE-failure.tar.gz" -C "$out" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() || cancelled()
+        with:
+          name: ${{ matrix.suite }}-failure
+          path: ${{ runner.temp }}/${{ matrix.suite }}-failure.tar.gz
+          retention-days: 5
+
+  go:
+    name: ${{ matrix.suite }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [go-bridge, rclone-fork-cov, upload-durability, client-cert-mtls]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Clone the rclone fork (next to apple/)
+        run: |
+          git init -q rclone-fork
+          git -C rclone-fork fetch -q --depth 1 https://github.com/blaineam/rclone.git "$RCLONE_COMMIT"
+          git -C rclone-fork checkout -q FETCH_HEAD
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Run ${{ matrix.suite }}
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          export RCLONE_FORK_DIR="$GITHUB_WORKSPACE/rclone-fork"
+          case "$SUITE" in
+            go-bridge)
+              GO_BRIDGE_FLOOR=86 bash apple/Scripts/go-bridge-tests.sh 2>&1 | tee "$out/$SUITE.log" ;;
+            rclone-fork-cov)
+              cd rclone-fork && RCLONE_CONFIG=/notfound bash bin/es-fork-coverage.sh --floor 80 2>&1 | tee "$out/$SUITE.log" ;;
+            upload-durability)
+              cd rclone-fork && RCLONE_CONFIG=/notfound go test -count=1 -timeout 10m \
+                ./librclone/vfsbridge/ ./librclone/gomobile/ ./vfs/vfscache/writeback/ 2>&1 | tee "$out/$SUITE.log" ;;
+            client-cert-mtls)
+              bash apple/Scripts/client-cert-mtls-qa.sh 2>&1 | tee "$out/$SUITE.log" ;;
+          esac
+          # These scripts report a missing tool as SKIP; here that is a failure.
+          if grep -q '^SKIP:' "$out/$SUITE.log"; then echo "$SUITE was skipped"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: ${{ matrix.suite }}-failure
+          path: ${{ runner.temp }}/out
+          retention-days: 5

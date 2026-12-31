@@ -397,7 +397,7 @@ private struct ShareSheetRoot: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         actionButton(
-                            title: "Open in Code Editor",
+                            title: ShareInbox.paidTitle("Open in Code Editor"),
                             icon: "doc.text",
                             kind: .openInCodeEditor
                         )
@@ -407,12 +407,12 @@ private struct ShareSheetRoot: View {
                             kind: .openInMediaGallery
                         )
                         actionButton(
-                            title: "Save to Remote",
+                            title: ShareInbox.paidTitle("Save to Remote"),
                             icon: "square.and.arrow.down.on.square",
                             kind: .saveToRemote
                         )
                         actionButton(
-                            title: "Send via Secure Drop",
+                            title: ShareInbox.paidTitle("Send via Secure Drop"),
                             icon: "lock.icloud",
                             kind: .secureDropSend
                         )
@@ -426,7 +426,7 @@ private struct ShareSheetRoot: View {
                         // misses, so this only filters the "obviously no" case.
                         if ShareInbox.hasAnyTimePortalEligiblePath() {
                             actionButton(
-                                title: "Open in Time Portal",
+                                title: ShareInbox.paidTitle("Open in Time Portal"),
                                 icon: "clock.arrow.circlepath",
                                 kind: .openInTimePortal
                             )

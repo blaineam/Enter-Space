@@ -19,6 +19,14 @@ public enum ShareInbox {
 
     public static let appGroupIdentifier = "group.com.blainemiller.ReSpace"
 
+    /// `title` marked as paid while the app has no plan. The app writes the
+    /// localized "%@ (Paid)" (`FreeAccess.paidLabelKey`); with a plan it is gone.
+    public static func paidTitle(_ title: String) -> String {
+        guard let format = UserDefaults(suiteName: appGroupIdentifier)?.string(forKey: "freeTierPaidLabel"),
+              format.contains("%@") else { return title }
+        return String(format: format, title)
+    }
+
     public enum PendingShareActionKind: String, Codable {
         case openInCodeEditor
         case openInMediaGallery

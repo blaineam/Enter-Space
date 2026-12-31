@@ -773,8 +773,7 @@ enum InAppBrowserWebViewFactory {
         }
         if targetURL.isFileURL { return nil }
         var request = URLRequest(url: targetURL)
-        let isLocalhost = targetURL.host == "localhost" || targetURL.host == "127.0.0.1" || targetURL.host == "::1"
-        if isLocalhost {
+        if RCSignIn.isRC(targetURL, rc: Rclone.getInstance().appRcUrl) {
             if let components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
                let user = components.user,
                let password = components.password {
@@ -804,9 +803,8 @@ enum InAppBrowserWebViewFactory {
 
         var request = URLRequest(url: targetURL)
 
-        // Add rclone auth — only to localhost to avoid leaking credentials to external hosts
-        let isLocalhost = targetURL.host == "localhost" || targetURL.host == "127.0.0.1" || targetURL.host == "::1"
-        if isLocalhost {
+        // Add rclone auth — only to the RC server itself
+        if RCSignIn.isRC(targetURL, rc: Rclone.getInstance().appRcUrl) {
             if let components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false),
                let user = components.user,
                let password = components.password {
@@ -973,7 +971,7 @@ class InAppBrowserCoordinator: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         let host = challenge.protectionSpace.host
-        let isLocalhost = host == "localhost" || host == "127.0.0.1" || host == "::1"
+        let isLocalhost = RCSignIn.isLoopback(host)
         // Server trust: WKWebView would otherwise reject our self-signed cert
         // and refuse to load any RC-served resource. Pinning here is what
         // lets HTML5 video/audio tags work over HTTPS to the loopback RC.
@@ -984,7 +982,10 @@ class InAppBrowserCoordinator: NSObject, WKNavigationDelegate {
                 return
             }
         }
-        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic && isLocalhost {
+        // `webView.url` is already the new address while a page is loading.
+        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodHTTPBasic,
+           RCSignIn.answers(host: host, port: challenge.protectionSpace.port, page: webView.url,
+                            rc: Rclone.getInstance().appRcUrl) {
             let credential = URLCredential(
                 user: defaultUser,
                 password: Rclone.getInstance().sharedPassword,
@@ -1171,9 +1172,8 @@ class InAppBrowserWindowManager: NSObject, NSWindowDelegate {
                     webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
                 } else {
                     var request = URLRequest(url: url)
-                    // Only attach credentials for localhost requests
-                    let isLocal = url.host == "localhost" || url.host == "127.0.0.1" || url.host == "::1"
-                    if isLocal {
+                    // Only attach credentials for requests to the RC server
+                    if RCSignIn.isRC(url, rc: Rclone.getInstance().appRcUrl) {
                         let password = Rclone.getInstance().sharedPassword
                         if !password.isEmpty {
                             let credentialData = "\(defaultUser):\(password)".data(using: .utf8)!

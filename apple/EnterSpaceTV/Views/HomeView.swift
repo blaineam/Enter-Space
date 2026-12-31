@@ -16,6 +16,7 @@ struct HomeView: View {
     @AppStorage("recentlyPlayedEnabled") private var recentlyPlayedEnabled: Bool = true
     @State private var showHidden: Bool = false
     @State private var addRemoteSession: AddRemoteSession?
+    @State private var showingPlans = false
     @State private var editingRemote: EditingRemoteBox?
     @State private var showUnlockSheet: Bool = false
     @State private var unlockPollTick: Int = 0
@@ -234,6 +235,18 @@ struct HomeView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.top, 80)
                             }
+
+                            // Home only shows once a plan is owned, so this is the quiet
+                            // icon. It sits after the shelves: a row above them would
+                            // take the first press down from the tab bar.
+                            if !AppPlansButton.isHiddenForCapture {
+                                HStack {
+                                    Spacer()
+                                    AppPlansButton { showingPlans = true }
+                                }
+                                .padding(.horizontal, 48)
+                                .focusSection()
+                            }
                         }
                         .padding(.vertical, 40)
                     }
@@ -275,6 +288,9 @@ struct HomeView: View {
             // Add/Edit form has nested cards that don't fit. .fullScreenCover
             // gives us the entire TV display so content can breathe and
             // pickers/text fields stop hugging the modal edges.
+            .fullScreenCover(isPresented: $showingPlans) {
+                TVPaywallView(onBack: { showingPlans = false })
+            }
             .fullScreenCover(item: $addRemoteSession) { _ in
                 TVAddRemoteView()
                     .environmentObject(rcloneManager)
