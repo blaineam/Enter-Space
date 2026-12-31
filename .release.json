@@ -1,11 +1,50 @@
 {
-  "workflows": ["release.yml"],
+  "workflows": ["release.yml", "apple-release.yml"],
   "stages": {
-    "lint": [{ "workflow": "go.yml", "jobs": "Lint*", "always": true }, { "workflow": "android.yml", "jobs": "Android app*", "always": true }],
-    "build": [{ "workflow": "linux.yml", "jobs": "Linux packages*", "always": true }, { "workflow": "android.yml", "jobs": "Android app*", "always": true }],
-    "unit": [{ "workflow": "go.yml", "jobs": "Lint*", "always": true }],
-    "qa": [{ "workflow": "windows.yml", "jobs": "Real apps*", "always": true }],
-    "e2e": [{ "workflow": "linux.yml", "jobs": "End-to-end*", "always": true }, { "workflow": "windows.yml", "jobs": "End-to-end*", "always": true }],
+    "lint": [
+      { "workflow": "go.yml", "jobs": "Lint*", "always": true },
+      { "workflow": "android.yml", "jobs": "Android app*", "always": true },
+      { "workflow": "apple-core.yml", "jobs": "Test and lint", "always": true }
+    ],
+    "build": [
+      { "workflow": "linux.yml", "jobs": "Linux packages*", "always": true },
+      { "workflow": "android.yml", "jobs": "Android app*", "always": true }
+    ],
+    "unit": [
+      { "workflow": "go.yml", "jobs": "Lint*", "always": true },
+      { "workflow": "apple-core.yml", "jobs": "Test and lint", "always": true }
+    ],
+    "qa": [{"workflow": "windows.yml", "jobs": "Real apps*", "always": true}],
+    "e2e": [
+      { "workflow": "linux.yml", "jobs": "End-to-end*", "always": true },
+      { "workflow": "windows.yml", "jobs": "End-to-end*", "always": true }
+    ],
     "cross-device": "Enter Space runs on one device at a time."
+  },
+  "versions": [
+    {
+      "file": "apple/EnterSpace.xcodeproj/project.pbxproj",
+      "match": "MARKETING_VERSION = ([\\d.]+);(?=[^{}]*PRODUCT_BUNDLE_IDENTIFIER = com\\.blainemiller\\.ReSpace)"
+    }
+  ],
+  "changelog": "CHANGELOG.md",
+  "storeText": {"apple": ["apple/appstore-metadata*.md"]},
+  "apple": {
+    "bundleId": "com.blainemiller.ReSpace",
+    "platforms": ["IOS", "MAC_OS", "TV_OS"],
+    "builder": "github",
+    "project": "apple/EnterSpace.xcodeproj",
+    "scheme": { "IOS": "EnterSpace", "MAC_OS": "EnterSpace", "TV_OS": "EnterSpaceTV" },
+    "storeText": "apple",
+    "prepare": "command -v go >/dev/null || brew install go; [ -d apple/EnterSpaceShared/rclone/rclone.xcframework ] || { [ -d rclone-fork ] || git clone -q --depth 1 https://github.com/blaineam/rclone.git rclone-fork; (cd apple/EnterSpaceShared/rclone && GOPATH=\"$HOME/go\" PATH=\"$HOME/go/bin:$PATH\" sh build-rclone.sh); }",
+    "cache": {
+      "paths": ["apple/EnterSpaceShared/rclone/rclone.xcframework"],
+      "of": [
+        "apple/EnterSpaceShared/rclone/build-rclone.sh",
+        "apple/EnterSpaceShared/rclone/rclone.go",
+        "apple/EnterSpaceShared/rclone/go.mod",
+        "apple/EnterSpaceShared/rclone/go.sum"
+      ]
+    }
   }
 }
