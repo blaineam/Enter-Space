@@ -75,6 +75,55 @@ func TestTrialIsRememberedAndAnnouncedOnce(t *testing.T) {
 	}
 }
 
+// Someone pays, and the window or the whole app is closed before the payment is confirmed: the next
+// background pass collects the licence. One that was never paid is dropped after seven days.
+func TestAPaymentMadeWhileTheAppWasClosedIsCollected(t *testing.T) {
+	if license.NoPurchases() {
+		t.Skip("nothing to buy in this edition")
+	}
+	p := newPacksRig(t)
+	clock := time.Now()
+	old := now
+	now = func() time.Time { return clock }
+	t.Cleanup(func() { now = old })
+	paid, limit := false, false
+	srv := workerStub(t, p.priv, &paid, &limit)
+	t.Setenv("ESL_LICENSING_URL", srv.URL)
+	open := func() {
+		p.d.getPlans(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+		rec := httptest.NewRecorder()
+		p.d.postCheckout(rec, httptest.NewRequest("POST", "/", strings.NewReader(`{"plan":"yearly"}`)))
+		if rec.Code != 200 {
+			t.Fatalf("%d %s", rec.Code, rec.Body)
+		}
+	}
+	open()
+	p.d.uiClaimed.Store(clock.Unix())
+	paid = true
+	if !p.d.claimOpen(context.Background()) || p.d.lic.Has(license.FeatureAll) {
+		t.Fatal("while the window asks, the background waits")
+	}
+	paid = false
+	p.d.uiClaimed.Store(0)
+	if !p.d.claimOpen(context.Background()) || p.d.lic.Has(license.FeatureAll) {
+		t.Fatal("not paid yet: nothing unlocks, and it is asked again soon")
+	}
+	paid = true
+	p.d.plansCache = nil // as after a restart
+	if p.d.claimOpen(context.Background()) || !p.d.lic.Has(license.FeatureAll) {
+		t.Fatal("paid: the licence is here and nothing is left to ask")
+	}
+	if tr := p.d.licenseDoc().Trial; tr == nil || tr.PriceCents != 4999 {
+		t.Errorf("the trial is known too: %+v", tr)
+	}
+	_ = p.d.lic.Remove()
+	open()
+	clock = clock.Add(8 * 24 * time.Hour)
+	if p.d.claimOpen(context.Background()) || p.d.lic.Has(license.FeatureAll) || len(p.d.checkouts()) != 0 {
+		t.Error("a week later the page has expired")
+	}
+}
+
 // The background refresh asks the service for a fresh copy of the current licence. A key that
 // was entered (or removed) while it waited for the answer must win.
 func TestASlowRefreshDoesNotReplaceANewerLicence(t *testing.T) {

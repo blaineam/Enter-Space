@@ -166,6 +166,7 @@ func (d *Daemon) postCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.noteCheckout(sess, body.Plan)
+	d.opened.Store(true)
 	writeJSON(w, map[string]string{"url": url, "sessionId": sess})
 }
 
@@ -190,6 +191,7 @@ func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
+	d.uiClaimed.Store(now().Unix())
 	got, err := c.ClaimSession(ctx, body.SessionID, d.installID(), machineLabel())
 	if err != nil {
 		licensingErr(w, err)
@@ -332,14 +334,23 @@ func (d *Daemon) refreshLicence(ctx context.Context) error {
 
 // licenceRefresher keeps a service-issued licence fresh in the background.
 func (d *Daemon) licenceRefresher(ctx context.Context, logf func(string, ...any)) {
-	t := time.NewTicker(6 * time.Hour)
+	t := time.NewTicker(time.Minute)
 	defer t.Stop()
+	var last time.Time
+	soon := false
 	for {
-		rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		if err := d.refreshLicence(rctx); err != nil && ctx.Err() == nil {
-			logf("licence refresh: %v", err)
+		full := last.IsZero() || time.Since(last) >= 6*time.Hour
+		if soon = soon || d.opened.Swap(false); full || soon {
+			rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			soon = d.claimOpen(rctx)
+			if full {
+				last = time.Now()
+				if err := d.refreshLicence(rctx); err != nil && ctx.Err() == nil {
+					logf("licence refresh: %v", err)
+				}
+			}
+			cancel()
 		}
-		cancel()
 		d.remindTrial(desktop.Notify)
 		select {
 		case <-ctx.Done():

@@ -73,7 +73,8 @@ type Daemon struct {
 
 	plansMu    sync.Mutex
 	plansCache []license.Plan
-	checkouts  map[string]string // checkout session -> plan, for this run (trial.go)
+	opened     atomic.Bool  // a checkout page was opened: licenceRefresher asks about it
+	uiClaimed  atomic.Int64 // when the window last asked for a purchase (Unix seconds)
 	plansAt    time.Time
 	insp       packs.Inspector
 	dop        packs.Doppel

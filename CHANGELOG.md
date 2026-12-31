@@ -8,6 +8,7 @@ All notable changes to Enter Space. Versions follow [Semantic Versioning](https:
 - The plans screen said the monthly plan starts with a free trial. It doesn't: only the yearly plan has free days, and the monthly one is charged when you buy it. Each plan now says exactly what you pay and when.
 - The yearly plan shows the day of the first payment before you start. While the free days run, the Packs card shows that day, and the app reminds you two days before.
 - Where to cancel or ask for your money back is now on the plans screen and the Packs card.
+- A payment is no longer lost when the app closes before it is confirmed: the app picks it up by itself.
 - A slow license check can no longer replace a key you entered in the meantime.
 
 ## [8.0.0] - 2026-12-29

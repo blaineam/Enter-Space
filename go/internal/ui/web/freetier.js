@@ -93,8 +93,8 @@ async function buyPlan(plan, say) {
   try { r = await api('POST', '/api/license/checkout', { plan }); } catch (e) { say(e.message || String(e), true); return; }
   window.open(r.url, '_blank', 'noopener');
   say('Waiting for the checkout. Finish it in the browser tab that just opened; this updates by itself.');
-  for (let i = 0; i < 300 && mine === buyPoll; i++) {
-    await new Promise((res) => setTimeout(res, 3000));
+  for (let i = 0; i < 225 && mine === buyPoll; i++) {
+    await new Promise((res) => setTimeout(res, 4000));
     if (mine !== buyPoll) return;
     try {
       const got = await api('POST', '/api/license/claim', { sessionId: r.sessionId });

@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -52,37 +53,103 @@ func (d *Daemon) runningTrial() *trial {
 	return &t
 }
 
-// noteCheckout remembers which plan a checkout page was opened for.
+// checkout is a purchase page that was opened and not claimed yet. It is kept on
+// disk, so a payment made while the app was closed is still collected: the
+// service answers for a session during seven days.
+type checkout struct {
+	Plan       string    `json:"plan"`
+	Opened     time.Time `json:"opened"`
+	TrialDays  int       `json:"trialDays,omitempty"`
+	PriceCents int       `json:"priceCents,omitempty"`
+	Currency   string    `json:"currency,omitempty"`
+}
+
+const checkoutLife = 7 * 24 * time.Hour
+
+func (d *Daemon) checkoutsFile() string { return filepath.Join(d.lic.Dir(), "checkouts.json") }
+
+// checkouts reads the open ones; the caller holds plansMu.
+func (d *Daemon) checkouts() map[string]checkout {
+	m := map[string]checkout{}
+	if b, err := os.ReadFile(d.checkoutsFile()); err == nil {
+		_ = json.Unmarshal(b, &m)
+	}
+	for s, c := range m {
+		if now().Sub(c.Opened) > checkoutLife {
+			delete(m, s)
+		}
+	}
+	return m
+}
+
+func (d *Daemon) saveCheckouts(m map[string]checkout) {
+	if len(m) == 0 {
+		_ = os.Remove(d.checkoutsFile())
+	} else if b, err := json.Marshal(m); err == nil {
+		_ = os.MkdirAll(d.lic.Dir(), 0o700)
+		_ = os.WriteFile(d.checkoutsFile(), b, 0o600)
+	}
+}
+
+// noteCheckout remembers a purchase page and the plan it sells.
 func (d *Daemon) noteCheckout(session, plan string) {
 	d.plansMu.Lock()
 	defer d.plansMu.Unlock()
-	if d.checkouts == nil {
-		d.checkouts = map[string]string{}
-	}
-	d.checkouts[session] = plan
-}
-
-// noteBought starts the trial's clock when the plan just bought has one, and
-// forgets an older trial when it has none.
-func (d *Daemon) noteBought(session string) {
-	d.plansMu.Lock()
-	id, known := d.checkouts[session]
-	delete(d.checkouts, session)
-	var p license.Plan
-	for _, q := range d.plansCache {
-		if q.Plan == id {
-			p = q
+	c := checkout{Plan: plan, Opened: now()}
+	for _, p := range d.plansCache {
+		if p.Plan == plan {
+			c.TrialDays, c.PriceCents, c.Currency = p.FreeTrialDays, p.PriceCents, p.Currency
 		}
 	}
+	m := d.checkouts()
+	m[session] = c
+	d.saveCheckouts(m)
+}
+
+// noteBought closes a checkout that was paid. It starts the trial's clock when
+// the plan has one, and forgets an older trial when it has none.
+func (d *Daemon) noteBought(session string) {
+	d.plansMu.Lock()
+	m := d.checkouts()
+	c, known := m[session]
+	delete(m, session)
+	d.saveCheckouts(m)
 	d.plansMu.Unlock()
 	if !known {
 		return
 	}
-	if p.FreeTrialDays <= 0 {
+	if c.TrialDays <= 0 {
 		_ = os.Remove(d.trialFile())
 		return
 	}
-	d.saveTrial(trial{Ends: now().Add(time.Duration(p.FreeTrialDays) * 24 * time.Hour), PriceCents: p.PriceCents, Currency: p.Currency})
+	d.saveTrial(trial{Ends: c.Opened.Add(time.Duration(c.TrialDays) * 24 * time.Hour), PriceCents: c.PriceCents, Currency: c.Currency})
+}
+
+// claimOpen asks for the licence of every checkout that is still open, so a
+// payment counts even when the window (or the app) was closed before it was
+// confirmed. It returns true while a recent one is worth asking about again soon.
+func (d *Daemon) claimOpen(ctx context.Context) bool {
+	c, _, err := d.licensingClient()
+	if err != nil {
+		return false
+	}
+	d.plansMu.Lock()
+	open := d.checkouts()
+	d.plansMu.Unlock()
+	if len(open) > 0 && now().Unix()-d.uiClaimed.Load() < 90 {
+		return true // the window is asking every few seconds; the service allows 20 a minute
+	}
+	soon := false
+	for s, co := range open {
+		got, err := c.ClaimSession(ctx, s, d.installID(), machineLabel())
+		if err == nil && d.lic.Activate(got.Licence) == nil {
+			d.noteBought(s)
+			d.hub.notify()
+			continue
+		}
+		soon = soon || now().Sub(co.Opened) < 2*time.Hour
+	}
+	return soon
 }
 
 // remindTrial shows the one notification of the trial's last two days.
