@@ -5,14 +5,13 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
-	"os"
 	"strings"
 )
 
 // endpoints.json is a copy of the Licensing service's clients/endpoints.json
 // (the one switch every client shares): `active` picks test or live, each
 // environment has a base URL and the public keys its licences are verified
-// against. Flipping `active` (or setting ESL_LICENSING_ENV) needs no code change.
+// against. Flipping `active` needs no code change.
 //
 //go:embed endpoints.json
 var endpointsJSON []byte
@@ -43,22 +42,25 @@ type endpointsDoc struct {
 // so a licence it issued could not be verified: nothing is sent to the service.
 var ErrNotConfigured = errors.New("purchases are not available in this build yet")
 
-// ActiveEnv returns the environment in force: ESL_LICENSING_ENV (test|live)
-// over the file's `active`. ESL_LICENSING_URL replaces the base URL; it exists
-// for tests and development, and is safe because licences are only trusted
-// when they verify against the pinned keys, whoever served them.
-func ActiveEnv() (Env, error) {
-	override := os.Getenv("ESL_LICENSING_ENV")
-	if override == "" {
-		override = os.Getenv("LICENSING_ENV") // the name the other clients honour
+func envOverride() string {
+	if v := devSetting("ESL_LICENSING_ENV"); v != "" {
+		return v
 	}
-	return activeEnv(endpointsJSON, override, os.Getenv("ESL_LICENSING_URL"))
+	return devSetting("LICENSING_ENV") // the name the other clients honour
+}
+
+// ActiveEnv returns the environment in force: the file's `active`. In a
+// development build ESL_LICENSING_ENV (test|live) goes over it, and
+// ESL_LICENSING_URL replaces the base URL; a released build ignores both.
+func ActiveEnv() (Env, error) {
+	return activeEnv(endpointsJSON, envOverride(), URLOverride())
 }
 
 // Overridden reports whether a developer pointed the app at an environment or
-// URL by hand (ESL_LICENSING_ENV, LICENSING_ENV or ESL_LICENSING_URL).
+// URL by hand (ESL_LICENSING_ENV, LICENSING_ENV or ESL_LICENSING_URL). Never
+// true in a released build.
 func Overridden() bool {
-	return os.Getenv("ESL_LICENSING_ENV") != "" || os.Getenv("LICENSING_ENV") != "" || os.Getenv("ESL_LICENSING_URL") != ""
+	return envOverride() != "" || URLOverride() != ""
 }
 
 func activeEnv(doc []byte, override, urlOverride string) (Env, error) {

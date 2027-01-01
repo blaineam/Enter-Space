@@ -2,6 +2,16 @@
 
 All notable changes to Enter Space. Versions follow [Semantic Versioning](https://semver.org).
 
+## [8.1.1] - 2026-12-31
+
+**Fixed on Windows, Linux and the direct Android app**
+- Paid features come back by themselves after your computer was off for weeks.
+- If you paid for a plan and closed the window, pressing Buy again finds that payment instead of starting another.
+- Very large pictures no longer slow down or stop the app.
+- The Lifetime code field is hidden until the Mac and iPhone app can create codes.
+- Released builds always use the live license service.
+- The privacy notes describe buying outside the App Store.
+
 ## [8.1.0] - 2026-12-31
 
 **Fixed on Windows, Linux and the direct Android app**

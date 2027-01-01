@@ -78,7 +78,7 @@ async function open(edition, status, answers = {}) {
   vm.createContext(context);
   for (const f of SCRIPTS[edition]) vm.runInContext(read(f), context, { filename: f });
   await vm.runInContext('refresh()', context);
-  return { byId, asked, run: (js) => vm.runInContext(js, context), text: () => ['drive-list', 'drives-lede', 'syncs-lede', 'sync-list', 'remote-list', 'conf-path', 'banners', 'portal-body', 'portal-pick', 'permissions-card', 'license-card', 'conf-card', 'about-version', 'quit', 'dlg-form', 'toast'].flatMap((id) => (byId[id] ? byId[id].shown() : [])).join('\n') };
+  return { byId, body, asked, run: (js) => vm.runInContext(js, context), text: () => ['drive-list', 'drives-lede', 'syncs-lede', 'sync-list', 'remote-list', 'conf-path', 'banners', 'portal-body', 'portal-pick', 'permissions-card', 'license-card', 'conf-card', 'about-version', 'quit', 'dlg-form', 'toast'].flatMap((id) => (byId[id] ? byId[id].shown() : [])).join('\n') };
 }
 
 const status = (over = {}) => ({
@@ -165,6 +165,17 @@ test('a refusal is the daemon’s sentence and nothing more', async () => {
   assert.equal(d.byId.toast.textContent, 'Limit. It is a paid feature, and paid features are optional: see Settings → Plans.');
 });
 
+test('nothing points at a Lifetime code while no app hands one out', async () => {
+  const plan = { plan: 'yearly', interval: 'year', free_trial_days: 7, price_cents: 4999, currency: 'USD' };
+  const w = await open('direct', status({ play: undefined }), { 'GET /api/license': [200, { features: [], purchases: true, catalog: [] }], 'GET /api/license/plans': [200, [plan]] });
+  await new Promise((r) => setImmediate(r));
+  assert.match(w.text(), /See plans/);
+  await w.run('openPlans()');
+  const dialog = w.body.all((e) => e.tag === 'dialog' && e.attrs.id === 'plans-dlg')[0];
+  assert.match(dialog.textContent, /One plan covers up to 10/);
+  for (const text of [w.text(), dialog.textContent]) assert.doesNotMatch(text, /Lifetime (owner|code)|Unlock Windows|Own Enter Space Lifetime/);
+});
+
 test('the direct Android edition keeps its schedule, its labels and its plans', async () => {
   const L = { features: [], buyUrl: 'https://example.com', purchases: true, catalog: [{ feature: 'doppel', title: 'Doppel', blurb: 'Find duplicates.' }] };
   const w = await open('direct', status({ play: undefined }), { 'GET /api/license': [200, L] });
@@ -180,4 +191,18 @@ test('the direct Android edition keeps its schedule, its labels and its plans', 
   assert.match(w.byId['dlg-form'].shown().join('\n'), /Paid · optional/);
   await w.byId['dlg-form'].onsubmit({ preventDefault() {} });
   assert.deepEqual(w.asked.find((a) => a.key === 'POST /api/jobs').body.triggers, { every: '6h' });
+});
+
+test('a purchase paid meanwhile unlocks from the Buy button, and an unpaid one is told apart in the key field', async () => {
+  const answers = { 'POST /api/license/checkout': [200, { licensed: true }], 'PUT /api/license': [202, { status: 'pending' }] };
+  const w = await open('direct', status({ play: undefined }), answers);
+  const said = [];
+  w.run('window.open = () => { throw new Error("no page to open"); }');
+  await w.run('buyPlan')('yearly', (t) => said.push(t));
+  assert.equal(said.at(-1), 'Unlocked. Thank you!');
+  assert.equal(w.asked.some((a) => a.key.endsWith('/claim')), false);
+  await new Promise((r) => setImmediate(r));
+  const button = w.byId['license-card'].all((e) => e.tag === 'button' && e.textContent === 'Unlock')[0];
+  await button.on.click[0]({});
+  assert.match(w.text(), /not confirmed yet\. Your plan unlocks by itself once it is/);
 });

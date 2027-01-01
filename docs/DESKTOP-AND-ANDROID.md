@@ -161,7 +161,7 @@ App settings (drives, syncs, preferences) live separately in `settings.json`: `%
 
 ## Privacy and security
 
-- No accounts, no telemetry, no servers of ours. It connects to the storage you configure (and to each provider's own sign-in page when you sign in). See [PRIVACY.md](PRIVACY.md).
+- No accounts, no telemetry. It connects to the storage you configure (and to each provider's own sign-in page when you sign in). If you look at the plans or buy one, it also contacts our licence service. See [PRIVACY.md](PRIVACY.md).
 - The settings window is served on `127.0.0.1` only and is protected by:
   - a random token that changes every run;
   - a one-time sign-in link;

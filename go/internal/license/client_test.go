@@ -277,6 +277,26 @@ func TestShippedEndpointsAreLive(t *testing.T) {
 	}
 }
 
+func TestAReleasedBuildIgnoresDeveloperSettings(t *testing.T) {
+	pub, _, _ := ed25519.GenerateKey(rand.Reader)
+	t.Setenv("ESL_LICENSING_ENV", "test")
+	t.Setenv("LICENSING_ENV", "test")
+	t.Setenv("ESL_LICENSING_URL", "http://127.0.0.1:9")
+	t.Setenv("ESL_TEST_LICENSE_PUBKEY", EncodeKey(pub))
+	if _, err := SandboxKey(); err != nil || !Overridden() {
+		t.Fatalf("a test may use them: %v", err)
+	}
+	developer = false
+	defer func() { developer = true }()
+	e, err := ActiveEnv()
+	if err != nil || e.Name != "live" || strings.Contains(e.BaseURL, "test") || strings.Contains(e.BaseURL, "127.0.0.1") {
+		t.Errorf("service %+v %v", e, err)
+	}
+	if _, err := SandboxKey(); err == nil || Overridden() || URLOverride() != "" {
+		t.Error("a setting still counts")
+	}
+}
+
 func TestOverriddenReflectsDeveloperSwitches(t *testing.T) {
 	t.Setenv("ESL_LICENSING_ENV", "")
 	t.Setenv("LICENSING_ENV", "")

@@ -85,12 +85,16 @@ function lapsedNote() {
 // this window polls until it is confirmed, then installs the licence. Mac/iOS
 // Lifetime owners redeem a one-time code instead. A purchase works on up to 10
 // computers.
+// The Mac and iPhone app doesn't hand out Lifetime codes yet. Set this to true
+// once it does: it shows the code field here and the line about it in plans.js.
+const LIFETIME_CODES = false;
 let buyPoll = 0;
 async function buyPlan(plan, say) {
   const mine = ++buyPoll;
   say('Opening the secure checkout page...');
   let r;
   try { r = await api('POST', '/api/license/checkout', { plan }); } catch (e) { say(e.message || String(e), true); return; }
+  if (r.licensed) { say('Unlocked. Thank you!'); renderLicense(); return; } // an earlier purchase was paid meanwhile
   window.open(r.url, '_blank', 'noopener');
   say('Waiting for the checkout. Finish it in the browser tab that just opened; this updates by itself.');
   for (let i = 0; i < 225 && mine === buyPoll; i++) {
@@ -158,7 +162,12 @@ async function renderLicense() {
   const say = (t, bad) => { msg.textContent = t; msg.className = bad ? 'error' : 'hint'; };
   const save = async () => {
     say('');
-    try { await api('PUT', '/api/license', { key: key.value }); key.value = ''; renderLicense(); }
+    try {
+      const got = await api('PUT', '/api/license', { key: key.value });
+      key.value = '';
+      if (got && got.status === 'pending') { say('The payment is not confirmed yet. Your plan unlocks by itself once it is.'); return; }
+      renderLicense();
+    }
     catch (e) { say(e.message || String(e), true); }
   };
   const code = h('input', { placeholder: 'Code from the Mac or iPhone app (ABCD-2345)', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Lifetime code' });
@@ -186,7 +195,7 @@ async function renderLicense() {
     L.licensed && L.refreshable ? h('p', { class: 'hint' }, ...manageNote()) : null,
     h('div', { class: 'row' }, key, h('button', { class: 'primary', onclick: save }, 'Unlock'),
       L.licensed || L.problem ? h('button', { class: 'danger', onclick: async () => { await api('DELETE', '/api/license'); renderLicense(); } }, 'Remove key') : null),
-    L.purchases ? h('div', {},
+    L.purchases && LIFETIME_CODES ? h('div', {},
       h('p', { class: 'hint' }, 'Own Enter Space Lifetime on Mac or iPhone? In that app choose "Unlock Windows packs", then enter the code here. It works on up to 10 computers.'),
       h('div', { class: 'row' }, code, h('button', { onclick: redeem }, 'Use Lifetime code'))) : null,
     installs,

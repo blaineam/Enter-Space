@@ -30,7 +30,7 @@ Deferred: HEIC/RAW, map, 360°, video/audio similarity.
 Wired to the Licensing service through `internal/license/endpoints.json` (a copy of the
 service's `clients/endpoints.json`): `active` picks `test` or `live` and each environment has
 its base URL and pinned public key. **Our copy ships `active: "live"`** since 2026-12-14 (the owner said go;
-live Stripe is real money). If it ever says `test` again the app offers no purchase at all (`/api/license` reports `purchases:false`, the UI keeps its "Get Enter Space" link); a developer enables the test service with `LICENSING_ENV=test`. `LICENSING_ENV=live|test` (or `ESL_LICENSING_ENV`) overrides.
+live Stripe is real money). If it ever says `test` again the app offers no purchase at all (`/api/license` reports `purchases:false`, the UI keeps its "Get Enter Space" link); a developer enables the test service with `go build -tags esltest ./cmd/esl` and `LICENSING_ENV=test` (or `ESL_LICENSING_ENV`). A released build ignores both.
 
 Plans (read from `GET /v1/plans/enterspace-light`, never invented): `monthly` and `yearly`
 (subscription; only `yearly` has a 7-day free trial, for an account's first subscription), `lifetime-owner`
@@ -42,9 +42,10 @@ against the pinned key. **Every licence belongs to an install**: a stable per-ma
 `install_id` is sent on every claim; at 10 computers the service answers 409 `install_limit`
 and the app says to remove a computer first (`GET /v1/installs`, `POST /v1/unlink`, listed in
 the Packs card). Lifetime: `POST /v1/claim {code, app, install_id}`. Background refresh
-(`/v1/licence/refresh`, 6-hourly, due under 5 days left) plus the signed revocation list; 7 days
-offline grace for service licences only. A lapsed or cancelled subscription simply stops
-refreshing and the packs lock when the licence expires.
+(`/v1/licence/refresh`, 6-hourly, due under 5 days left or past its end, and every 15 minutes while the service can't be
+reached) plus the signed revocation list; 7 days offline grace for service licences only. A
+lapsed or cancelled subscription simply stops refreshing and the packs lock when the licence
+expires.
 
 ## Still open
 

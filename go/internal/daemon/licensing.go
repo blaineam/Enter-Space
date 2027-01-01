@@ -42,7 +42,7 @@ func (d *Daemon) licensingClient() (*license.Client, license.Env, error) {
 	if env.Name != "live" && !license.Overridden() {
 		return nil, env, license.ErrNotConfigured
 	}
-	if len(env.Keys()) == 0 && os.Getenv("ESL_LICENSING_URL") == "" {
+	if len(env.Keys()) == 0 && license.URLOverride() == "" {
 		return nil, env, license.ErrNotConfigured
 	}
 	return license.NewClient(env), env, nil
@@ -160,6 +160,14 @@ func (d *Daemon) postCheckout(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
+	// An earlier purchase that has been paid by now is picked up instead of selling another.
+	cctx, done := context.WithTimeout(ctx, 10*time.Second)
+	claimed, _ := d.claimCheckouts(cctx, c)
+	done()
+	if claimed {
+		writeJSON(w, d.licenseDoc())
+		return
+	}
 	url, sess, err := c.Checkout(ctx, body.Plan, license.BuyURL+"thanks/", license.BuyURL)
 	if err != nil {
 		licensingErr(w, err)
@@ -184,6 +192,12 @@ func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, http.StatusBadRequest, "no purchase to claim")
 		return
 	}
+	d.claimSession(w, r, body.SessionID)
+}
+
+// claimSession claims one checkout session and installs its licence. One that
+// is not paid yet stays on the list, so it is picked up by itself later.
+func (d *Daemon) claimSession(w http.ResponseWriter, r *http.Request, id string) {
 	c, _, err := d.licensingClient()
 	if err != nil {
 		licensingErr(w, err)
@@ -192,12 +206,22 @@ func (d *Daemon) postClaim(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
 	d.uiClaimed.Store(now().Unix())
-	got, err := c.ClaimSession(ctx, body.SessionID, d.installID(), machineLabel())
+	got, err := c.ClaimSession(ctx, id, d.installID(), machineLabel())
 	if err != nil {
+		if errors.Is(err, license.ErrPending) {
+			d.keepCheckout(id)
+		}
 		licensingErr(w, err)
 		return
 	}
-	d.install(w, got.Licence, body.SessionID)
+	d.install(w, got.Licence, id)
+}
+
+// checkoutID recognises a purchase's checkout id in the key field. The page
+// shown after paying has it in its address.
+func checkoutID(key string) (string, bool) {
+	key = strings.TrimSpace(key)
+	return key, strings.HasPrefix(key, "cs_")
 }
 
 // postRedeem turns a Lifetime code from the Mac/iOS app into a licence for this install.
@@ -296,8 +320,9 @@ func (d *Daemon) postUnlink(w http.ResponseWriter, r *http.Request) {
 }
 
 // refreshLicence runs one refresh pass: swap a licence that is close to expiry
-// (or in grace) for a fresh one, and fetch the signed revocation list. Failures
-// are returned for logging only; they never lock anyone out.
+// or past it for a fresh one, and fetch the signed revocation list. The service
+// decides how long after its expiry a licence can still be traded in. Failures
+// are returned for logging and an earlier retry only; they never lock anyone out.
 func (d *Daemon) refreshLicence(ctx context.Context) error {
 	c, _, err := d.licensingClient()
 	if err != nil {
@@ -306,11 +331,11 @@ func (d *Daemon) refreshLicence(ctx context.Context) error {
 	var first error
 	// Only licences the service issued (they carry an account) are refreshed or
 	// checked against its revocation list.
-	if tok, cl, ok := d.lic.Current(); ok && cl.Account != "" {
+	if tok, _, ok := d.lic.Stored(); ok {
 		if d.lic.DueForRefresh() {
 			if got, err := c.Refresh(ctx, tok); err != nil {
 				first = err
-			} else if cur, _, ok := d.lic.Current(); !ok || cur != tok {
+			} else if cur, _, ok := d.lic.Stored(); !ok || cur != tok {
 				// The answer took a while, and meanwhile the person entered another key or
 				// removed this one: the newer choice stands.
 			} else if err := d.lic.Activate(got.Licence); err != nil {
@@ -332,25 +357,56 @@ func (d *Daemon) refreshLicence(ctx context.Context) error {
 	return first
 }
 
+const (
+	refreshEvery = 6 * time.Hour
+	retryEvery   = 15 * time.Minute // after a pass that could not reach the service
+)
+
+// unreachable tells a service that could not answer from one that said no.
+func unreachable(err error) bool {
+	var ae *license.APIError
+	if err == nil || errors.Is(err, license.ErrPending) {
+		return false
+	}
+	return !errors.As(err, &ae) || ae.Status >= 500 || ae.Status == http.StatusTooManyRequests
+}
+
+// licenceTimes is what the refresher remembers between passes.
+type licenceTimes struct {
+	last        time.Time
+	soon, retry bool
+}
+
+// licencePass does what is due: claim purchases paid meanwhile, refresh the licence.
+func (d *Daemon) licencePass(ctx context.Context, s *licenceTimes) error {
+	t := now().Round(0) // the wall clock, so time asleep counts
+	every := refreshEvery
+	if s.retry {
+		every = retryEvery
+	}
+	full := s.last.IsZero() || t.Before(s.last) || t.Sub(s.last) >= every
+	if s.soon = d.opened.Swap(false) || s.soon; full || s.soon {
+		s.soon = d.claimOpen(ctx)
+	}
+	if !full {
+		return nil
+	}
+	err := d.refreshLicence(ctx)
+	s.last, s.retry = t, unreachable(err)
+	return err
+}
+
 // licenceRefresher keeps a service-issued licence fresh in the background.
 func (d *Daemon) licenceRefresher(ctx context.Context, logf func(string, ...any)) {
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
-	var last time.Time
-	soon := false
+	var s licenceTimes
 	for {
-		full := last.IsZero() || time.Since(last) >= 6*time.Hour
-		if soon = soon || d.opened.Swap(false); full || soon {
-			rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			soon = d.claimOpen(rctx)
-			if full {
-				last = time.Now()
-				if err := d.refreshLicence(rctx); err != nil && ctx.Err() == nil {
-					logf("licence refresh: %v", err)
-				}
-			}
-			cancel()
+		rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		if err := d.licencePass(rctx, &s); err != nil && ctx.Err() == nil {
+			logf("licence refresh: %v", err)
 		}
+		cancel()
 		d.remindTrial(desktop.Notify)
 		select {
 		case <-ctx.Done():

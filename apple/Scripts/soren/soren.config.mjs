@@ -347,7 +347,7 @@ export default {
       type: 'cmd',
       description: 'filereq-signal worker relay (node --test)',
       cmd: 'node',
-      args: ['--test', 'workers/filereq-signal/test/signal.test.mjs'],
+      args: ['--test', 'workers/filereq-signal/test/signal.test.mjs', 'workers/filereq-signal/test/page.test.mjs'],
       cwd: '.',
     },
     'worker-syntax': {

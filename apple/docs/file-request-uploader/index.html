@@ -274,6 +274,7 @@ if (!isPutZip && !isP2P && !isPost) {
   const P2P_CHUNK = 65536;          // 64 KiB per DataChannel message
   const P2P_HIGH_WATER = 4194304;   // pause sending above 4 MiB buffered
   const P2P_LOW_WATER = 1048576;    // resume below 1 MiB
+  const UNREACHABLE = "requester's app isn't reachable — ask them to open Enter Space, then retry";
   async function uploadP2PBatch(items) {
     const totalBytes = items.reduce((s, i) => s + i.file.size, 0);
     if (totalBytes > REQ.maxBytes) { alert("This batch is larger than the " + (REQ.maxBytes/1073741824).toFixed(1) + " GB limit. Send fewer files at a time."); return; }
@@ -292,11 +293,21 @@ if (!isPutZip && !isP2P && !isPost) {
       { urls: "stun:stun.cloudflare.com:3478" },
       { urls: "stun:stun.l.google.com:19302" }
     ];
-    try {
-      const iceURL = REQ.signal.replace(/^wss:/, "https:").replace(/\/r\/.*$/, "/ice");
-      const resp = await fetch(iceURL);
-      if (resp.ok) { const j = await resp.json(); if (Array.isArray(j.iceServers) && j.iceServers.length) iceServers = j.iceServers; }
-    } catch (e) {}
+    const askICE = async (url, method) => {
+      try { const resp = await fetch(url, { method }); return resp.ok ? await resp.json() : null; } catch (e) { return null; }
+    };
+    // The room answers with TURN only while the requester's app is listening,
+    // so wait for that. A relay without room answers has the plain /ice.
+    const roomURL = REQ.signal.replace(/^wss:/, "https:");
+    const giveUpAt = Date.now() + 45000;
+    let ice = await askICE(roomURL + "/ice", "POST");
+    while (ice && ice.host === false) {
+      if (Date.now() > giveUpAt) { st.textContent = UNREACHABLE; li.className = "fail"; ocount.textContent = ""; return; }
+      await new Promise(r => setTimeout(r, 4000));
+      ice = await askICE(roomURL + "/ice", "POST");
+    }
+    if (!ice) ice = await askICE(roomURL.replace(/\/r\/.*$/, "/ice"), "GET");
+    if (ice && Array.isArray(ice.iceServers) && ice.iceServers.length) iceServers = ice.iceServers;
     const ws = new WebSocket(REQ.signal + "?role=sender&session=" + session);
     const pc = new RTCPeerConnection({ iceServers });
     const dc = pc.createDataChannel("files", { ordered: true });
@@ -326,7 +337,7 @@ if (!isPutZip && !isP2P && !isPost) {
       };
       sendOffer();
       offerTimer = setInterval(sendOffer, 4000);
-      setTimeout(() => { if (!answered) fail("requester's app isn't reachable — ask them to open Enter Space, then retry"); }, 45000);
+      setTimeout(() => { if (!answered) fail(UNREACHABLE); }, 45000);
     };
     ws.onmessage = async e => {
       let msg; try { msg = JSON.parse(e.data); } catch (err) { return; }

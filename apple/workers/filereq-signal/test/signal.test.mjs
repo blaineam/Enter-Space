@@ -186,3 +186,91 @@ test("router: health, ICE without TURN, room id validation", async () => {
   await worker.fetch(new Request("https://relay.test/r/0123456789abcdef"), env);
   assert.deepEqual(forwarded, ["id:0123456789abcdef"]);
 });
+
+// ---- Rooms with a key, and ICE servers per room ------------------------------
+
+const keyedRoom = async (key) => {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return "k1-" + Buffer.from(digest).toString("base64url");
+};
+
+/** The router in front of real rooms; `turn` counts the credentials asked for. */
+function relay(extra = {}) {
+  const rooms = new Map();
+  const env = {
+    ROOMS: {
+      idFromName: (n) => n,
+      get: (n) => { if (!rooms.has(n)) rooms.set(n, new SignalRoom(new FakeState())); return rooms.get(n); },
+    },
+    ...extra,
+  };
+  const ask = (path, init) => worker.fetch(new Request("https://relay.test" + path, init), env);
+  const join = (room, query, headers = {}) => ask(`/r/${room}?${query}`, { headers: { Upgrade: "websocket", ...headers } });
+  return { rooms, ask, join };
+}
+
+function countTurn(t) {
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    asked.push(JSON.parse(init.body));
+    return Response.json({ iceServers: [{ urls: ["turn:turn.test"], username: "u", credential: "c" }] });
+  });
+  return asked;
+}
+const turnKey = { TURN_KEY_ID: "id", TURN_API_TOKEN: "token" };
+const hasTurn = (body) => body.iceServers.some((s) => String(s.urls).startsWith("turn:"));
+
+test("only the app with the key hosts a keyed room", async () => {
+  const { rooms, join } = relay();
+  const room = await keyedRoom("the-key");
+  assert.match(room, /^[A-Za-z0-9_-]{8,64}$/);
+  assert.equal((await join(room, "role=host", { "X-Room-Key": "the-key" })).realStatus, 101);
+  const host = rooms.get(room).state.getWebSockets("host")[0];
+  for (const headers of [{}, { "X-Room-Key": "another" }, { "X-Room-Key": room }]) {
+    assert.equal((await join(room, "role=host", headers)).realStatus, 403);
+  }
+  assert.equal(host.closed, null, "the receiver stays connected");
+  assert.equal((await join(room, "role=sender&session=s-1")).realStatus, 101, "a sender needs no key");
+  assert.deepEqual(host.sent, [{ type: "peer-joined", from: "s-1" }]);
+  assert.equal((await join(room, "role=host", { "X-Room-Key": "the-key" })).realStatus, 101, "the app can reconnect");
+  assert.deepEqual(host.closed, { code: 1000, reason: "replaced" });
+});
+
+test("rooms from earlier app versions need no key", async () => {
+  const { join } = relay();
+  assert.equal((await join("0b8f2f7e-9d1c-4f2a-8a53-0f6f2a1b7c3d", "role=host")).realStatus, 101);
+});
+
+test("a room gives TURN credentials while its requester listens", async (t) => {
+  const asked = countTurn(t);
+  const { ask, join } = relay(turnKey);
+  const room = "abcdefgh12345678";
+  let body = await (await ask(`/r/${room}/ice`, { method: "POST" })).json();
+  assert.deepEqual([body.host, hasTurn(body), asked.length], [false, false, 0]);
+  assert.ok(body.iceServers.length, "STUN is always there");
+
+  await join(room, "role=host");
+  const resp = await ask(`/r/${room}/ice`, { method: "POST" });
+  assert.equal(resp.headers.get("access-control-allow-origin"), "*");
+  body = await resp.json();
+  assert.deepEqual([body.host, hasTurn(body)], [true, true]);
+  assert.ok(asked[0].ttl <= 4 * 3600);
+  assert.equal((await ask(`/r/${room}/ice`)).status, 405);
+  assert.equal((await ask(`/r/${room}/ice`, { method: "OPTIONS" })).status, 200);
+
+  body = await (await ask("/ice")).json();
+  assert.deepEqual([hasTurn(body), asked.length], [false, 1], "the plain address has STUN only");
+});
+
+test("limits count per address: no TURN above one, no room above the other", async (t) => {
+  countTurn(t);
+  const upTo = (n) => { const seen = {}; return { limit: async ({ key }) => ({ success: (seen[key] = (seen[key] || 0) + 1) <= n }) }; };
+  const { ask, join } = relay({ ...turnKey, TURN_LIMIT: upTo(1), ROOM_LIMIT: upTo(4) });
+  const from = (ip) => ({ method: "POST", headers: { "cf-connecting-ip": ip } });
+  await join("abcdefgh12345678", "role=host", { "cf-connecting-ip": "192.0.2.9" });
+  const turn = async (ip) => hasTurn(await (await ask("/r/abcdefgh12345678/ice", from(ip))).json());
+  assert.deepEqual([await turn("192.0.2.1"), await turn("192.0.2.1"), await turn("192.0.2.2")], [true, false, true]);
+  await turn("192.0.2.1"); await turn("192.0.2.1");
+  assert.equal((await ask("/r/abcdefgh12345678/ice", from("192.0.2.1"))).status, 429);
+  assert.equal((await ask("/r/abcdefgh12345678/ice", from("192.0.2.2"))).status, 200);
+});

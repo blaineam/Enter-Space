@@ -106,6 +106,18 @@ func (d *Daemon) noteCheckout(session, plan string) {
 	d.saveCheckouts(m)
 }
 
+// keepCheckout remembers a purchase that was not started here (its id was typed
+// into the key field). One that is known already keeps its plan and its date.
+func (d *Daemon) keepCheckout(session string) {
+	d.plansMu.Lock()
+	defer d.plansMu.Unlock()
+	m := d.checkouts()
+	if _, known := m[session]; !known {
+		m[session] = checkout{Opened: now()}
+		d.saveCheckouts(m)
+	}
+}
+
 // noteBought closes a checkout that was paid. It starts the trial's clock when
 // the plan has one, and forgets an older trial when it has none.
 func (d *Daemon) noteBought(session string) {
@@ -139,17 +151,32 @@ func (d *Daemon) claimOpen(ctx context.Context) bool {
 	if len(open) > 0 && now().Unix()-d.uiClaimed.Load() < 90 {
 		return true // the window is asking every few seconds; the service allows 20 a minute
 	}
-	soon := false
+	_, soon := d.claimCheckouts(ctx, c)
+	return soon
+}
+
+// claimCheckouts claims what has been paid by now, whoever else is asking. soon
+// is true while an open one is recent or the service could not be reached.
+// With a licence that never ends in force there is nothing to gain, so nothing
+// is asked.
+func (d *Daemon) claimCheckouts(ctx context.Context, c *license.Client) (claimed, soon bool) {
+	d.plansMu.Lock()
+	open := d.checkouts()
+	d.plansMu.Unlock()
 	for s, co := range open {
+		if _, cl, ok := d.lic.Current(); ok && cl.Expires == 0 {
+			return claimed, false
+		}
 		got, err := c.ClaimSession(ctx, s, d.installID(), machineLabel())
 		if err == nil && d.lic.Activate(got.Licence) == nil {
 			d.noteBought(s)
 			d.hub.notify()
+			claimed = true
 			continue
 		}
-		soon = soon || now().Sub(co.Opened) < 2*time.Hour
+		soon = soon || unreachable(err) || now().Sub(co.Opened) < 2*time.Hour
 	}
-	return soon
+	return claimed, soon
 }
 
 // remindTrial shows the one notification of the trial's last two days.

@@ -38,10 +38,11 @@ func PerceptualHashFile(p string) (uint64, error) {
 		return 0, err
 	}
 	defer func() { _ = f.Close() }()
-	img, _, err := image.Decode(f)
+	img, done, err := decodePicture(f)
 	if err != nil {
 		return 0, err
 	}
+	defer done()
 	return PerceptualHash(img)
 }
 

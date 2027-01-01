@@ -8,10 +8,15 @@
 //
 //   wss://<worker-host>/r/<requestId>?role=host
 //   wss://<worker-host>/r/<requestId>?role=sender&session=<uuid>
+//   POST https://<worker-host>/r/<requestId>/ice   → { host, iceServers }
+//
+// Room ids of the form k1-<sha-256 of a key> belong to the app that made the
+// key: role=host needs it in the X-Room-Key header. The link holds the id only.
+// Other ids (UUIDs) come from app versions before that and work as they did.
 //
 // Sender→host messages get a `from` field stamped with the sender's session.
 // Host→sender messages must carry `to: <session>`. Room ids are unguessable
-// (UUIDs minted by the app); rooms hold no persistent state and evaporate
+// (random, minted by the app); rooms hold no persistent state and evaporate
 // when their sockets close.
 
 const MAX_MSG_BYTES = 256 * 1024; // SDP + candidates are a few KB; hard cap.
@@ -22,6 +27,9 @@ export class SignalRoom {
   }
 
   async fetch(request) {
+    if (new URL(request.url).pathname.endsWith("/ice")) { // from the router below
+      return Response.json({ host: this.state.getWebSockets("host").length > 0 });
+    }
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("expected websocket", { status: 426 });
     }
@@ -102,20 +110,23 @@ export class SignalRoom {
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type",
 };
 
 // STUN is free and handles hole-punching for most NATs. TURN relays the
 // bytes when hole-punching can't work (symmetric NAT / CGNAT) — it costs
-// money, so it's only included when the operator has configured a TURN key.
+// money, so it's only included when the operator has configured a TURN key, and
+// only for a room whose requester is listening.
 const STUN_SERVERS = [
   { urls: "stun:stun.cloudflare.com:3478" },
   { urls: "stun:stun.l.google.com:19302" },
 ];
 
-async function iceServers(env) {
-  const servers = [...STUN_SERVERS];
+// Long enough for a 5 GB batch over a slow relayed connection.
+const TURN_TTL_SECONDS = 4 * 3600;
+
+async function turnServers(env) {
   // Cloudflare Realtime TURN: mint short-lived credentials per request.
   // Set with: wrangler secret put TURN_KEY_ID / TURN_API_TOKEN
   if (env.TURN_KEY_ID && env.TURN_API_TOKEN) {
@@ -128,20 +139,43 @@ async function iceServers(env) {
             authorization: `Bearer ${env.TURN_API_TOKEN}`,
             "content-type": "application/json",
           },
-          body: JSON.stringify({ ttl: 86400 }),
+          body: JSON.stringify({ ttl: TURN_TTL_SECONDS }),
         }
       );
       if (resp.ok) {
         const data = await resp.json();
-        if (Array.isArray(data.iceServers)) servers.push(...data.iceServers);
-        else if (data.iceServers) servers.push(data.iceServers);
+        if (data.iceServers) return [].concat(data.iceServers);
       }
     } catch (e) {
       // Fall through to STUN-only — a relay outage shouldn't break same-LAN
       // and simple-NAT transfers.
     }
   }
-  return servers;
+  return [];
+}
+
+function iceAnswer(body) {
+  return new Response(JSON.stringify(body), {
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...CORS },
+  });
+}
+
+// Per-address limits (see wrangler.toml).
+async function overLimit(limiter, request) {
+  if (!limiter) return false;
+  const key = request.headers.get("cf-connecting-ip") || "unknown";
+  const { success } = await limiter.limit({ key });
+  return !success;
+}
+
+const KEYED_ROOM = /^k1-[A-Za-z0-9_-]{43}$/;
+
+async function mayHost(request, room) {
+  if (!KEYED_ROOM.test(room)) return true;
+  const key = new TextEncoder().encode(request.headers.get("x-room-key") || "");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", key));
+  const id = btoa(String.fromCharCode(...digest)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+  return room === "k1-" + id;
 }
 
 export default {
@@ -153,16 +187,29 @@ export default {
         headers: { "content-type": "text/plain" },
       });
     }
+    // App versions and sender pages from before /r/<id>/ice ask here. The other
+    // side of the transfer brings the TURN relay when one is needed.
     if (url.pathname === "/ice") {
       if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
-      const servers = await iceServers(env);
-      return new Response(JSON.stringify({ iceServers: servers }), {
-        headers: { "content-type": "application/json", ...CORS },
-      });
+      return iceAnswer({ iceServers: STUN_SERVERS });
     }
-    const m = url.pathname.match(/^\/r\/([A-Za-z0-9_-]{8,64})$/);
+    const m = url.pathname.match(/^\/r\/([A-Za-z0-9_-]{8,64})(\/ice)?$/);
     if (!m) return new Response("not found", { status: 404 });
-    const id = env.ROOMS.idFromName(m[1]);
-    return env.ROOMS.get(id).fetch(request);
+    const [, room, ice] = m;
+    if (ice && request.method === "OPTIONS") return new Response(null, { headers: CORS });
+    if (ice && request.method !== "POST") return new Response("POST only", { status: 405 });
+    if (await overLimit(env.ROOM_LIMIT, request)) {
+      return new Response("try again in a minute", { status: 429, headers: CORS });
+    }
+    const relay = env.ROOMS.get(env.ROOMS.idFromName(room));
+    if (ice) {
+      const { host } = await (await relay.fetch(request)).json();
+      const turn = host && !(await overLimit(env.TURN_LIMIT, request)) ? await turnServers(env) : [];
+      return iceAnswer({ host, iceServers: [...STUN_SERVERS, ...turn] });
+    }
+    if (url.searchParams.get("role") === "host" && !(await mayHost(request, room))) {
+      return new Response("this room has another host", { status: 403 });
+    }
+    return relay.fetch(request);
   },
 };

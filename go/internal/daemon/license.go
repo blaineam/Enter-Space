@@ -4,7 +4,6 @@ import (
 	"crypto/ed25519"
 	"github.com/blaineam/enter-space/go/internal/entitle"
 	"net/http"
-	"os"
 	"sort"
 	"time"
 
@@ -14,16 +13,16 @@ import (
 
 // licenseKeys are the signing keys the app trusts. A sandboxed run (ESL_HOME,
 // used by tests) may add one more through ESL_TEST_LICENSE_PUBKEY so end-to-end
-// tests can mint their own keys; a normal install cannot.
+// tests can mint their own keys; a released build cannot.
 func licenseKeys() []ed25519.PublicKey {
 	keys := license.TrustedKeys()
 	// The Licensing service's pinned public keys for the active environment
-	// (test or live); a licence it issues verifies offline against these.
+	// (live in a released build); a licence it issues verifies offline against these.
 	if env, err := license.ActiveEnv(); err == nil {
 		keys = append(keys, env.Keys()...)
 	}
 	if paths.Sandboxed() {
-		if k, err := license.ParseKey(os.Getenv("ESL_TEST_LICENSE_PUBKEY")); err == nil {
+		if k, err := license.SandboxKey(); err == nil {
 			keys = append(keys, k)
 		}
 	}
@@ -90,6 +89,10 @@ func (d *Daemon) putLicense(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := readJSON(r, &body); err != nil {
 		httpErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if id, ok := checkoutID(body.Key); ok {
+		d.claimSession(w, r, id)
 		return
 	}
 	if err := d.lic.Activate(body.Key); err != nil {

@@ -171,9 +171,9 @@ async function openPlans() {
         h('li', {}, 'One plan covers up to 10 of your computers.'),
         h('li', {}, 'Payment is handled by Stripe on a secure page in your browser. ' + rangeLine + 'Nothing is charged until you confirm there.'),
         h('li', {}, 'Changed your mind? ', ...manageNote()),
-        h('li', {}, 'Mac or iPhone Lifetime owner? Use your code in Settings → Packs.')),
+        LIFETIME_CODES ? h('li', {}, 'Mac or iPhone Lifetime owner? Use your code in Settings → Packs.') : null),
       supportNote(),
-      h('div', { class: 'row end' }, h('button', { type: 'button', onclick: () => { dlg.close(); showTab('settings'); } }, 'I have a key or code'))));
+      h('div', { class: 'row end' }, h('button', { type: 'button', onclick: () => { dlg.close(); showTab('settings'); } }, LIFETIME_CODES ? 'I have a key or code' : 'I have a key'))));
   refresh();
   if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
   dlg.classList.toggle('still', reducedMotion());

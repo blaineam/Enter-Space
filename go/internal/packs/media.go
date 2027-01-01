@@ -136,10 +136,11 @@ func (t *Thumbs) Get(ctx context.Context, o Opener, fsName, p string, size int64
 		return nil, err
 	}
 	defer func() { _ = rc.Close() }()
-	img, _, err := image.Decode(io.LimitReader(rc, t.Max))
+	img, done, err := decodePicture(io.LimitReader(rc, t.Max))
 	if err != nil {
 		return nil, err
 	}
+	defer done()
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, shrink(img, side), &jpeg.Options{Quality: 75}); err != nil {
 		return nil, err

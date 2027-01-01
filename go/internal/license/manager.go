@@ -158,18 +158,28 @@ func (m *Manager) pastGrace() bool {
 }
 
 // Current returns the installed licence token and its claims (empty when none
-// is in force), for the refresher.
+// is in force).
 func (m *Manager) Current() (string, Claims, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.token, m.c, m.token != "" && m.err == nil && !m.pastGrace()
 }
 
-// DueForRefresh is true for a service-issued licence with under five days left
-// (or already in grace).
+// Stored returns the licence the refresher works with: one the Licensing
+// service issued (it carries an account), rightly signed and not revoked,
+// however long ago it expired. It may no longer unlock anything (see Current).
+func (m *Manager) Stored() (string, Claims, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	ok := m.token != "" && m.c.Account != "" && !m.revs.Has(m.c.ID) && (m.err == nil || errors.Is(m.err, ErrExpired))
+	return m.token, m.c, ok
+}
+
+// DueForRefresh is true for a service-issued licence with under five days
+// left, in grace, or past it.
 func (m *Manager) DueForRefresh() bool {
-	_, c, ok := m.Current()
-	return ok && c.Account != "" && c.Expires != 0 && time.Unix(c.Expires, 0).Sub(m.now()) < 5*24*time.Hour
+	_, c, ok := m.Stored()
+	return ok && c.Expires != 0 && time.Unix(c.Expires, 0).Sub(m.now()) < 5*24*time.Hour
 }
 
 // Status snapshots the license.
