@@ -92,10 +92,10 @@ test('a missing or wrong image is refused before Google is contacted', async () 
   await rm(join(dir, 'graphics', 'fr-FR', 'feature.png'));
   // The icon (RGB with alpha, 512×512) is not a screenshot.
   await cp(join(dir, 'graphics', 'icon-512.png'), join(dir, 'shots', 'de-DE', '06-icon.png'));
-  await writeFile(join(dir, 'shots', 'ja-JP', '01-overview.jpg'), 'not an image');
+  await writeFile(join(dir, 'shots', 'ja-JP', '01-files.jpg'), 'not an image');
   const g = google();
   await assert.rejects(run({ command: 'images', playDir: dir, account, request: g.request, log: quiet }), (error) => {
-    for (const path of ['graphics/fr-FR/feature.png is missing', 'shots/de-DE/06-icon.png must be', 'shots/ja-JP/01-overview.jpg must be']) assert.ok(error.message.includes(path), path);
+    for (const path of ['graphics/fr-FR/feature.png is missing', 'shots/de-DE/06-icon.png must be', 'shots/ja-JP/01-files.jpg must be']) assert.ok(error.message.includes(path), path);
     return true;
   });
   assert.deepEqual(g.calls, []);
@@ -108,7 +108,7 @@ test('images replace each set in file name order, and are only validated unless 
   const german = g.calls.filter((c) => c.call.includes('/listings/de-DE/phoneScreenshots'));
   assert.equal(german[0].call, 'DELETE /androidpublisher/v3/applications/io.github.blaineam.enterspacelight/edits/E1/listings/de-DE/phoneScreenshots');
   assert.deepEqual(german.slice(1).map((c) => c.call), Array(5).fill('POST /upload/androidpublisher/v3/applications/io.github.blaineam.enterspacelight/edits/E1/listings/de-DE/phoneScreenshots?uploadType=media'));
-  const names = ['01-overview', '02-bench', '03-storage', '04-ping', '05-memory'];
+  const names = ['01-files', '02-drives', '03-backups', '04-portal', '05-private'];
   for (const [i, name] of names.entries()) assert.ok(german[i + 1].body.equals(await readFile(join(playDir, 'shots', 'de-DE', `${name}.jpg`))), name);
   assert.equal(german[1].headers['content-type'], 'image/jpeg');
   // 9 languages × (icon + feature graphic + 5 screenshots)
